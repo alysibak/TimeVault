@@ -14,8 +14,8 @@
 ---
 
 ## Team information
-- Team name: 404
-- Team members:
+- Team name: 404  
+- Team members:  
 Adam Mohamed  
 Tiffany Mares  
 Huriamah Fatima  
