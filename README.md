@@ -19,5 +19,4 @@
 
 ## Project management setup
 - With your assigned group, set-up a Team Project website on Kanban Flow : https://kanbanflow.com/board/8NXERNW.
-- Add a link to your Trello board here.
 - Share your board with the 3750 email (cis3750@socs.uoguelph.ca).
