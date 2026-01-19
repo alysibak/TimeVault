@@ -24,5 +24,4 @@ Specifically, the system aims to support:
 
 ## 3. System Summary
 
-and user-driven insights.
 
