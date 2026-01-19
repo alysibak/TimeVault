@@ -14,8 +14,16 @@
 ---
 
 ## Team information
-- Team name: 
+- Team name: 404
 - Team members:
+Adam Mohamed
+Tiffany Mares
+Huriamah Fatima
+Surena Moosavi
+Noel
+Konrad
+Marcus
+Aly Sibak
 
 ## Project management setup
 - With your assigned group, set-up a Team Project website on Trello(trello.com) to manage your project.
