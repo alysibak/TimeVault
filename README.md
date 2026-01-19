@@ -18,6 +18,6 @@
 - Team members: Noel Johnston, Adam Mohamed, Tiffany-Miruna Mares, Huraimah Fatima, Surena Moosavi, Konrad Polkowski, Aly Sibak, Marcus Amaral 
 
 ## Project management setup
-- With your assigned group, set-up a Team Project website on Trello(trello.com) to manage your project.
+- With your assigned group, set-up a Team Project website on Kanban Flow : https://kanbanflow.com/board/8NXERNW.
 - Add a link to your Trello board here.
 - Share your board with the 3750 email (cis3750@socs.uoguelph.ca).
