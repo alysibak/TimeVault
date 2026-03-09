@@ -20,3 +20,38 @@
 ## Project management setup
 - With your assigned group, set-up a Team Project website on Kanban Flow : https://kanbanflow.com/board/8NXERNW.
 - Share your board with the 3750 email (cis3750@socs.uoguelph.ca).
+
+## Frontend Tech Stack
+
+- **React 18** with TypeScript
+- **Vite** for fast development and bundling
+- **Tailwind CSS** with custom theme tokens
+- **Recharts** for data visualization
+- **React Router** for client-side routing
+- **Radix UI** primitives (Toast, Tooltip)
+
+### Prerequisites
+
+- [Node.js](https://nodejs.org/) (v18 or later recommended)
+- npm
+
+### Install & Run
+
+```bash
+npm install
+npm run dev
+```
+
+The dev server will start at **http://localhost:8080**.
+
+## Frontend Structure
+
+```
+src/
+├── components/    # Reusable UI components and wireframe primitives
+├── data/          # Static data (ranks, battalions, provinces, offences)
+├── hooks/         # Custom hooks (auth, theme, toast)
+├── lib/           # Utility functions
+├── pages/         # Route-level page components
+└── main.tsx       # Application entry point
+```
