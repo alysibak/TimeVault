@@ -14,7 +14,7 @@
 ---
 
 ## Team information
-- Team name: 404 
+- Team name: TimeVault Technologies 
 - Team members: Noel Johnston, Adam Mohamed, Tiffany-Miruna Mares, Huraimah Fatima, Surena Moosavi, Konrad Polkowski, Aly Sibak, Marcus Amaral 
 
 ## Project management setup
