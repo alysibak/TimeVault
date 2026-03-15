@@ -16,7 +16,6 @@ function UserLogin() {
 
   const login = () => {
       enterDemoMode();
-      toast({ title: "Welcome!", description: "Signed in (demo mode)" });
       navigate("/user-dashboard");
   };
 

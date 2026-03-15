@@ -3,6 +3,7 @@ import { useState, useMemo } from "react";
 import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton } from "@/components/wireframe";
 import { ChevronDown, ChevronUp, ArrowRight, ArrowLeft, Maximize2, X, Download } from "lucide-react";
+import { SaveToDashboard } from "@/components/SaveToDashboard";
 import { cn } from "@/lib/utils";
 
 const ExpandableViz = ({ label, filterLabel, children }: { label: string; filterLabel?: string; children: React.ReactNode }) => {
@@ -404,6 +405,7 @@ const AdvancedResults = () => {
           <WireButton filled accent onClick={() => navigate("/export")} className="gap-2 text-sm py-2.5 px-6">
             <Download className="w-4 h-4" /> Export Results
           </WireButton>
+          <SaveToDashboard reportName="ML Pattern Analysis" reportType="advanced-results" />
       </div>
     </PageLayout>
   );

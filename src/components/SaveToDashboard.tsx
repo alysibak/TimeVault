@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Bookmark } from "lucide-react";
-import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 
 interface SaveToDashboardProps {
@@ -9,10 +8,8 @@ interface SaveToDashboardProps {
     parameters?: Record<string, unknown>;
 }
 export const SaveToDashboard = ({ reportName, reportType, parameters }: SaveToDashboardProps) => {
-    const { isAuthenticated } = useAuth();
     const { toast } = useToast();
     const [saved, setSaved] = useState(false);
-    if (!isAuthenticated) return null;
 
     const save = () => {
       setSaved(true);

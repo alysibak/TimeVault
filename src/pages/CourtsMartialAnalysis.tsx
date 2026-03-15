@@ -7,6 +7,7 @@ import { MultiSelectDropdown } from "@/components/MultiSelectDropdown";
 import { SampleChart } from "@/components/SampleChart";
 import type { ChartType } from "@/components/wireframe/WireChartTypeSelector";
 import { Maximize2, X, Download, Info, HelpCircle, BookOpen, Lightbulb, History } from "lucide-react";
+import { SaveToDashboard } from "@/components/SaveToDashboard";
 import { OFFENCES } from "@/data/offences";
 import { RANKS } from "@/data/ranks";
 import { BATTALIONS } from "@/data/battalions";
@@ -669,6 +670,7 @@ const CourtsMartialAnalysis = () => {
           <WireButton filled accent onClick={() => navigate("/export")} className="gap-2 text-sm py-2.5 px-6">
             <Download className="w-4 h-4" /> Export Results
           </WireButton>
+          <SaveToDashboard reportName="Offence Trends" reportType="courts-martial-analysis" />
       </div>
     </PageLayout>
   );

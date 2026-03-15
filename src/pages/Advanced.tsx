@@ -94,30 +94,30 @@ const Advanced = () => {
 
         <WireBox dashed={false} label="STEP 1: WHAT WOULD YOU LIKE TO FIND?">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {goals.map((goal) => (
+            {goals.map((g) => (
                 <div
-                  key={goal.id}
+                  key={g.id}
                   className={cn(
                       "panel cursor-pointer transition-all relative group",
-                      goal === goal.id
+                      goal === g.id
                         ? "border-olive bg-olive/5 shadow-md"
                         : "hover:border-olive/40 hover:shadow-sm"
                   )}
-                  onClick={() => { setSelectedGoal(goal.id); }}
+                  onClick={() => { setSelectedGoal(g.id); }}
                 >
-                  <goal.icon
+                  <g.icon
                       className={cn(
                         "w-6 h-6 mb-2",
-                        goal === goal.id ? "text-olive" : "text-muted-foreground"
+                        goal === g.id ? "text-olive" : "text-muted-foreground"
                       )}
                   />
-                  <p className="font-serif font-semibold text-sm mb-0.5">{goal.label}</p>
-                  <p className="text-xs text-muted-foreground font-body mb-2">{goal.desc}</p>
+                  <p className="font-serif font-semibold text-sm mb-0.5">{g.label}</p>
+                  <p className="text-xs text-muted-foreground font-body mb-2">{g.desc}</p>
                   <p className="text-[10px] text-muted-foreground/60 font-mono mb-2">
-                    Method: {goal.technical}
+                    Method: {g.technical}
                   </p>
                   <p className="text-xs text-muted-foreground/80 font-body italic leading-relaxed">
-                    {goal.explanation}
+                    {g.explanation}
                   </p>
                 </div>
             ))}
