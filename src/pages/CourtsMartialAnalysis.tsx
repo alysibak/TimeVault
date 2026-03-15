@@ -667,10 +667,10 @@ const CourtsMartialAnalysis = () => {
       </WireBox>
 
       <div className="flex justify-center gap-4">
-          <WireButton filled accent onClick={() => navigate("/export")} className="gap-2 text-sm py-2.5 px-6">
-            <Download className="w-4 h-4" /> Export Results
-          </WireButton>
-          <SaveToDashboard reportName="Offence Trends" reportType="courts-martial-analysis" />
+        <WireButton filled accent onClick={() => navigate("/export")} className="gap-2 text-sm py-2.5 px-6">
+          <Download className="w-4 h-4" /> Export Results
+        </WireButton>
+          <SaveToDashboard reportName="Offence Trends Analysis" reportType="Overview" />
       </div>
     </PageLayout>
   );

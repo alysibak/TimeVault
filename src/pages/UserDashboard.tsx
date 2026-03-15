@@ -28,16 +28,20 @@ const getTag = (type: string): { label: string; className: string } => {
     return { label: "Offence Trends", className: "bg-olive/10 text-olive" };
 };
 
-const demoReports: Report[] = [
-    { id: "1", name: "1916–1917 Offence Trend Analysis", type: "Overview", status: "completed", is_saved: true, created_at: "2026-02-04T10:30:00Z" },
-    { id: "2", name: "Single Category Comparison — Unit", type: "Comparison", status: "completed", is_saved: true, created_at: "2026-03-09T10:00:00Z" },
-    { id: "3", name: "Infantry Branch Clustering", type: "Pattern Analysis", status: "completed", is_saved: false, created_at: "2026-02-02T09:00:00Z" },
-];
+const getReportRoute = (report: Report): string => {
+  const name = report.name.toLowerCase();
+  if (name.includes("offence trends")) return "/overview";
+    if (name.includes("single category")) return "/compare-results?mode=single&cat1=Unit";
+    if (name.includes("double category")) return "/compare-results?mode=double&cat1=Unit&cat2=Rank";
+  if (name.includes("k-means")) return "/advanced-results?method=clustering";
+  if (name.includes("hierarchical")) return "/advanced-results?method=hierarchical";
+    if (name.includes("anomaly")) return "/advanced-results?method=outlier";
+  return "/overview";
+};
 
-const demoQueries: SavedQuery[] = [
-  { id: "1", name: "AWOL offences filter", query_type: "overview", created_at: "2026-02-03T12:00:00Z" },
-  { id: "2", name: "Artillery branch clustering", query_type: "advanced", created_at: "2026-02-01T15:30:00Z" },
-];
+const demoReports: Report[] = [];
+
+const demoQueries: SavedQuery[] = [];
 
 const shortcuts = [
     { label: "Offence Trends", path: "/overview", icon: Scale },
@@ -55,7 +59,8 @@ const UserDashboard = () => {
     const [loading, setLoading] = useState(true);
     useEffect(() => {
         if (!authLoading) {
-            setReports(demoReports);
+            const stored = JSON.parse(sessionStorage.getItem("dashboard_reports") || "[]");
+            setReports(stored.length > 0 ? stored : demoReports);
             setSavedQueries(demoQueries);
             setLoading(false);
         }
@@ -68,8 +73,8 @@ const UserDashboard = () => {
     };
 
     const removeReport = (id: string) => {
-        setReports(prev => prev.filter(r => r.id !== id));
-        toast({ title: "Removed", description: "Report removed from dashboard" });
+        setReports(prev => prev.map(r => r.id === id ? { ...r, is_saved: false } : r));
+        toast({ title: "Removed", description: "Report removed from saved items" });
     };
     const removeQuery = (id: string) => {
         setSavedQueries(prev => prev.filter(q => q.id !== id));
@@ -84,6 +89,12 @@ const UserDashboard = () => {
 
     return (
         <PageLayout code="P-17" title="Your Dashboard" subtitle="View your saved reports, recent activity, and quick-access analysis tools." showFooter={false} showBackToMenu={false}>
+
+          <div className="flex justify-center">
+            <WireButton filled accent onClick={() => navigate("/guest-menu")} className="gap-2 text-sm py-2.5 px-6">
+                Explore Menu
+            </WireButton>
+          </div>
 
           <div className="grid grid-cols-3 gap-4">
             {[["Reports", reports.length], ["Saved", pinned.length], ["Queries", queries.length]].map(([label, val]) => (
@@ -116,22 +127,19 @@ const UserDashboard = () => {
                   {reports.slice(0, 5).map((r) => {
                     const tag = getTag(r.type);
                     return (
-                      <div key={r.id} className="p-3 border border-border rounded-sm hover:border-olive/30 transition-colors">
+                      <div key={r.id} className="p-3 border border-border rounded-sm hover:border-olive/30 transition-colors cursor-pointer" onClick={() => navigate(getReportRoute(r))}>
                         <div className="flex justify-between items-start mb-1.5">
                           <p className="text-sm font-body font-medium">{r.name}</p>
                             <div className="flex items-center gap-1.5">
                               <span className={`text-[10px] font-body px-1.5 py-0.5 rounded-sm ${tag.className}`}>
                                 {tag.label}
                               </span>
-                              <button onClick={() => removeReport(r.id)} className="p-1 rounded-sm text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors" title="Remove">
-                                <Trash2 className="w-3 h-3" />
-                              </button>
                             </div>
                         </div>
                         <div className="flex items-center gap-3">
                           <span className={`text-[10px] font-body px-1.5 py-0.5 rounded-sm ${r.status === "completed" ? "bg-olive/10 text-olive" : "bg-muted text-muted-foreground"}`}>{r.status}</span>
                           <span className="text-xs text-muted-foreground font-body">•</span>
-                          <span className="text-xs text-muted-foreground font-body">{format(new Date(r.created_at), "MMM d, yyyy 'at' h:mm a")}</span>
+                          <span className="text-xs text-muted-foreground font-body">{format(new Date(r.created_at), "MMM d, yyyy")}</span>
                           {r.is_saved && <span className="text-xs text-gold font-body">★ Saved</span>}
                         </div>
                       </div>
@@ -146,7 +154,7 @@ const UserDashboard = () => {
                       {pinned.slice(0, 3).map((r) => {
                         const tag = getTag(r.type);
                         return (
-                          <div key={r.id} className="p-3 border border-gold/30 rounded-sm bg-gold/5">
+                          <div key={r.id} className="p-3 border border-gold/30 rounded-sm bg-gold/5 cursor-pointer hover:border-gold/50 transition-colors" onClick={() => navigate(getReportRoute(r))}>
                             <div className="flex justify-between items-start mb-1.5">
                                <p className="text-sm font-body font-medium flex items-center gap-2">
                                  {r.name}
@@ -154,7 +162,7 @@ const UserDashboard = () => {
                                </p>
                                  <div className="flex items-center gap-1.5">
                                    <span className={`text-[10px] font-body px-1.5 py-0.5 rounded-sm ${tag.className}`}>{tag.label}</span>
-                                  <button onClick={() => removeReport(r.id)} className="p-1 rounded-sm text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors" title="Remove">
+                                  <button onClick={(e) => { e.stopPropagation(); removeReport(r.id); }} className="p-1 rounded-sm text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors" title="Remove">
                                       <Trash2 className="w-3 h-3" />
                                   </button>
                                  </div>

@@ -399,13 +399,13 @@ const AdvancedResults = () => {
       </div>
 
       <div className="flex justify-center gap-4 mt-10">
-          <WireButton onClick={() => navigate("/advanced")} className="gap-2 text-sm py-2.5 px-6">
+        <WireButton onClick={() => navigate("/advanced")} className="gap-2 text-sm py-2.5 px-6">
             <ArrowLeft className="w-4 h-4" /> Change ML Configuration
-          </WireButton>
+        </WireButton>
           <WireButton filled accent onClick={() => navigate("/export")} className="gap-2 text-sm py-2.5 px-6">
             <Download className="w-4 h-4" /> Export Results
           </WireButton>
-          <SaveToDashboard reportName="ML Pattern Analysis" reportType="advanced-results" />
+        <SaveToDashboard reportName={method === "clustering" ? "K-Means Clustering" : method === "hierarchical" ? "Hierarchical Clustering" : "Anomaly Detection"} reportType="Pattern Analysis" />
       </div>
     </PageLayout>
   );

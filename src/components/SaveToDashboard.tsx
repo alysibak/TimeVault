@@ -13,10 +13,21 @@ export const SaveToDashboard = ({ reportName, reportType, parameters }: SaveToDa
 
     const save = () => {
       setSaved(true);
-      toast({
+      const existing = JSON.parse(sessionStorage.getItem("dashboard_reports") || "[]");
+        const newReport = {
+            id: String(Date.now()),
+            name: reportName,
+            type: reportType,
+            status: "completed",
+            is_saved: true,
+            created_at: new Date().toISOString(),
+        };
+      existing.push(newReport);
+      sessionStorage.setItem("dashboard_reports", JSON.stringify(existing));
+        toast({
           title: "Saved!",
-          description: "Report added to your dashboard (demo mode)",
-      });
+          description: "Report added to your dashboard",
+        });
     };
 
     return (

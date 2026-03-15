@@ -33,17 +33,17 @@ const Metadata = () => {
                 </div>
 
                 <div className="grid grid-cols-3 gap-4">
-                    {[
-                      { label: "Total Records", value: "1,247,893", icon: Database },
-                      { label: "Tables", value: "8", icon: HardDrive },
-                      { label: "Last Ingestion", value: "Jan 15, 2026", icon: Activity },
-                    ].map((stat) => (
-                        <WireBox key={stat.label} dashed={false} className="p-4 text-center">
-                          <stat.icon className="w-5 h-5 text-olive mx-auto mb-2" />
+                  {[
+                    { label: "Total Records", value: "1,247,893", icon: Database },
+                    { label: "Tables", value: "8", icon: HardDrive },
+                    { label: "Last Ingestion", value: "Jan 15, 2026", icon: Activity },
+                  ].map((stat) => (
+                      <WireBox key={stat.label} dashed={false} className="p-4 text-center">
+                        <stat.icon className="w-5 h-5 text-olive mx-auto mb-2" />
                           <p className="font-mono text-lg font-bold">{stat.value}</p>
                           <p className="text-xs text-muted-foreground font-body">{stat.label}</p>
-                        </WireBox>
-                    ))}
+                      </WireBox>
+                  ))}
                 </div>
 
                 <WireBox dashed={false} label="DATABASE TABLES" accent="olive">
@@ -76,23 +76,23 @@ const Metadata = () => {
                 </WireBox>
 
                 <WireBox dashed={false} label="DATA QUALITY" accent="gold">
-                  <div className="space-y-2">
-                      {[
-                        { metric: "Schema Conformance", score: "100%", status: "PASS", color: "text-olive" },
-                        { metric: "Null Rate (critical fields)", score: "0.0009%", status: "PASS", color: "text-olive" },
-                        { metric: "Referential Integrity", score: "99.98%", status: "PASS", color: "text-olive" },
-                        { metric: "Offence Category Mapping", score: "97.2%", status: "WARN", color: "text-gold" },
-                        { metric: "Records Skipped", score: "12 of 1,247,905", status: "INFO", color: "text-muted-foreground" },
-                      ].map((item) => (
+                    <div className="space-y-2">
+                        {[
+                          { metric: "Schema Conformance", score: "100%", status: "PASS", color: "text-olive" },
+                          { metric: "Null Rate (critical fields)", score: "0.0009%", status: "PASS", color: "text-olive" },
+                          { metric: "Referential Integrity", score: "99.98%", status: "PASS", color: "text-olive" },
+                          { metric: "Offence Category Mapping", score: "97.2%", status: "WARN", color: "text-gold" },
+                          { metric: "Records Skipped", score: "12 of 1,247,905", status: "INFO", color: "text-muted-foreground" },
+                        ].map((item) => (
                           <div key={item.metric} className="flex items-center justify-between text-xs font-body py-2 border-b border-border/30 last:border-b-0">
-                            <span>{item.metric}</span>
-                            <div className="flex items-center gap-3">
+                              <span>{item.metric}</span>
+                              <div className="flex items-center gap-3">
                                 <span className="font-mono">{item.score}</span>
                                 <span className={`font-semibold ${item.color} w-10 text-right`}>{item.status}</span>
-                            </div>
+                              </div>
                           </div>
-                      ))}
-                  </div>
+                        ))}
+                    </div>
                 </WireBox>
 
                 <div className="flex justify-center pt-2">

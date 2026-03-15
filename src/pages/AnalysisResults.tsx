@@ -498,7 +498,7 @@ const AnalysisResults = () => {
           <WireButton filled accent onClick={() => navigate("/export")} className="gap-2 text-sm py-2.5 px-6">
               <Download className="w-4 h-4" /> Export Results
           </WireButton>
-          <SaveToDashboard reportName="CEF Pattern Analysis" reportType="Pattern Analysis" />
+          <SaveToDashboard reportName={method === "clustering" ? "K-Means Clustering" : method === "hierarchical" ? "Hierarchical Clustering" : "Anomaly Detection"} reportType="Pattern Analysis" />
         </div>
       </PageLayout>
   );

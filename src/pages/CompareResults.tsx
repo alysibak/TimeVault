@@ -223,8 +223,8 @@ const CompareResults = () => {
 
             <div className="flex flex-wrap gap-3 justify-center items-center">
               <SaveToDashboard
-                reportName={`Single Category Comparison — ${cat1}${cat2 ? ` × ${cat2}` : ""}`}
-                reportType="comparison"
+                reportName={cat2 ? `Double Category Analysis` : `Single Category Analysis`}
+                reportType="Comparison"
                 parameters={{ mode, cat1, cat2 }}
               />
               <WireButton onClick={() => navigate("/compare")}>Adjust Comparison</WireButton>
