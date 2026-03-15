@@ -24,7 +24,7 @@ const AdminLogs = () => {
                       <span className="font-serif font-bold text-sm text-gold tracking-widest">TIMEVAULT</span>
                     </span>
                     <span className="text-xs text-gold px-2 py-0.5 border border-gold/40 rounded-sm font-body">ADMIN</span>
-                    <span className="text-xs text-parchment/60 font-mono">RUN-2024-0115-0345</span>
+                    <span className="text-xs text-parchment/60 font-mono">RUN-2026-0115-0345</span>
                 </div>
             </header>
 

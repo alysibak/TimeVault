@@ -1,9 +1,108 @@
-import { Calendar, MapPin, AlertTriangle, Shield, FileText, Users } from "lucide-react";
-import { WireBox } from "@/components/wireframe";
+import { Calendar, MapPin, AlertTriangle, Shield, FileText, Users, Database, HardDrive, Activity } from "lucide-react";
+import { WireBox, WireButton, WirePageCode } from "@/components/wireframe";
 import { PageLayout } from "@/components/PageLayout";
 import { SectionNav } from "@/components/SectionNav";
+import { useNavigate, useLocation } from "react-router-dom";
+import logo from "@/assets/timevault-logo.png";
 
 const Metadata = () => {
+    const navigate = useNavigate();
+    const location = useLocation();
+    const isAdmin = location.pathname === "/admin-metadata";
+
+    if (isAdmin) {
+      return (
+        <div className="min-h-screen bg-background p-6">
+            <WirePageCode code="P-22" />
+            <header className="nav-bar rounded-sm px-5 py-3 flex items-center justify-between mb-6">
+              <div className="flex items-center gap-4">
+                  <span className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity"
+                    onClick={() => navigate("/admin-dashboard")}>
+                    <img src={logo} alt="TimeVault logo" className="w-7 h-7" />
+                    <span className="font-serif font-bold text-sm text-gold tracking-widest">TIMEVAULT</span>
+                  </span>
+                  <span className="text-xs text-gold px-2 py-0.5 border border-gold/40 rounded-sm font-body">ADMIN</span>
+              </div>
+            </header>
+
+            <div className="container mx-auto max-w-4xl space-y-6">
+                <div className="text-center space-y-2 pb-2">
+                    <h1 className="text-xl font-serif font-bold text-foreground">System Metadata</h1>
+                    <p className="text-sm text-muted-foreground font-body">Database schema, table statistics, pipeline configuration, and data quality metrics</p>
+                    <div className="w-16 h-0.5 bg-gradient-to-r from-transparent via-gold to-transparent mx-auto" />
+                </div>
+
+                <div className="grid grid-cols-3 gap-4">
+                    {[
+                      { label: "Total Records", value: "1,247,893", icon: Database },
+                      { label: "Tables", value: "8", icon: HardDrive },
+                      { label: "Last Ingestion", value: "Jan 15, 2026", icon: Activity },
+                    ].map((stat) => (
+                        <WireBox key={stat.label} dashed={false} className="p-4 text-center">
+                          <stat.icon className="w-5 h-5 text-olive mx-auto mb-2" />
+                          <p className="font-mono text-lg font-bold">{stat.value}</p>
+                          <p className="text-xs text-muted-foreground font-body">{stat.label}</p>
+                        </WireBox>
+                    ))}
+                </div>
+
+                <WireBox dashed={false} label="DATABASE TABLES" accent="olive">
+                    <WireBox dashed={false} className="p-0 overflow-hidden">
+                        <div className="grid grid-cols-12 gap-2 p-3 bg-olive/10 text-xs font-body font-semibold uppercase tracking-wide text-olive border-b border-border">
+                            <div className="col-span-4">Table Name</div>
+                            <div className="col-span-4">Rows</div>
+                            <div className="col-span-4">Last Updated</div>
+                        </div>
+                        {[
+                          { name: "soldiers", rows: "620,491", updated: "2026-01-15 03:48" },
+                          { name: "courts_martial", rows: "43,217", updated: "2026-01-15 03:48" },
+                          { name: "offences", rows: "87", updated: "2026-01-10 14:22" },
+                          { name: "units", rows: "1,432", updated: "2026-01-15 03:47" },
+                          { name: "ranks", rows: "24", updated: "2026-01-02 09:15" },
+                          { name: "locations", rows: "3,891", updated: "2026-01-15 03:47" },
+                          { name: "pipeline_runs", rows: "578,751", updated: "2026-01-15 03:49" },
+                          { name: "audit_log", rows: "12,034", updated: "2026-01-15 04:00" },
+                        ].map((table, index) => (
+                            <div key={table.name}
+                                className={`grid grid-cols-12 gap-2 p-3 text-xs font-body border-b border-border/50 last:border-b-0 ${
+                                  index % 2 === 0 ? 'bg-card' : 'bg-parchment-dark/30'
+                                }`}>
+                                <div className="col-span-4 font-mono font-semibold">{table.name}</div>
+                                <div className="col-span-4 font-mono">{table.rows}</div>
+                                <div className="col-span-4 font-mono text-muted-foreground">{table.updated}</div>
+                            </div>
+                        ))}
+                    </WireBox>
+                </WireBox>
+
+                <WireBox dashed={false} label="DATA QUALITY" accent="gold">
+                  <div className="space-y-2">
+                      {[
+                        { metric: "Schema Conformance", score: "100%", status: "PASS", color: "text-olive" },
+                        { metric: "Null Rate (critical fields)", score: "0.0009%", status: "PASS", color: "text-olive" },
+                        { metric: "Referential Integrity", score: "99.98%", status: "PASS", color: "text-olive" },
+                        { metric: "Offence Category Mapping", score: "97.2%", status: "WARN", color: "text-gold" },
+                        { metric: "Records Skipped", score: "12 of 1,247,905", status: "INFO", color: "text-muted-foreground" },
+                      ].map((item) => (
+                          <div key={item.metric} className="flex items-center justify-between text-xs font-body py-2 border-b border-border/30 last:border-b-0">
+                            <span>{item.metric}</span>
+                            <div className="flex items-center gap-3">
+                                <span className="font-mono">{item.score}</span>
+                                <span className={`font-semibold ${item.color} w-10 text-right`}>{item.status}</span>
+                            </div>
+                          </div>
+                      ))}
+                  </div>
+                </WireBox>
+
+                <div className="flex justify-center pt-2">
+                    <WireButton onClick={() => navigate("/admin-dashboard")}>Back to Admin Dashboard</WireButton>
+                </div>
+            </div>
+        </div>
+      );
+    }
+
     return (
         <PageLayout code="P-11" title="Dataset Information" subtitle="Sources, temporal and geographic coverage, known limitations, and ethical considerations" maxWidth="max-w-4xl">
             <SectionNav sections={[

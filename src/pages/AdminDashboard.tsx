@@ -25,11 +25,11 @@ const AdminDashboard = () => {
                         <span className="text-xs px-3 py-1 border border-olive bg-olive/10 text-olive rounded-sm font-body font-semibold">SUCCESS</span>
                     </div>
                     <div className="space-y-2 text-sm font-body">
-                        <div className="flex justify-between"><span className="text-muted-foreground">Last Run</span><span className="font-mono">2024-01-15 03:45 UTC</span></div>
+                        <div className="flex justify-between"><span className="text-muted-foreground">Last Run</span><span className="font-mono">2026-01-15 03:45 UTC</span></div>
                         <div className="flex justify-between"><span className="text-muted-foreground">Records</span><span className="font-mono">1,247,893</span></div>
                     </div>
                     <div className="flex gap-3 mt-4">
-                        <WireButton className="flex-1 text-xs" onClick={() => navigate("/metadata")}>Metadata</WireButton>
+                        <WireButton className="flex-1 text-xs" onClick={() => navigate("/admin-metadata")}>Metadata</WireButton>
                         <WireButton className="flex-1 text-xs" onClick={() => navigate("/admin-logs")}>Logs</WireButton>
                     </div>
                 </WireBox>

@@ -482,8 +482,8 @@ const AnalysisResults = () => {
         {metaOpen && (
             <div className="flex flex-wrap gap-2 text-xs font-body">
               {[
-                ["Run ID", "TVT-2024-0892-A"],
-                ["Timestamp", "2024-01-15 14:32 UTC"],
+                ["Run ID", "TVT-2026-0892-A"],
+                ["Timestamp", "2026-01-15 14:32 UTC"],
                 ["Method", vizTitle],
               ].map(([label, val]) => (
                 <div key={label} className="px-2.5 py-1.5 border border-border rounded-md font-mono bg-card shadow-sm">

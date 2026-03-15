@@ -58,6 +58,7 @@ function App() {
                   <Route path="/admin-dashboard" element={<AdminDashboard />} />
                   <Route path="/admin-logs" element={<AdminLogs />} />
                   <Route path="/admin-export" element={<Export />} />
+                  <Route path="/admin-metadata" element={<Metadata />} />
                   <Route path="/dashboard" element={<GuestMenu />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
