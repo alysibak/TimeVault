@@ -73,7 +73,8 @@ RANKS = [
     'Lieutenant','Lieutenant',
     'Captain',
     'Major',
-    'Lieutenant Colonel',
+    'Colonel',
+    'General',
     'Cadet',
 ]
 
