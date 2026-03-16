@@ -13,12 +13,12 @@ Specifically, the system aims to support:
 ## 2. Dataset(s) and Time Period
 
 ### Dataset(s)
-- **Name:** Canadian Expeditionary Force (CEF) Personnel Files / Service Metadata
+**Name:** Canadian Expeditionary Force (CEF) Personnel Files / Service Metadata
 - **Source:** Provided by course
 - **Format:** Digitized archival records extracted into structured CSV/database format
 
 
-- **Name:** WWI Courts Martial Records
+**Name:** WWI Courts Martial Records
 - **Source:** Statistics Canada
 - **Format:** Digitized archival records extracted into structured CSV/database format
 
