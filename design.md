@@ -17,6 +17,7 @@ Specifically, the system aims to support:
 - **Source:** Provided by course
 - **Format:** Digitized archival records extracted into structured CSV/database format
 
+
 - **Name:** WWI Courts Martial Records
 - **Source:** Statistics Canada
 - **Format:** Digitized archival records extracted into structured CSV/database format
@@ -36,7 +37,7 @@ This project will deliver an interactive historical analysis system focused on C
 The platform will include:
 - an **Offence Trends** module for viewing aggregate offence patterns over time
 - a **Comparative Analysis** module for side-by-side comparison of selected groups
-- an **Advanced Explorer** for clustering, relationship analysis, and outlier detection using multi-feature profiles
+- an **ML Analysis** for clustering, relationship analysis, and outlier detection using multi-feature profiles
 - a **Dataset Information** page describing data sources, coverage, and limitations
 - a **User Manual** explaining the system modules, offence codes, and interpretation guidance
 
