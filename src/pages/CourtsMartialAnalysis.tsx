@@ -53,11 +53,16 @@ const trendsData = [
 ];
 
 const byRank = [
+    { group: "Cadet", Desertion: 12, Drunkenness: 8, Disobedience: 6 },
     { group: "Private", Desertion: 1520, Drunkenness: 1180, Disobedience: 980 },
     { group: "Corporal", Desertion: 185, Drunkenness: 140, Disobedience: 120 },
     { group: "Sergeant", Desertion: 92, Drunkenness: 68, Disobedience: 55 },
+    { group: "Sergeant-Major", Desertion: 42, Drunkenness: 35, Disobedience: 28 },
     { group: "Lieutenant", Desertion: 35, Drunkenness: 25, Disobedience: 22 },
     { group: "Captain", Desertion: 15, Drunkenness: 10, Disobedience: 12 },
+    { group: "Major", Desertion: 8, Drunkenness: 6, Disobedience: 5 },
+    { group: "Colonel", Desertion: 3, Drunkenness: 2, Disobedience: 2 },
+    { group: "General", Desertion: 1, Drunkenness: 0, Disobedience: 1 },
 ];
 
 const byUnit = [

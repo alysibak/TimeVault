@@ -10,7 +10,7 @@ import { SaveToDashboard } from "@/components/SaveToDashboard";
 
 const labels: Record<string, string[]> = {
     "Unit": ["1st Bn", "2nd Bn", "3rd Bn", "5th Bn", "7th Bn", "10th Bn", "13th Bn", "21st Bn"],
-    "Rank": ["Private", "Lance Cpl", "Corporal", "Sergeant", "Lt", "Captain"],
+    "Rank": ["Cadet", "Private", "Corporal", "Sergeant", "Sergeant-Major", "Lieutenant", "Captain", "Major", "Colonel", "General"],
     "Enlistment Year": ["1914", "1915", "1916", "1917", "1918"],
     "Year of Birth": ["1880", "1885", "1888", "1890", "1893", "1895", "1898"],
     "Place of Birth": ["Ontario", "Quebec", "England", "Manitoba", "BC", "Nova Scotia", "Alberta"],

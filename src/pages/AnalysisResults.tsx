@@ -27,11 +27,16 @@ const dots = [
 
 const offenceHeaders = ["Desertion", "AWOL", "Drunkenness", "Neglect of Duty", "Conduct Prejudicial"];
 const rankRows = [
+    { rank: "Cadet", values: [8, 12, 10, 6, 4] },
     { rank: "Private", values: [120, 180, 150, 90, 65] },
     { rank: "Corporal", values: [45, 60, 55, 30, 22] },
-    { rank: "Sergeant", values: [20, 30, 40, 18, 12] },
-    { rank: "Lance Corporal", values: [35, 50, 42, 25, 18] },
-    { rank: "Bombardier", values: [15, 22, 18, 10, 8] },
+    { rank: "Sergeant", values: [35, 50, 42, 25, 18] },
+    { rank: "Sergeant-Major", values: [15, 22, 18, 10, 8] },
+    { rank: "Lieutenant", values: [20, 30, 40, 18, 12] },
+    { rank: "Captain", values: [12, 18, 15, 9, 6] },
+    { rank: "Major", values: [8, 10, 12, 6, 4] },
+    { rank: "Colonel", values: [4, 6, 5, 3, 2] },
+    { rank: "General", values: [2, 2, 1, 1, 0] },
 ];
 
 const maxVal = Math.max(...rankRows.flatMap(r => r.values));
@@ -75,9 +80,9 @@ const patternGroups: Record<string, { label: string; desc: string; units: string
         { label: "Group C — Mixed offences", desc: "Insubordination, disobedience, and other offences", units: "4th, 6th, 9th, 11th Bn" },
     ],
   heatmap: [
-    { label: "Lower ranks — High frequency", desc: "Privates and Lance Corporals account for the majority of cases across all offence types", units: "Private, Lance Corporal" },
-    { label: "NCOs — Moderate frequency", desc: "Corporals and Bombardiers show moderate but consistent offence patterns", units: "Corporal, Bombardier" },
-    { label: "Senior NCOs — Lower frequency", desc: "Sergeants have fewer cases overall but drunkenness remains notable", units: "Sergeant" },
+    { label: "Lower ranks — High frequency", desc: "Privates and Corporals account for the majority of cases across all offence types", units: "Private, Corporal" },
+    { label: "NCOs — Moderate frequency", desc: "Sergeants and Sergeant-Majors show moderate but consistent offence patterns", units: "Sergeant, Sergeant-Major" },
+    { label: "Officers — Lower frequency", desc: "Lieutenants and Captains have fewer cases overall but drunkenness remains notable", units: "Lieutenant, Captain" },
   ],
     hierarchical: [
         { label: "Group A — AWOL & Neglect", desc: "Privates in infantry units show highest concentrations of AWOL and neglect of duty", units: "Private, Infantry Units" },

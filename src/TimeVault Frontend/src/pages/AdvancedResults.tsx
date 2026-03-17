@@ -80,7 +80,7 @@ const colHeaders: Record<string, string> = {
 
 const sampleGroups: Record<string, string[]> = {
   unit: ["1st Battalion", "3rd Battalion", "7th Battalion", "10th Battalion", "14th Battalion"],
-  rank: ["Private", "Corporal", "Sergeant", "Lieutenant", "Captain"],
+  rank: ["Cadet", "Private", "Corporal", "Sergeant", "Sergeant-Major", "Lieutenant", "Captain", "Major", "Colonel", "General"],
   enlistment_year: ["1914", "1915", "1916", "1917", "1918"],
   year_of_birth: ["1880–1885", "1886–1890", "1891–1895", "1896–1900", "1901–1905"],
   place_of_birth: ["Dublin", "Cork", "Belfast", "Galway", "Limerick"],
