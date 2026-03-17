@@ -1,412 +1,441 @@
 import { useSearchParams, useNavigate } from "react-router-dom";
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton } from "@/components/wireframe";
-import { ChevronDown, ChevronUp, ArrowRight, ArrowLeft, Maximize2, X, Download } from "lucide-react";
-import { SaveToDashboard } from "@/components/SaveToDashboard";
+import { ChevronDown, ChevronUp, ArrowLeft, Maximize2, X, Download } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const ExpandableViz = ({ label, filterLabel, children }: { label: string; filterLabel?: string; children: React.ReactNode }) => {
-    const [expanded, setExpanded] = useState(false);
+const ExpandableViz = ({ label, filterLabel, children }: {
+  label: string; filterLabel?: string; children: React.ReactNode
+}) => {
+  const [expanded, setExpanded] = useState(false);
 
-    if (expanded) {
-        return (
-            <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm overflow-auto p-8 md:p-12">
-                <div className="max-w-7xl mx-auto">
-                    <div className="flex items-center justify-between mb-6">
-                        <div className="flex flex-col">
-                            <span className="text-lg font-serif font-bold text-foreground">{label}</span>
-                            {filterLabel && <span className="text-xs font-body text-muted-foreground mt-0.5 normal-case tracking-normal">{filterLabel}</span>}
-                        </div>
-                        <button
-                            onClick={() => setExpanded(false)}
-                            className="flex items-center gap-2 px-4 py-2 text-sm font-body border border-border rounded-md hover:bg-secondary transition-colors"
-                        >
-                            <X className="w-4 h-4" /> Close
-                        </button>
-                    </div>
-                    {children}
-                </div>
-            </div>
-        );
-    }
-
+  if (expanded) {
     return (
-        <WireBox dashed={false} label={label}>
-            {filterLabel && <p className="text-[10px] font-body text-muted-foreground -mt-2 mb-3 normal-case tracking-normal">{filterLabel}</p>}
-            <div className="relative">
-                <button
-                    onClick={() => setExpanded(true)}
-                    className="absolute top-0 right-0 p-1.5 text-muted-foreground hover:text-foreground transition-colors"
-                    title="Expand fullscreen"
-                >
-                    <Maximize2 className="w-4 h-4" />
-                </button>
-                {children}
+      <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm overflow-auto p-8 md:p-12">
+        <div className="max-w-7xl mx-auto">
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex flex-col">
+                <span className="text-lg font-serif font-bold text-foreground">{label}</span>
+                {filterLabel && <span className="text-xs font-body text-muted-foreground mt-0.5 normal-case tracking-normal">{filterLabel}</span>}
+              </div>
+              <button onClick={() => setExpanded(false)}
+                className="flex items-center gap-2 px-4 py-2 text-sm font-body border border-border rounded-md hover:bg-secondary transition-colors">
+                <X className="w-4 h-4" /> Close
+              </button>
             </div>
-        </WireBox>
+            {children}
+        </div>
+      </div>
     );
+  }
+
+  return (
+    <WireBox dashed={false} label={label}>
+        {filterLabel && <p className="text-[10px] font-body text-muted-foreground -mt-2 mb-3 normal-case tracking-normal">{filterLabel}</p>}
+        <div className="relative">
+          <button onClick={() => setExpanded(true)}
+            className="absolute top-0 right-0 p-1.5 text-muted-foreground hover:text-foreground transition-colors"
+            title="Expand fullscreen">
+            <Maximize2 className="w-4 h-4" />
+          </button>
+          {children}
+        </div>
+    </WireBox>
+  );
 };
 
-const analysisGoals: Record<string, { label: string; technical: string }> = {
-  clustering: { label: "Cluster Similar Groups", technical: "K-Means Clustering" },
-  hierarchical: { label: "Show Group Relationships", technical: "Hierarchical Clustering" },
-  outlier: { label: "Detect Outlier Groups", technical: "Anomaly Detection" },
+const methodInfo: Record<string, { label: string; subtitle: string; technical: string }> = {
+  decision_tree: { label: "Decision Tree", subtitle: "Predicting Court Martial", technical: "Decision Tree Classification" },
+  logistic_regression: { label: "Logistic Regression", subtitle: "Ranking Feature Importance", technical: "Logistic Regression" },
+  naive_bayes: { label: "Naive Bayes", subtitle: "Predicting Offence Type", technical: "Naive Bayes Classification" },
 };
 
-const dimLabels: Record<string, string> = {
-  unit: "Unit", rank: "Rank", enlistment_year: "Enlistment Year",
-  year_of_birth: "Year of Birth", place_of_birth: "Place of Birth",
-  occupation: "Occupation", marital_status: "Marital Status",
-};
-const featureLabels: Record<string, string> = {
-  offence_type: "Offence Type Distribution",
-  offence_freq: "Offence Frequency",
-  rank_comp: "Rank Composition",
-  marital_comp: "Marital Status Composition",
-  occupation_comp: "Occupation Composition",
-  birthplace_comp: "Birthplace Composition",
-  enlistment_comp: "Enlistment Year Composition",
-};
+const treeLines = [
+  "Rank <= Private?",
+  "├── Yes: Court martial rate = 2.8%",
+  "│   ├── Enlistment Year <= 1915?",
+  "│   │   ├── Yes: Court martial rate = 4.1%",
+  "│   │   │   ├── Occupation = Agriculture?",
+  "│   │   │   │   ├── Yes: Court martial rate = 5.2%",
+  "│   │   │   │   └── No: Court martial rate = 3.4%",
+  "│   │   └── No: Court martial rate = 1.9%",
+  "│   │       ├── Birthplace = Ontario?",
+  "│   │       │   ├── Yes: Court martial rate = 2.3%",
+  "│   │       │   └── No: Court martial rate = 1.6%",
+  "│   └── Marital Status = Single?",
+  "│       ├── Yes: Court martial rate = 3.1%",
+  "│       └── No: Court martial rate = 2.2%",
+  "└── No: Court martial rate = 0.4%",
+  "    ├── Rank = Corporal or Sergeant?",
+  "    │   ├── Yes: Court martial rate = 0.7%",
+  "    │   └── No: Court martial rate = 0.2%",
+  "    └── Occupation = Military & Government?",
+  "        ├── Yes: Court martial rate = 0.5%",
+  "        └── No: Court martial rate = 0.1%",
+];
 
-const colHeaders: Record<string, string> = {
-  offence_type: "Offence Type",
-  offence_freq: "Offence Freq.",
-  rank_comp: "Rank %",
-  marital_comp: "Married %",
-  occupation_comp: "Occupation %",
-  birthplace_comp: "Birthplace %",
-  enlistment_comp: "Enlistment %",
-};
+const treeFindings = [
+  "Rank is the strongest predictor of court martial. Privates have a significantly higher court martial rate (2.8%) compared to all other ranks (0.4%).",
+  "Among Privates, enlistment year is the next most important factor. Early enlisters (1914-1915) had higher rates than later enlisters.",
+  "Occupation plays a role within early-enlisting Privates. Agriculture workers had the highest rate at 5.2%.",
+  "Marital status shows that single Privates were more likely to be court-martialled than married ones.",
+  "Officers and senior NCOs rarely appear in court martial records regardless of other demographic factors.",
+];
 
-const sampleGroups: Record<string, string[]> = {
-  unit: ["1st Battalion", "3rd Battalion", "7th Battalion", "10th Battalion", "14th Battalion"],
-  rank: ["Private", "Corporal", "Sergeant", "Lieutenant", "Captain"],
-  enlistment_year: ["1914", "1915", "1916", "1917", "1918"],
-  year_of_birth: ["1880–1885", "1886–1890", "1891–1895", "1896–1900", "1901–1905"],
-  place_of_birth: ["Dublin", "Cork", "Belfast", "Galway", "Limerick"],
-  occupation: ["Agriculture", "Industrial & Skilled Trades", "Maritime & Fishing", "Military & Government", "Service & Retail"],
-  marital_status: ["Single", "Married", "Widowed", "Divorced", "Unknown"],
-};
+const coefficients = [
+  { feature: "Rank: Private", value: 0.82 },
+  { feature: "Rank: Corporal", value: 0.34 },
+  { feature: "Occupation: Agriculture", value: 0.45 },
+  { feature: "Occupation: Maritime & Fishing", value: 0.31 },
+  { feature: "Marital Status: Single", value: 0.28 },
+  { feature: "Birthplace: Ontario", value: 0.12 },
+  { feature: "Enlistment Year (early)", value: 0.38 },
+  { feature: "Occupation: Students & Trainees", value: 0.05 },
+  { feature: "Birthplace: Quebec", value: -0.08 },
+  { feature: "Birthplace: England", value: -0.15 },
+  { feature: "Marital Status: Married", value: -0.22 },
+  { feature: "Occupation: Professional & White-Collar", value: -0.35 },
+  { feature: "Rank: Sergeant-Major", value: -0.48 },
+  { feature: "Rank: Captain", value: -0.67 },
+  { feature: "Rank: Colonel", value: -0.89 },
+  { feature: "Rank: General", value: -1.12 },
+];
+const maxCoeff = Math.max(...coefficients.map(c => Math.abs(c.value)));
 
-function makeHeatmap(groups: string[], featureIds: string[]) {
-    const seeds = [
-        [0.85, 0.42, 0.71, 0.88, 0.35, 0.62, 0.48],
-        [0.79, 0.38, 0.68, 0.82, 0.31, 0.55, 0.44],
-        [0.32, 0.65, 0.29, 0.61, 0.55, 0.73, 0.67],
-        [0.28, 0.71, 0.34, 0.58, 0.48, 0.41, 0.59],
-        [0.55, 0.22, 0.88, 0.92, 0.19, 0.37, 0.26],
-    ];
-    const clusterAssignments = [1, 1, 2, 2, 3];
-    const allFeatureKeys = ["offence_type", "offence_freq", "rank_comp", "marital_comp", "occupation_comp", "birthplace_comp", "enlistment_comp"];
+const regressionFindings = [
+  "Rank is the most influential feature overall. Being a Private has the strongest positive coefficient (+0.82), while being a General has the strongest negative coefficient (-1.12).",
+  "Occupation matters significantly. Agriculture and Maritime & Fishing increase the odds of court martial, while Professional & White-Collar decreases them.",
+  "Early enlistment year has a moderate positive effect (+0.38), consistent with the decision tree finding that 1914-1915 enlisters had higher rates.",
+  "Marital status: being single slightly increases the odds, while being married decreases them.",
+  "Birthplace has relatively weak effects. Ontario has a small positive coefficient, while England has a small negative one.",
+];
 
-    return groups.map((group, gi) => {
-        const row: Record<string, string | number> = { group, cluster: clusterAssignments[gi] };
-        featureIds.forEach((fid) => {
-            const fidIdx = allFeatureKeys.indexOf(fid);
-            row[fid] = seeds[gi]?.[fidIdx >= 0 ? fidIdx : 0] ?? 0.5;
-        });
-        return row;
-    });
-}
+const offenceLabels = [
+  "AWOL (15)", "Drunkenness (19)", "Disobedience (9)", "Insubordination (10)",
+  "Desertion (12)", "Conduct (40)", "Neglect (11)", "Striking (8)",
+  "Disgraceful (18)", "Equipment (24)", "Other",
+];
 
-function makeTree(groups: string[]) {
-    return {
-        tree: [
-            `┌─ ${groups[0]}`,
-            `├─ ${groups[1]}      ── closest pair (87%)`,
-            "│",
-            `├─ ${groups[2]}`,
-            `├─ ${groups[3]}     ── moderate similarity (76%)`,
-            "│",
-            `└─ ${groups[4]}     ── most distinct`,
-        ],
-        summary: [
-            `${groups[0]} and ${groups[1]} form the closest pair.`,
-            `${groups[2]} and ${groups[3]} form a broader cluster with moderate similarity.`,
-            `${groups[4]} is the most distinct from all other groups.`,
-        ],
-        pairs: [
-            { a: groups[0], b: groups[1], score: "87%" },
-            { a: groups[2], b: groups[3], score: "76%" },
-            { a: groups[0], b: groups[4], score: "34%" },
-        ],
-    };
-}
+const confusionMatrix = [
+  [142,  18,   8,   5,  12,   6,   4,   2,   1,   1,   3],
+  [ 15, 128,   6,   4,   3,   8,   5,   7,   3,   2,   4],
+  [  6,   5,  85,  22,   4,  10,   8,   3,   2,   1,   5],
+  [  4,   3,  19,  78,   2,   7,   6,   5,   3,   1,   4],
+  [ 14,   4,   3,   2,  68,   5,   3,   1,   2,   1,   6],
+  [  5,   7,   9,   6,   4,  62,   8,   3,   4,   2,   5],
+  [  3,   4,   7,   5,   3,   9,  55,   2,   3,   4,   3],
+  [  2,   6,   3,   4,   1,   3,   2,  42,   5,   1,   2],
+  [  1,   3,   2,   3,   2,   4,   3,   4,  38,   2,   3],
+  [  1,   2,   1,   1,   1,   2,   3,   1,   2,  35,   4],
+  [  3,   4,   4,   3,   5,   4,   2,   2,   3,   3,  28],
+];
+const matrixMax = Math.max(...confusionMatrix.flat());
 
-function makeOutliers(groups: string[], featureIds: string[]) {
-    const featureNames = featureIds.map((f) => featureLabels[f] || f);
-    return {
-        outliers: [
-            { group: groups[4], severity: "Highly unusual", pct: 92, reasons: [`Unusually high ${featureNames[0]?.toLowerCase() || "offence pattern"}`, `High concentration in ${featureNames[1]?.toLowerCase() || "frequency"}`, `Less common ${featureNames[2]?.toLowerCase() || "composition"}`] },
-            { group: groups[2], severity: "Moderately unusual", pct: 61, reasons: [`Above-average ${featureNames[1]?.toLowerCase() || "frequency"}`, `Distinct ${featureNames[featureIds.length > 3 ? 3 : 0]?.toLowerCase() || "pattern"}`] },
-            { group: groups[1], severity: "Slightly unusual", pct: 38, reasons: [`Minor variation in ${featureNames[featureIds.length > 2 ? 2 : 0]?.toLowerCase() || "distribution"}`] },
-        ],
-    };
-}
+const bayesFindings = [
+    "Absence without leave (AWOL) is the most accurately predicted offence, with the model correctly identifying 142 out of 202 actual AWOL cases.",
+    "Disobedience and Insubordination are frequently confused with each other (19 Insubordination cases predicted as Disobedience and 22 Disobedience cases predicted as Insubordination), suggesting these offences were applied to soldiers with very similar profiles.",
+    "Desertion cases are sometimes confused with AWOL (14 cases), which is historically consistent since both involve unauthorized absence.",
+    "Drunkenness is relatively distinctive and well-predicted, with few confusions with other offence types.",
+    "Rarer offences (Equipment deficiency, Disgraceful conduct) have lower prediction accuracy due to fewer training examples.",
+];
 
-const HeatCell = ({ value }: { value: number }) => {
-    const intensity = Math.round(value * 100);
-    const bg =
-        value > 0.7
-            ? "bg-rust/80 text-parchment"
-            : value > 0.5
-            ? "bg-gold/60 text-foreground"
-            : value > 0.3
-            ? "bg-gold/30 text-foreground"
-            : "bg-secondary text-muted-foreground";
-    return (
-        <td className={cn("px-4 py-3 text-center text-sm font-mono tabular-nums", bg)}>
-            {intensity}%
-        </td>
-    );
-};
 
 const AdvancedResults = () => {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [showDetails, setShowModelDetails] = useState(false);
-  const method = params.get("method") || "clustering";
-  const dimension = params.get("dimension") || "unit";
-  const featureIds = (params.get("features") || "").split(",").filter(Boolean);
-  const goal = analysisGoals[method];
-  const compLabel = dimLabels[dimension] || dimension;
-
-  const groups = sampleGroups[dimension] || sampleGroups.unit;
-  const featNames = featureIds.map((f) => featureLabels[f] || f);
-  const filterLabel = `Features: ${featNames.join(", ")}`;
-  const heatmapData = useMemo(() => makeHeatmap(groups, featureIds), [groups, featureIds]);
-  const hierarchicalData = useMemo(() => makeTree(groups), [groups]);
-  const outlierData = useMemo(() => makeOutliers(groups, featureIds), [groups, featureIds]);
-
-  const summaries = [
-      { id: 1, summary: `Higher values across ${featNames.slice(0, 2).join(" and ").toLowerCase() || "selected features"}, indicating a distinct disciplinary profile.` },
-      { id: 2, summary: `Lower values overall with more balanced ${featNames[featNames.length - 1]?.toLowerCase() || "composition"}, suggesting a broader distribution.` },
-      { id: 3, summary: `Concentrated around specific ${compLabel.toLowerCase()} characteristics with high variation in ${featNames[0]?.toLowerCase() || "selected features"}.` },
-  ];
-
-  const similarity = { mostSimilar: { a: groups[0], b: groups[1], score: 87 }, mostDifferent: { a: groups[4], b: groups[2], score: 29 } };
+  const method = params.get("method") || "decision_tree";
+  const info = methodInfo[method] || methodInfo.decision_tree;
 
   return (
-    <PageLayout
-      code="P-07R"
-      title={`${goal?.label}`}
-      subtitle={`Grouped by ${compLabel}`}
-    >
-      {method === "clustering" && (
-        <ExpandableViz label={`CLUSTER HEATMAP — BY ${compLabel.toUpperCase()}`} filterLabel={filterLabel}>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm font-body border-collapse">
-              <thead>
-                <tr className="border-b-2 border-border">
-                  <th className="text-left px-4 py-3 font-semibold">{compLabel}</th>
-                  <th className="text-center px-4 py-3 font-semibold">Cluster</th>
-                  {featureIds.map((fid) => (
-                    <th key={fid} className="text-center px-4 py-3 font-semibold">{colHeaders[fid] || fid}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {heatmapData.map((row) => (
-                <tr key={row.group as string} className="border-b border-border/50">
-                  <td className="px-4 py-3 font-medium whitespace-nowrap text-base">{row.group as string}</td>
-                  <td className="px-4 py-3 text-center">
-                    <span className={cn(
-                      "text-xs font-mono px-2.5 py-1 rounded-sm",
-                      row.cluster === 1 ? "bg-olive/20 text-olive" :
-                      row.cluster === 2 ? "bg-teal/20 text-teal" :
-                      "bg-rust/20 text-rust"
-                    )}>
-                      Cluster {row.cluster as number}
-                    </span>
-                  </td>
-                  {featureIds.map((fid) => (
-                    <HeatCell key={fid} value={row[fid] as number} />
-                  ))}
-                </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="text-xs text-muted-foreground font-body mt-3 italic">
-            Darker cells indicate stronger patterns. Rows are coloured by cluster assignment.
-          </p>
-        </ExpandableViz>
-      )}
+    <PageLayout code="P-07R" title={info.label} subtitle={info.subtitle}>
 
-      {method === "hierarchical" && (
-        <ExpandableViz label={`RELATIONSHIP TREE — BY ${compLabel.toUpperCase()}`} filterLabel={filterLabel}>
-          <div className="bg-secondary/50 rounded-sm p-6 font-mono text-sm leading-loose whitespace-pre">
-            {hierarchicalData.tree.map((line, i) => (
-            <div key={i}>{line}</div>
-            ))}
-          </div>
-          <p className="text-xs text-muted-foreground font-body mt-3 italic">
-              {compLabel}s that connect lower in the tree are more similar to each other.
-          </p>
-        </ExpandableViz>
-      )}
-
-      {method === "outlier" && (
-        <ExpandableViz label={`OUTLIER SEVERITY — BY ${compLabel.toUpperCase()}`} filterLabel={filterLabel}>
-          <div className="space-y-5">
-            {outlierData.outliers.map((o) => (
-            <div key={o.group} className="panel p-5">
-              <div className="flex items-center justify-between mb-3">
-                <span className="font-serif font-semibold text-base">{o.group}</span>
-                <span className={cn(
-                  "text-xs font-body font-semibold px-3 py-1 rounded-sm",
-                  o.pct > 80 ? "bg-rust/20 text-rust" :
-                  o.pct > 50 ? "bg-gold/20 text-gold-dark" :
-                  "bg-secondary text-muted-foreground"
-                )}>
-                  {o.severity}
-                </span>
-              </div>
-              <div className="w-full h-3 bg-secondary rounded-full overflow-hidden">
-                <div
-                  className={cn(
-                    "h-full rounded-full transition-all",
-                    o.pct > 80 ? "bg-rust" : o.pct > 50 ? "bg-gold" : "bg-olive"
-                  )}
-                  style={{ width: `${o.pct}%` }}
-                />
-              </div>
+      {method === "decision_tree" && (
+        <>
+          <ExpandableViz label="DECISION TREE" filterLabel="Features: Rank, Birthplace, Occupation, Marital Status, Enlistment Year, Birth Year">
+            <div className="bg-secondary/50 rounded-sm p-6 font-mono text-xs sm:text-sm leading-relaxed whitespace-pre overflow-x-auto">
+              {treeLines.map((line, i) => (
+                <div key={i} className={line.includes("Court martial rate") ? "text-foreground" : "text-muted-foreground"}>
+                  {line}
+                </div>
+              ))}
             </div>
-            ))}
+            <p className="text-xs text-muted-foreground font-body mt-3 italic">
+                Read top to bottom. Each branch splits soldiers into subgroups based on the feature that best separates court-martialled from non-court-martialled soldiers.
+            </p>
+          </ExpandableViz>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
+            <WireBox dashed={false} accent="olive" label="KEY FINDINGS">
+                <ul className="space-y-4 text-sm font-body text-muted-foreground">
+                  {treeFindings.map((f, i) => (
+                    <li key={i} className="flex items-start gap-3">
+                        <span className="text-olive mt-0.5 font-bold">{i + 1}.</span>
+                        <span className="leading-relaxed">{f}</span>
+                    </li>
+                  ))}
+                </ul>
+            </WireBox>
+              <WireBox dashed={false} accent="gold" label="MODEL PERFORMANCE">
+                <div className="space-y-4 text-sm font-body">
+                    <div className="grid grid-cols-3 gap-4">
+                      <div className="text-center p-3 bg-secondary/50 rounded-sm">
+                        <p className="text-2xl font-mono font-bold text-olive">78%</p>
+                        <p className="text-xs text-muted-foreground mt-1">Precision</p>
+                      </div>
+                      <div className="text-center p-3 bg-secondary/50 rounded-sm">
+                          <p className="text-2xl font-mono font-bold text-olive">72%</p>
+                          <p className="text-xs text-muted-foreground mt-1">Recall</p>
+                      </div>
+                      <div className="text-center p-3 bg-secondary/50 rounded-sm">
+                        <p className="text-2xl font-mono font-bold text-olive">85%</p>
+                        <p className="text-xs text-muted-foreground mt-1">Accuracy</p>
+                      </div>
+                    </div>
+                  <p className="text-muted-foreground leading-relaxed mt-3">
+                    The model correctly identifies 72% of court-martialled soldiers (recall), with 78% of flagged soldiers being true positives (precision). Class weighting is applied to handle the 1.7% court martial rate.
+                  </p>
+                    <div className="pt-2 border-t border-border/50 mt-3">
+                      <p className="text-xs text-muted-foreground">
+                        <span className="font-semibold text-foreground">Train/test split:</span> 80% / 20% (48,000 / 12,000 soldiers)
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                          <span className="font-semibold text-foreground">Max depth:</span> 5 levels
+                      </p>
+                    </div>
+                </div>
+              </WireBox>
           </div>
-        </ExpandableViz>
+        </>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-10">
-        {method === "clustering" && (
-          <>
-            <WireBox dashed={false} accent="olive" label="CLUSTER SUMMARY">
-              <div className="space-y-6">
-                {summaries.map((c) => (
-                  <div key={c.id} className="text-base font-body">
-                    <span className={cn(
-                      "font-mono font-semibold px-2.5 py-1 rounded-sm mr-2 text-sm",
-                      c.id === 1 ? "bg-olive/20 text-olive" :
-                      c.id === 2 ? "bg-teal/20 text-teal" :
-                      "bg-rust/20 text-rust"
-                    )}>
-                      Cluster {c.id}
-                    </span>
-                    <p className="mt-3 text-muted-foreground leading-relaxed">{c.summary}</p>
-                  </div>
-                ))}
+      {method === "logistic_regression" && (
+        <>
+            <ExpandableViz label="FEATURE COEFFICIENTS" filterLabel="Positive = increases court martial likelihood, Negative = decreases it">
+              <div className="space-y-1.5 py-2">
+                {coefficients.map((c) => {
+                  const pct = (Math.abs(c.value) / maxCoeff) * 100;
+                  const isPositive = c.value > 0;
+                  return (
+                    <div key={c.feature} className="flex items-center gap-3 text-sm font-body">
+                      <span className="w-[220px] text-right text-xs text-muted-foreground truncate flex-shrink-0">
+                          {c.feature}
+                      </span>
+                        <div className="flex-1 flex items-center h-7 relative">
+                          <div className="absolute left-1/2 top-0 bottom-0 w-px bg-border" />
+                          {isPositive ? (
+                            <div className="absolute left-1/2 h-5 rounded-r-sm bg-olive/70" style={{ width: `${pct / 2}%` }} />
+                          ) : (
+                              <div className="absolute h-5 rounded-l-sm bg-rust/70" style={{ width: `${pct / 2}%`, right: "50%" }} />
+                          )}
+                        </div>
+                      <span className={cn(
+                        "w-[60px] text-right text-xs font-mono tabular-nums flex-shrink-0",
+                        isPositive ? "text-olive" : "text-rust"
+                      )}>
+                        {isPositive ? "+" : ""}{c.value.toFixed(2)}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
-            </WireBox>
-            <WireBox dashed={false} accent="gold" label={`${compLabel.toUpperCase()} SIMILARITY SCORE`}>
-              <div className="space-y-6 text-base font-body">
-                <div>
-                  <p className="font-semibold text-foreground mb-1.5">Most similar pair</p>
-                  <p className="text-muted-foreground leading-relaxed">
-                    {similarity.mostSimilar.a} ↔ {similarity.mostSimilar.b}:{" "}
-                    <span className="font-mono font-semibold text-olive">{similarity.mostSimilar.score}%</span>
-                  </p>
-                </div>
-                <div>
-                  <p className="font-semibold text-foreground mb-1.5">Most different pair</p>
-                  <p className="text-muted-foreground leading-relaxed">
-                    {similarity.mostDifferent.a} ↔ {similarity.mostDifferent.b}:{" "}
-                    <span className="font-mono font-semibold text-rust">{similarity.mostDifferent.score}%</span>
-                  </p>
-                </div>
+              <div className="flex justify-between text-[10px] text-muted-foreground/60 font-body mt-2 px-[220px]">
+                  <span>Decreases likelihood</span>
+                  <span>Increases likelihood</span>
               </div>
-            </WireBox>
-          </>
-        )}
+            </ExpandableViz>
 
-        {method === "hierarchical" && (
-          <>
-            <WireBox dashed={false} accent="olive" label={`${compLabel.toUpperCase()} RELATIONSHIP SUMMARY`}>
-              <ul className="space-y-4 text-base font-body text-muted-foreground">
-                {hierarchicalData.summary.map((s, i) => (
-                  <li key={i} className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-olive flex-shrink-0 mt-0.5" />
-                    <span className="leading-relaxed">{s}</span>
-                  </li>
-                ))}
-              </ul>
-            </WireBox>
-            <WireBox dashed={false} accent="gold" label={`${compLabel.toUpperCase()} SIMILARITY TABLE`}>
-              <table className="w-full text-base font-body">
-                <thead>
-                  <tr className="border-b-2 border-border">
-                    <th className="text-left py-2.5">{compLabel} Pair</th>
-                    <th className="text-right py-2.5">Similarity</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {hierarchicalData.pairs.map((p, i) => (
-                    <tr key={i} className="border-b border-border/40">
-                      <td className="py-3 text-muted-foreground">{p.a} / {p.b}</td>
-                      <td className="py-3 text-right font-mono font-semibold">{p.score}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </WireBox>
-          </>
-        )}
-
-        {method === "outlier" && (
-          <>
-            <WireBox dashed={false} accent="rust" label={`WHY IS THIS ${compLabel.toUpperCase()} AN OUTLIER?`}>
-              <div className="space-y-8">
-                {outlierData.outliers.map((o) => (
-                <div key={o.group} className="font-body">
-                  <p className="font-semibold text-foreground text-lg mb-3">{o.group}</p>
-                  <ul className="space-y-2.5">
-                    {o.reasons.map((r, i) => (
-                    <li key={i} className="flex items-start gap-3 text-muted-foreground text-base">
-                      <span className="text-rust mt-0.5 text-lg">•</span>
-                      <span className="leading-relaxed">{r}</span>
-                    </li>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
+              <WireBox dashed={false} accent="olive" label="KEY FINDINGS">
+                <ul className="space-y-4 text-sm font-body text-muted-foreground">
+                    {regressionFindings.map((f, i) => (
+                      <li key={i} className="flex items-start gap-3">
+                        <span className="text-olive mt-0.5 font-bold">{i + 1}.</span>
+                        <span className="leading-relaxed">{f}</span>
+                      </li>
                     ))}
-                  </ul>
+                </ul>
+              </WireBox>
+              <WireBox dashed={false} accent="gold" label="MODEL PERFORMANCE">
+                  <div className="space-y-4 text-sm font-body">
+                    <div className="grid grid-cols-3 gap-4">
+                        <div className="text-center p-3 bg-secondary/50 rounded-sm">
+                          <p className="text-2xl font-mono font-bold text-olive">76%</p>
+                          <p className="text-xs text-muted-foreground mt-1">Precision</p>
+                        </div>
+                        <div className="text-center p-3 bg-secondary/50 rounded-sm">
+                            <p className="text-2xl font-mono font-bold text-olive">69%</p>
+                            <p className="text-xs text-muted-foreground mt-1">Recall</p>
+                        </div>
+                      <div className="text-center p-3 bg-secondary/50 rounded-sm">
+                        <p className="text-2xl font-mono font-bold text-olive">0.81</p>
+                        <p className="text-xs text-muted-foreground mt-1">AUC Score</p>
+                      </div>
+                    </div>
+                    <p className="text-muted-foreground leading-relaxed mt-3">
+                        An AUC of 0.81 indicates the model can meaningfully distinguish between court-martialled and non-court-martialled soldiers. Coefficients are relative to the reference categories (Cadet for rank, Other for birthplace).
+                    </p>
+                    <div className="pt-2 border-t border-border/50 mt-3">
+                        <p className="text-xs text-muted-foreground">
+                            <span className="font-semibold text-foreground">Encoding:</span> One-hot (35 feature columns)
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          <span className="font-semibold text-foreground">Class weight:</span> Balanced (compensates for 1.7% court martial rate)
+                        </p>
+                    </div>
+                  </div>
+              </WireBox>
+            </div>
+        </>
+      )}
+
+      {method === "naive_bayes" && (
+          <>
+            <ExpandableViz label="CONFUSION MATRIX" filterLabel="Rows = actual offence, Columns = predicted offence. Darker cells = higher count.">
+                <div className="overflow-x-auto">
+                  <table className="text-xs font-body border-collapse mx-auto">
+                    <thead>
+                      <tr>
+                          <th className="px-1 py-2 text-left font-semibold text-muted-foreground min-w-[100px]">Actual \ Predicted</th>
+                          {offenceLabels.map((label) => (
+                            <th key={label} className="px-1 py-2 text-center font-semibold text-muted-foreground"
+                              style={{ writingMode: "vertical-rl", minWidth: "32px", maxWidth: "40px", height: "100px" }}>
+                                <span className="text-[10px]">{label}</span>
+                            </th>
+                          ))}
+                      </tr>
+                    </thead>
+                      <tbody>
+                        {confusionMatrix.map((row, ri) => (
+                          <tr key={ri}>
+                            <td className="px-1 py-1 font-medium text-foreground whitespace-nowrap text-[11px]">{offenceLabels[ri]}</td>
+                            {row.map((val, ci) => {
+                                const t = val / matrixMax;
+                                const isDiag = ri === ci;
+                                const bg = t > 0.6
+                                  ? isDiag ? "bg-olive/80 text-parchment" : "bg-rust/70 text-parchment"
+                                  : t > 0.3
+                                    ? isDiag ? "bg-olive/40 text-foreground" : "bg-gold/50 text-foreground"
+                                  : t > 0.1
+                                    ? "bg-gold/20 text-foreground"
+                                    : "bg-secondary/50 text-muted-foreground";
+                                return (
+                                  <td key={ci} className={cn("px-1 py-1 text-center font-mono tabular-nums text-[11px] min-w-[32px]", bg)}>
+                                      {val}
+                                  </td>
+                                );
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                  </table>
                 </div>
-                ))}
+                <div className="flex gap-4 mt-3 text-[10px] text-muted-foreground/70 font-body justify-center">
+                  <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-olive/80 inline-block" /> Correct prediction (diagonal)</span>
+                  <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-rust/70 inline-block" /> Frequent misclassification</span>
+                    <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-secondary inline-block" /> Rare or no confusion</span>
+                </div>
+            </ExpandableViz>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
+              <WireBox dashed={false} accent="olive" label="KEY FINDINGS">
+                <ul className="space-y-4 text-sm font-body text-muted-foreground">
+                  {bayesFindings.map((f, i) => (
+                      <li key={i} className="flex items-start gap-3">
+                          <span className="text-olive mt-0.5 font-bold">{i + 1}.</span>
+                          <span className="leading-relaxed">{f}</span>
+                      </li>
+                  ))}
+                </ul>
+              </WireBox>
+            <WireBox dashed={false} accent="gold" label="MODEL PERFORMANCE">
+              <div className="space-y-4 text-sm font-body">
+                <div className="grid grid-cols-3 gap-4">
+                    <div className="text-center p-3 bg-secondary/50 rounded-sm">
+                        <p className="text-2xl font-mono font-bold text-olive">64%</p>
+                        <p className="text-xs text-muted-foreground mt-1">Overall Accuracy</p>
+                    </div>
+                    <div className="text-center p-3 bg-secondary/50 rounded-sm">
+                      <p className="text-2xl font-mono font-bold text-olive">70%</p>
+                      <p className="text-xs text-muted-foreground mt-1">Top-3 Precision</p>
+                    </div>
+                  <div className="text-center p-3 bg-secondary/50 rounded-sm">
+                      <p className="text-2xl font-mono font-bold text-olive">11</p>
+                      <p className="text-xs text-muted-foreground mt-1">Offence Classes</p>
+                  </div>
+                </div>
+                  <p className="text-muted-foreground leading-relaxed mt-3">
+                      The model predicts the correct offence type 64% of the time across 11 classes. The top 3 most common offences (AWOL, Drunkenness, Disobedience) are predicted most accurately. Confusions between similar offences reveal historically meaningful patterns.
+                  </p>
+                <div className="pt-2 border-t border-border/50 mt-3">
+                  <p className="text-xs text-muted-foreground">
+                      <span className="font-semibold text-foreground">Data source:</span> Court martial table only (~10,000 records)
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    <span className="font-semibold text-foreground">Method:</span> CategoricalNB with one-hot encoding
+                  </p>
+                </div>
               </div>
             </WireBox>
-            <div />
+          </div>
           </>
-        )}
-      </div>
+      )}
 
       <div className="panel mt-8 p-5">
-        <div
-            className="flex items-center justify-between cursor-pointer"
-            onClick={() => setShowModelDetails(!showDetails)}
-        >
+          <div className="flex items-center justify-between cursor-pointer"
+            onClick={() => setShowModelDetails(!showDetails)}>
             <span className="text-sm font-body font-semibold text-foreground">Model Details</span>
-            {showDetails ? (
-              <ChevronUp className="w-4 h-4 text-muted-foreground" />
-            ) : (
-              <ChevronDown className="w-4 h-4 text-muted-foreground" />
-            )}
-        </div>
-        {showDetails && (
-          <div className="mt-4 space-y-2.5 text-sm font-body text-muted-foreground">
-              <p><span className="font-semibold text-foreground">Method:</span> {goal?.technical}</p>
-              <p><span className="font-semibold text-foreground">Grouping variable:</span> {compLabel}</p>
-              <p><span className="font-semibold text-foreground">Features:</span> {featNames.length > 0 ? featNames.join(", ") : "Default profile"}</p>
-              <p><span className="font-semibold text-foreground">Groups analyzed:</span> {groups.length}</p>
+              {showDetails
+                ? <ChevronUp className="w-4 h-4 text-muted-foreground" />
+                : <ChevronDown className="w-4 h-4 text-muted-foreground" />
+              }
           </div>
-        )}
+          {showDetails && (
+            <div className="mt-4 space-y-2.5 text-sm font-body text-muted-foreground">
+              <p><span className="font-semibold text-foreground">Method:</span> {info.technical}</p>
+                {method === "decision_tree" && (
+                  <>
+                    <p><span className="font-semibold text-foreground">Task:</span> Binary classification (court-martialled vs not)</p>
+                    <p><span className="font-semibold text-foreground">Features:</span> Rank, Birthplace, Occupation, Marital Status, Enlistment Year, Birth Year</p>
+                      <p><span className="font-semibold text-foreground">Encoding:</span> Label encoding (categorical features assigned integer values)</p>
+                    <p><span className="font-semibold text-foreground">Class weight:</span> Balanced (each court-martialled soldier weighted ~59x)</p>
+                    <p><span className="font-semibold text-foreground">Max tree depth:</span> 5 levels</p>
+                      <p><span className="font-semibold text-foreground">Split criterion:</span> Gini impurity</p>
+                  </>
+                )}
+                {method === "logistic_regression" && (
+                    <>
+                      <p><span className="font-semibold text-foreground">Task:</span> Binary classification (court-martialled vs not)</p>
+                        <p><span className="font-semibold text-foreground">Features:</span> Rank, Birthplace, Occupation, Marital Status, Enlistment Year, Birth Year</p>
+                      <p><span className="font-semibold text-foreground">Encoding:</span> One-hot encoding (~35 feature columns)</p>
+                      <p><span className="font-semibold text-foreground">Scaling:</span> StandardScaler applied to numerical features</p>
+                        <p><span className="font-semibold text-foreground">Class weight:</span> Balanced</p>
+                      <p><span className="font-semibold text-foreground">Reference categories:</span> Cadet (rank), Other (birthplace), Transportation & Rail (occupation)</p>
+                    </>
+                )}
+              {method === "naive_bayes" && (
+                <>
+                    <p><span className="font-semibold text-foreground">Task:</span> Multi-class classification (28 offence types, grouped to top 11)</p>
+                    <p><span className="font-semibold text-foreground">Data source:</span> Court martial table (~10,000 records)</p>
+                  <p><span className="font-semibold text-foreground">Features:</span> Rank, Unit, Enlistment Year (+demographics for overlapping soldiers)</p>
+                    <p><span className="font-semibold text-foreground">Algorithm:</span> CategoricalNB (optimized for categorical features)</p>
+                    <p><span className="font-semibold text-foreground">Assumption:</span> Feature independence (naive assumption)</p>
+                </>
+              )}
+              <p><span className="font-semibold text-foreground">Train/test split:</span> 80% / 20%</p>
+            </div>
+          )}
       </div>
 
-      <div className="flex justify-center gap-4 mt-10">
-        <WireButton onClick={() => navigate("/advanced")} className="gap-2 text-sm py-2.5 px-6">
-            <ArrowLeft className="w-4 h-4" /> Change ML Configuration
-        </WireButton>
-          <WireButton filled accent onClick={() => navigate("/export")} className="gap-2 text-sm py-2.5 px-6">
-            <Download className="w-4 h-4" /> Export Results
+        <div className="flex justify-center gap-4 mt-10">
+          <WireButton onClick={() => navigate("/advanced")} className="gap-2 text-sm py-2.5 px-6">
+            <ArrowLeft className="w-4 h-4" /> Change Method
           </WireButton>
-        <SaveToDashboard reportName={method === "clustering" ? "K-Means Clustering" : method === "hierarchical" ? "Hierarchical Clustering" : "Anomaly Detection"} reportType="Pattern Analysis" />
-      </div>
+            <WireButton filled accent onClick={() => navigate("/export")} className="gap-2 text-sm py-2.5 px-6">
+              <Download className="w-4 h-4" /> Export Results
+            </WireButton>
+        </div>
     </PageLayout>
   );
 };
