@@ -55,7 +55,7 @@ const Advanced = () => {
   };
 
   const summary = canRun
-    ? `The system will run ${methodObj?.technical} using ${methodObj?.features?.split(", ").slice(0, 3).join(", ")} and more. Results will be displayed as a ${methodObj?.visualization?.toLowerCase()}.`
+    ? `The system will run ${methodObj?.technical} using ${methodObj?.features?.split(", ")?.slice(0, 3)?.join(", ")} and more. Results will be displayed as a ${methodObj?.visualization?.toLowerCase()}.`
     : "Select a method above to run the analysis.";
 
   return (

@@ -27,16 +27,16 @@ const dots = [
 
 const offenceHeaders = ["Desertion", "AWOL", "Drunkenness", "Neglect of Duty", "Conduct Prejudicial"];
 const rankRows = [
-    { rank: "Cadet", values: [8, 12, 10, 6, 4] },
+    { rank: "Cadet", values: [3, 5, 4, 2, 1] },
     { rank: "Private", values: [120, 180, 150, 90, 65] },
     { rank: "Corporal", values: [45, 60, 55, 30, 22] },
-    { rank: "Sergeant", values: [35, 50, 42, 25, 18] },
-    { rank: "Sergeant-Major", values: [15, 22, 18, 10, 8] },
-    { rank: "Lieutenant", values: [20, 30, 40, 18, 12] },
-    { rank: "Captain", values: [12, 18, 15, 9, 6] },
-    { rank: "Major", values: [8, 10, 12, 6, 4] },
-    { rank: "Colonel", values: [4, 6, 5, 3, 2] },
-    { rank: "General", values: [2, 2, 1, 1, 0] },
+    { rank: "Sergeant", values: [25, 35, 30, 18, 12] },
+    { rank: "Sergeant-Major", values: [10, 15, 12, 7, 5] },
+    { rank: "Lieutenant", values: [8, 12, 14, 6, 4] },
+    { rank: "Captain", values: [5, 7, 9, 4, 3] },
+    { rank: "Major", values: [3, 4, 5, 2, 1] },
+    { rank: "Colonel", values: [1, 2, 2, 1, 1] },
+    { rank: "General", values: [0, 1, 1, 0, 0] },
 ];
 
 const maxVal = Math.max(...rankRows.flatMap(r => r.values));
