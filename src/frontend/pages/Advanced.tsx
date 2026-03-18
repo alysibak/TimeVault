@@ -107,34 +107,34 @@ const Advanced = () => {
         {selected && methodObj && (
           <WireBox dashed={false} label="METHOD SUMMARY">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm font-body">
-              <div className="p-4 rounded-md bg-olive/5 border border-olive/20">
+              <div className="p-4 rounded-md bg-teal/15 border border-teal/40">
                   <div className="flex items-center gap-2 mb-2">
-                    <span className="w-6 h-6 rounded-full bg-olive/15 flex items-center justify-center text-olive text-xs font-bold">?</span>
+                    <span className="w-6 h-6 rounded-full bg-teal/30 flex items-center justify-center text-teal text-xs font-bold">?</span>
                     <p className="font-semibold text-foreground text-xs uppercase tracking-wider">Question</p>
                   </div>
                   <p className="text-muted-foreground leading-relaxed">{methodObj.desc}</p>
               </div>
-                <div className="p-4 rounded-md bg-navy/5 border border-navy/20">
+                <div className="p-4 rounded-md bg-navy/15 border border-navy/40">
                     <div className="flex items-center gap-2 mb-2">
-                      <span className="w-6 h-6 rounded-full bg-navy/15 flex items-center justify-center text-navy text-xs font-bold">&#x2699;</span>
+                      <span className="w-6 h-6 rounded-full bg-navy/30 flex items-center justify-center text-navy text-xs font-bold">&#x2699;</span>
                       <p className="font-semibold text-foreground text-xs uppercase tracking-wider">Approach</p>
                     </div>
                     <p className="text-muted-foreground leading-relaxed">{methodObj.explanation}</p>
                 </div>
-              <div className="p-4 rounded-md bg-gold/5 border border-gold/20">
+              <div className="p-4 rounded-md bg-gold/15 border border-gold/40">
                 <div className="flex items-center gap-2 mb-2">
-                    <span className="w-6 h-6 rounded-full bg-gold/15 flex items-center justify-center text-gold-dark text-xs font-bold">&#x25A0;</span>
+                    <span className="w-6 h-6 rounded-full bg-gold/30 flex items-center justify-center text-gold-dark text-xs font-bold">&#x25A0;</span>
                     <p className="font-semibold text-foreground text-xs uppercase tracking-wider">Features</p>
                 </div>
                 <div className="flex flex-wrap gap-1.5 mt-1">
                   {methodObj.features.split(", ").map((f) => (
-                    <span key={f} className="text-[11px] px-2 py-0.5 rounded-full bg-gold/10 border border-gold/20 text-muted-foreground">{f}</span>
+                    <span key={f} className="text-[11px] px-2 py-0.5 rounded-full bg-gold/20 border border-gold/35 text-muted-foreground">{f}</span>
                   ))}
                 </div>
               </div>
-                <div className="p-4 rounded-md bg-rust/5 border border-rust/20">
+                <div className="p-4 rounded-md bg-rust/15 border border-rust/40">
                   <div className="flex items-center gap-2 mb-2">
-                      <span className="w-6 h-6 rounded-full bg-rust/15 flex items-center justify-center text-rust text-xs font-bold">&#x25B6;</span>
+                      <span className="w-6 h-6 rounded-full bg-rust/30 flex items-center justify-center text-rust text-xs font-bold">&#x25B6;</span>
                       <p className="font-semibold text-foreground text-xs uppercase tracking-wider">Output</p>
                   </div>
                   <p className="text-muted-foreground leading-relaxed">{methodObj.visualization}</p>
