@@ -4,6 +4,7 @@ import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton } from "@/components/wireframe";
 import { ChevronDown, ChevronUp, ArrowLeft, Maximize2, X, Download } from "lucide-react";
 import { cn } from "@/lib/utils";
+import lrResults from "@/data/logistic_regression_results.json";
 
 const ExpandableViz = ({ label, filterLabel, children }: {
   label: string; filterLabel?: string; children: React.ReactNode
@@ -83,24 +84,7 @@ const treeFindings = [
   "Officers and senior NCOs rarely appear in court martial records regardless of other demographic factors.",
 ];
 
-const coefficients = [
-  { feature: "Rank: Private", value: 0.82 },
-  { feature: "Rank: Corporal", value: 0.34 },
-  { feature: "Occupation: Agriculture", value: 0.45 },
-  { feature: "Occupation: Maritime & Fishing", value: 0.31 },
-  { feature: "Marital Status: Single", value: 0.28 },
-  { feature: "Birthplace: Ontario", value: 0.12 },
-  { feature: "Enlistment Year (early)", value: 0.38 },
-  { feature: "Occupation: Students & Trainees", value: 0.05 },
-  { feature: "Birthplace: Quebec", value: -0.08 },
-  { feature: "Birthplace: England", value: -0.15 },
-  { feature: "Marital Status: Married", value: -0.22 },
-  { feature: "Occupation: Professional & White-Collar", value: -0.35 },
-  { feature: "Rank: Sergeant-Major", value: -0.48 },
-  { feature: "Rank: Captain", value: -0.67 },
-  { feature: "Rank: Colonel", value: -0.89 },
-  { feature: "Rank: General", value: -1.12 },
-];
+const coefficients = lrResults.coefficients;
 const maxCoeff = Math.max(...coefficients.map(c => Math.abs(c.value)));
 
 const regressionFindings = [
@@ -261,27 +245,27 @@ const AdvancedResults = () => {
                   <div className="space-y-4 text-sm font-body">
                     <div className="grid grid-cols-3 gap-4">
                         <div className="text-center p-3 bg-secondary/50 rounded-sm">
-                          <p className="text-2xl font-mono font-bold text-olive">76%</p>
+                          <p className="text-2xl font-mono font-bold text-olive">{Math.round(lrResults.metrics.precision * 100)}%</p>
                           <p className="text-xs text-muted-foreground mt-1">Precision</p>
                         </div>
                         <div className="text-center p-3 bg-secondary/50 rounded-sm">
-                            <p className="text-2xl font-mono font-bold text-olive">69%</p>
+                            <p className="text-2xl font-mono font-bold text-olive">{Math.round(lrResults.metrics.recall * 100)}%</p>
                             <p className="text-xs text-muted-foreground mt-1">Recall</p>
                         </div>
                       <div className="text-center p-3 bg-secondary/50 rounded-sm">
-                        <p className="text-2xl font-mono font-bold text-olive">0.81</p>
+                        <p className="text-2xl font-mono font-bold text-olive">{lrResults.metrics.auc.toFixed(2)}</p>
                         <p className="text-xs text-muted-foreground mt-1">AUC Score</p>
                       </div>
                     </div>
                     <p className="text-muted-foreground leading-relaxed mt-3">
-                        An AUC of 0.81 indicates the model can meaningfully distinguish between court-martialled and non-court-martialled soldiers. Coefficients are relative to the reference categories (Cadet for rank, Other for birthplace).
+                        An AUC of {lrResults.metrics.auc.toFixed(2)} indicates how well the model distinguishes between court-martialled and non-court-martialled soldiers. Coefficients are relative to the reference categories (Cadet for rank, Other for birthplace).
                     </p>
                     <div className="pt-2 border-t border-border/50 mt-3">
                         <p className="text-xs text-muted-foreground">
-                            <span className="font-semibold text-foreground">Encoding:</span> One-hot (35 feature columns)
+                            <span className="font-semibold text-foreground">Encoding:</span> One-hot ({lrResults.model_details.feature_columns} feature columns)
                         </p>
                         <p className="text-xs text-muted-foreground mt-1">
-                          <span className="font-semibold text-foreground">Class weight:</span> Balanced (compensates for 1.7% court martial rate)
+                          <span className="font-semibold text-foreground">Class weight:</span> Balanced (compensates for {(lrResults.model_details.court_martial_rate * 100).toFixed(1)}% court martial rate)
                         </p>
                     </div>
                   </div>
@@ -408,10 +392,11 @@ const AdvancedResults = () => {
                     <>
                       <p><span className="font-semibold text-foreground">Task:</span> Binary classification (court-martialled vs not)</p>
                         <p><span className="font-semibold text-foreground">Features:</span> Rank, Birthplace, Occupation, Marital Status, Enlistment Year, Birth Year</p>
-                      <p><span className="font-semibold text-foreground">Encoding:</span> One-hot encoding (~35 feature columns)</p>
+                      <p><span className="font-semibold text-foreground">Encoding:</span> {lrResults.model_details.encoding} ({lrResults.model_details.feature_columns} feature columns)</p>
                       <p><span className="font-semibold text-foreground">Scaling:</span> StandardScaler applied to numerical features</p>
-                        <p><span className="font-semibold text-foreground">Class weight:</span> Balanced</p>
-                      <p><span className="font-semibold text-foreground">Reference categories:</span> Cadet (rank), Other (birthplace), Transportation & Rail (occupation)</p>
+                        <p><span className="font-semibold text-foreground">Class weight:</span> {lrResults.model_details.class_weight}</p>
+                      <p><span className="font-semibold text-foreground">Reference categories:</span> {Object.entries(lrResults.model_details.reference_categories).map(([k, v]) => `${v} (${k})`).join(", ")}</p>
+                      <p><span className="font-semibold text-foreground">Dataset:</span> {lrResults.model_details.total_soldiers.toLocaleString()} soldiers ({lrResults.model_details.court_martialled_count} court-martialled)</p>
                     </>
                 )}
               {method === "naive_bayes" && (

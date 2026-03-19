@@ -1,0 +1,151 @@
+{
+  "coefficients": [
+    {
+      "feature": "Occupation: Industrial & Skilled Trades",
+      "value": -0.5615
+    },
+    {
+      "feature": "Occupation: Professional & White-Collar",
+      "value": -0.4878
+    },
+    {
+      "feature": "Marital Status: Married",
+      "value": -0.4525
+    },
+    {
+      "feature": "Rank: General",
+      "value": -0.3719
+    },
+    {
+      "feature": "Marital Status: Single",
+      "value": -0.3697
+    },
+    {
+      "feature": "Occupation: Service & Retail",
+      "value": -0.3435
+    },
+    {
+      "feature": "Birthplace: Manitoba",
+      "value": 0.3304
+    },
+    {
+      "feature": "Birthplace: Nova Scotia",
+      "value": 0.3291
+    },
+    {
+      "feature": "Occupation: Students & Trainees",
+      "value": -0.3273
+    },
+    {
+      "feature": "Occupation: Agriculture",
+      "value": -0.2781
+    },
+    {
+      "feature": "Birthplace: Saskatchewan",
+      "value": 0.2575
+    },
+    {
+      "feature": "Occupation: Maritime & Fishing",
+      "value": -0.2289
+    },
+    {
+      "feature": "Rank: Colonel",
+      "value": 0.2255
+    },
+    {
+      "feature": "Birthplace: Ontario",
+      "value": 0.2191
+    },
+    {
+      "feature": "Rank: Captain",
+      "value": -0.217
+    },
+    {
+      "feature": "Rank: Sergeant",
+      "value": -0.1758
+    },
+    {
+      "feature": "Rank: Lieutenant",
+      "value": -0.1649
+    },
+    {
+      "feature": "Rank: Sergeant-Major",
+      "value": -0.1516
+    },
+    {
+      "feature": "Occupation: Military & Government",
+      "value": -0.1344
+    },
+    {
+      "feature": "Birthplace: Quebec",
+      "value": 0.109
+    },
+    {
+      "feature": "Birthplace: British Columbia",
+      "value": 0.1041
+    },
+    {
+      "feature": "Rank: Private",
+      "value": -0.0934
+    },
+    {
+      "feature": "Rank: Major",
+      "value": -0.0818
+    },
+    {
+      "feature": "Birthplace: New Brunswick",
+      "value": -0.0646
+    },
+    {
+      "feature": "Birthplace: USA",
+      "value": 0.0594
+    },
+    {
+      "feature": "Birthplace: Alberta",
+      "value": -0.0378
+    },
+    {
+      "feature": "Birthplace: Prince Edward Island",
+      "value": -0.0335
+    },
+    {
+      "feature": "Birth Year",
+      "value": -0.0298
+    },
+    {
+      "feature": "Rank: Corporal",
+      "value": -0.0238
+    },
+    {
+      "feature": "Birthplace: England",
+      "value": 0.0088
+    },
+    {
+      "feature": "Enlistment Year",
+      "value": 0.0032
+    }
+  ],
+  "metrics": {
+    "precision": 0.3442,
+    "recall": 0.3985,
+    "accuracy": 0.5475,
+    "auc": 0.4853
+  },
+  "model_details": {
+    "encoding": "one-hot",
+    "feature_columns": 31,
+    "class_weight": "balanced",
+    "max_iter": 1000,
+    "reference_categories": {
+      "rank": "Cadet",
+      "place of birth": "Other",
+      "occupation": "Transportation & Rail",
+      "marital status": "Widowed"
+    },
+    "train_size": 1600,
+    "test_size": 400,
+    "total_soldiers": 2000,
+    "court_martialled_count": 664,
+    "court_martial_rate": 0.332
+  }
+}

@@ -332,7 +332,8 @@ NUM_COURT_MARTIAL = 800
 enlistment_records = generate_enlistment_records(NUM_ENLISTMENT)
 court_martial_records = generate_court_martial_records(enlistment_records, NUM_COURT_MARTIAL)
 
-sql = f"""-- Sample data for TimeVault
+if __name__ == "__main__":
+    sql = f"""-- Sample data for TimeVault
 -- Based on Canadian Expeditionary Force (CEF) WWI records (1914-1918)
 -- Generated dataset: {NUM_ENLISTMENT} enlistment records, {NUM_COURT_MARTIAL} court martial records
 
@@ -351,8 +352,8 @@ VALUES
 {format_court_martial_values(court_martial_records)};
 """
 
-with open('sample_data.sql', 'w', encoding='utf-8') as f:
-    f.write(sql)
+    with open('sample_data.sql', 'w', encoding='utf-8') as f:
+        f.write(sql)
 
-print(f"Generated {NUM_ENLISTMENT} enlistment records and {NUM_COURT_MARTIAL} court martial records.")
-print(f"Total: {NUM_ENLISTMENT + NUM_COURT_MARTIAL} records written to sample_data.sql")
+    print(f"Generated {NUM_ENLISTMENT} enlistment records and {NUM_COURT_MARTIAL} court martial records.")
+    print(f"Total: {NUM_ENLISTMENT + NUM_COURT_MARTIAL} records written to sample_data.sql")
