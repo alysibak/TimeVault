@@ -184,7 +184,7 @@ def run():
     print(f"\nResults saved to {out_path}")
 
     # copy to frontend so the UI can import it directly
-    frontend_data_dir = os.path.join(os.path.dirname(__file__), '..', '..', '..', 'frontend', 'src', 'data')
+    frontend_data_dir = os.path.join(os.path.dirname(__file__), '..', '..', '..', 'frontend', 'data')
     os.makedirs(frontend_data_dir, exist_ok=True)
     frontend_copy = os.path.join(frontend_data_dir, 'logistic_regression_results.json')
     shutil.copy(out_path, frontend_copy)

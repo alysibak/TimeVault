@@ -87,13 +87,54 @@ const treeFindings = [
 const coefficients = lrResults.coefficients;
 const maxCoeff = Math.max(...coefficients.map(c => Math.abs(c.value)));
 
-const regressionFindings = [
-  "Rank is the most influential feature overall. Being a Private has the strongest positive coefficient (+0.82), while being a General has the strongest negative coefficient (-1.12).",
-  "Occupation matters significantly. Agriculture and Maritime & Fishing increase the odds of court martial, while Professional & White-Collar decreases them.",
-  "Early enlistment year has a moderate positive effect (+0.38), consistent with the decision tree finding that 1914-1915 enlisters had higher rates.",
-  "Marital status: being single slightly increases the odds, while being married decreases them.",
-  "Birthplace has relatively weak effects. Ontario has a small positive coefficient, while England has a small negative one.",
-];
+function fmtCoeff(v: number) {
+  return (v > 0 ? "+" : "") + v.toFixed(4);
+}
+
+function buildRegressionFindings() {
+  const sorted = [...coefficients].sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+  const findings: string[] = [];
+  const { metrics, model_details } = lrResults;
+
+  const strongest = sorted[0];
+  const second = sorted[1];
+  const third = sorted[2];
+  findings.push(
+    `The strongest predictor is ${strongest.feature} with a coefficient of ${fmtCoeff(strongest.value)}, followed by ${second.feature} (${fmtCoeff(second.value)}) and ${third.feature} (${fmtCoeff(third.value)}).`
+  );
+
+  const positives = sorted.filter(c => c.value > 0);
+  const negatives = sorted.filter(c => c.value < 0);
+
+  if (positives.length > 0) {
+    const topPos = positives.slice(0, 3);
+    findings.push(
+      `${positives.length} features increase court martial likelihood. The top 3: ${topPos.map(c => `${c.feature} (${fmtCoeff(c.value)})`).join(", ")}.`
+    );
+  }
+
+  if (negatives.length > 0) {
+    const topNeg = negatives.slice(0, 3);
+    findings.push(
+      `${negatives.length} features decrease court martial likelihood. The top 3: ${topNeg.map(c => `${c.feature} (${fmtCoeff(c.value)})`).join(", ")}.`
+    );
+  }
+
+  findings.push(
+    `Model accuracy is ${(metrics.accuracy * 100).toFixed(1)}% with precision ${(metrics.precision * 100).toFixed(1)}%, recall ${(metrics.recall * 100).toFixed(1)}%, and AUC ${metrics.auc.toFixed(4)}. Trained on ${model_details.train_size.toLocaleString()} soldiers, tested on ${model_details.test_size.toLocaleString()} (${(model_details.court_martial_rate * 100).toFixed(1)}% court martial rate).`
+  );
+
+  const weakFeatures = sorted.filter(c => Math.abs(c.value) < 0.05);
+  if (weakFeatures.length > 0) {
+    const weakNames = weakFeatures.slice(0, 3).map(c => `${c.feature} (${fmtCoeff(c.value)})`);
+    findings.push(
+      `${weakFeatures.length} of ${coefficients.length} features have near-zero coefficients (|value| < 0.05), including ${weakNames.join(", ")}${weakFeatures.length > 3 ? " and others" : ""}.`
+    );
+  }
+
+  return findings;
+}
+const regressionFindings = buildRegressionFindings();
 
 const offenceLabels = [
   "AWOL (15)", "Drunkenness (19)", "Disobedience (9)", "Insubordination (10)",
