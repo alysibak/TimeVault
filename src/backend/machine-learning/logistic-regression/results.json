@@ -1,4 +1,12 @@
 {
+  "features_used": [
+    "Rank",
+    "Birthplace",
+    "Occupation",
+    "Marital Status",
+    "Enlistment Year",
+    "Birth Year"
+  ],
   "coefficients": [
     {
       "feature": "Occupation: Industrial & Skilled Trades",

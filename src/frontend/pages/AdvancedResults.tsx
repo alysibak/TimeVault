@@ -87,51 +87,53 @@ const treeFindings = [
 const coefficients = lrResults.coefficients;
 const maxCoeff = Math.max(...coefficients.map(c => Math.abs(c.value)));
 
-function fmtCoeff(v: number) {
-  return (v > 0 ? "+" : "") + v.toFixed(4);
-}
+const fmtCoeff = (v: number) => (v > 0 ? "+" : "") + v.toFixed(4);
+
+const allAvailableFeatures = [
+  "Rank", "Birthplace", "Occupation", "Marital Status", "Enlistment Year", "Birth Year"
+];
+const featuresUsed = lrResults.features_used ?? allAvailableFeatures;
+const isSubset = featuresUsed.length < allAvailableFeatures.length;
+const excludedFeatures = allAvailableFeatures.filter(f => !featuresUsed.includes(f));
 
 function buildRegressionFindings() {
-  const sorted = [...coefficients].sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+  const sorted = [...coefficients].sort((a,b) => Math.abs(b.value) - Math.abs(a.value));
   const findings: string[] = [];
-  const { metrics, model_details } = lrResults;
+  const {metrics, model_details} = lrResults;
+
+  if (isSubset) {
+    findings.push(`Analysis used ${featuresUsed.length} of ${allAvailableFeatures.length} available features: ${featuresUsed.join(", ")}. Excluded: ${excludedFeatures.join(", ")}.`);
+  }
 
   const strongest = sorted[0];
   const second = sorted[1];
-  const third = sorted[2];
-  findings.push(
-    `The strongest predictor is ${strongest.feature} with a coefficient of ${fmtCoeff(strongest.value)}, followed by ${second.feature} (${fmtCoeff(second.value)}) and ${third.feature} (${fmtCoeff(third.value)}).`
-  );
+  if (sorted.length >= 3) {
+    const third = sorted[2];
+    findings.push(`The strongest predictor is ${strongest.feature} with a coefficient of ${fmtCoeff(strongest.value)}, followed by ${second.feature} (${fmtCoeff(second.value)}) and ${third.feature} (${fmtCoeff(third.value)}).`);
+  } else if (sorted.length === 2) {
+    findings.push(`The strongest predictor is ${strongest.feature} (${fmtCoeff(strongest.value)}), followed by ${second.feature} (${fmtCoeff(second.value)}).`);
+  } else if (sorted.length === 1) {
+    findings.push(`The only feature column is ${strongest.feature} with a coefficient of ${fmtCoeff(strongest.value)}.`);
+  }
 
   const positives = sorted.filter(c => c.value > 0);
   const negatives = sorted.filter(c => c.value < 0);
-
   if (positives.length > 0) {
-    const topPos = positives.slice(0, 3);
-    findings.push(
-      `${positives.length} features increase court martial likelihood. The top 3: ${topPos.map(c => `${c.feature} (${fmtCoeff(c.value)})`).join(", ")}.`
-    );
+    const topPos = positives.slice(0,3);
+    findings.push(`${positives.length} feature${positives.length > 1 ? "s" : ""} increase${positives.length === 1 ? "s" : ""} court martial likelihood. Top: ${topPos.map(c => `${c.feature} (${fmtCoeff(c.value)})`).join(", ")}.`);
   }
-
   if (negatives.length > 0) {
-    const topNeg = negatives.slice(0, 3);
-    findings.push(
-      `${negatives.length} features decrease court martial likelihood. The top 3: ${topNeg.map(c => `${c.feature} (${fmtCoeff(c.value)})`).join(", ")}.`
-    );
+    const topNeg = negatives.slice(0,3);
+    findings.push(`${negatives.length} feature${negatives.length > 1 ? "s" : ""} decrease${negatives.length === 1 ? "s" : ""} court martial likelihood. Top: ${topNeg.map(c => `${c.feature} (${fmtCoeff(c.value)})`).join(", ")}.`);
   }
 
-  findings.push(
-    `Model accuracy is ${(metrics.accuracy * 100).toFixed(1)}% with precision ${(metrics.precision * 100).toFixed(1)}%, recall ${(metrics.recall * 100).toFixed(1)}%, and AUC ${metrics.auc.toFixed(4)}. Trained on ${model_details.train_size.toLocaleString()} soldiers, tested on ${model_details.test_size.toLocaleString()} (${(model_details.court_martial_rate * 100).toFixed(1)}% court martial rate).`
-  );
+  findings.push(`Model accuracy is ${(metrics.accuracy*100).toFixed(1)}% with precision ${(metrics.precision*100).toFixed(1)}%, recall ${(metrics.recall*100).toFixed(1)}%, and AUC ${metrics.auc.toFixed(4)}. Trained on ${model_details.train_size.toLocaleString()} soldiers, tested on ${model_details.test_size.toLocaleString()} (${(model_details.court_martial_rate*100).toFixed(1)}% court martial rate).`);
 
-  const weakFeatures = sorted.filter(c => Math.abs(c.value) < 0.05);
-  if (weakFeatures.length > 0) {
-    const weakNames = weakFeatures.slice(0, 3).map(c => `${c.feature} (${fmtCoeff(c.value)})`);
-    findings.push(
-      `${weakFeatures.length} of ${coefficients.length} features have near-zero coefficients (|value| < 0.05), including ${weakNames.join(", ")}${weakFeatures.length > 3 ? " and others" : ""}.`
-    );
+  const weak = sorted.filter(c => Math.abs(c.value) < 0.05);
+  if (weak.length > 0) {
+    const weakNames = weak.slice(0,3).map(c => `${c.feature} (${fmtCoeff(c.value)})`);
+    findings.push(`${weak.length} of ${coefficients.length} feature columns have near-zero coefficients (|value| < 0.05), including ${weakNames.join(", ")}${weak.length > 3 ? " and others" : ""}.`);
   }
-
   return findings;
 }
 const regressionFindings = buildRegressionFindings();
@@ -171,10 +173,21 @@ const AdvancedResults = () => {
   const navigate = useNavigate();
   const [showDetails, setShowModelDetails] = useState(false);
   const method = params.get("method") || "decision_tree";
+  const featuresParam = params.get("features");
+  const selectedFeatures = featuresParam
+    ? decodeURIComponent(featuresParam).split(",") : null;
   const info = methodInfo[method] || methodInfo.decision_tree;
 
   return (
     <PageLayout code="P-07R" title={info.label} subtitle={info.subtitle}>
+
+      {selectedFeatures && (<div className="flex items-center gap-2 flex-wrap mb-4 text-xs font-body">
+          <span className="text-muted-foreground font-semibold">Features used:</span>
+          {selectedFeatures.map(f =>
+            <span key={f} className="px-2 py-0.5 rounded-full bg-gold/15 border border-gold/30 text-foreground text-[11px]">{f}</span>
+          )}
+        </div>
+      )}
 
       {method === "decision_tree" && (
         <>
@@ -237,7 +250,7 @@ const AdvancedResults = () => {
 
       {method === "logistic_regression" && (
         <>
-            <ExpandableViz label="FEATURE COEFFICIENTS" filterLabel="Positive = increases court martial likelihood, Negative = decreases it">
+            <ExpandableViz label="FEATURE COEFFICIENTS" filterLabel={`Features: ${lrResults.features_used ? lrResults.features_used.join(", ") : "All"} · Positive = increases court martial likelihood, Negative = decreases it`}>
               <div className="space-y-1.5 py-2">
                 {coefficients.map((c) => {
                   const pct = (Math.abs(c.value) / maxCoeff) * 100;
@@ -299,7 +312,7 @@ const AdvancedResults = () => {
                       </div>
                     </div>
                     <p className="text-muted-foreground leading-relaxed mt-3">
-                        An AUC of {lrResults.metrics.auc.toFixed(2)} indicates how well the model distinguishes between court-martialled and non-court-martialled soldiers. Coefficients are relative to the reference categories (Cadet for rank, Other for birthplace).
+                        An AUC of {lrResults.metrics.auc.toFixed(2)} indicates how well the model distinguishes between court-martialled and non-court-martialled soldiers.{Object.keys(lrResults.model_details.reference_categories).length > 0 && (<> Coefficients are relative to reference categories: {Object.entries(lrResults.model_details.reference_categories).map(([k,v]) => `${v} (${k})`).join(", ")}.</>)}{isSubset && <> Model was trained using {featuresUsed.length} of {allAvailableFeatures.length} features.</>}
                     </p>
                     <div className="pt-2 border-t border-border/50 mt-3">
                         <p className="text-xs text-muted-foreground">
@@ -429,17 +442,21 @@ const AdvancedResults = () => {
                       <p><span className="font-semibold text-foreground">Split criterion:</span> Gini impurity</p>
                   </>
                 )}
-                {method === "logistic_regression" && (
-                    <>
+                {method === "logistic_regression" && (<>
                       <p><span className="font-semibold text-foreground">Task:</span> Binary classification (court-martialled vs not)</p>
-                        <p><span className="font-semibold text-foreground">Features:</span> Rank, Birthplace, Occupation, Marital Status, Enlistment Year, Birth Year</p>
-                      <p><span className="font-semibold text-foreground">Encoding:</span> {lrResults.model_details.encoding} ({lrResults.model_details.feature_columns} feature columns)</p>
-                      <p><span className="font-semibold text-foreground">Scaling:</span> StandardScaler applied to numerical features</p>
-                        <p><span className="font-semibold text-foreground">Class weight:</span> {lrResults.model_details.class_weight}</p>
-                      <p><span className="font-semibold text-foreground">Reference categories:</span> {Object.entries(lrResults.model_details.reference_categories).map(([k, v]) => `${v} (${k})`).join(", ")}</p>
-                      <p><span className="font-semibold text-foreground">Dataset:</span> {lrResults.model_details.total_soldiers.toLocaleString()} soldiers ({lrResults.model_details.court_martialled_count} court-martialled)</p>
-                    </>
-                )}
+                      <p><span className="font-semibold text-foreground">Features used:</span> {featuresUsed.join(", ")} ({featuresUsed.length} of {allAvailableFeatures.length})</p>
+                      {excludedFeatures.length > 0 &&
+                        <p><span className="font-semibold text-foreground">Features excluded:</span> {excludedFeatures.join(", ")}</p>}
+                      <p><span className="font-semibold text-foreground">Encoding:</span> {lrResults.model_details.encoding} ({lrResults.model_details.feature_columns} feature columns after encoding)</p>
+                      {featuresUsed.some(f => f === "Enlistment Year" || f === "Birth Year") &&
+                        <p><span className="font-semibold text-foreground">Scaling:</span> StandardScaler on {featuresUsed.filter(f => f === "Enlistment Year" || f === "Birth Year").join(", ")}</p>}
+                      <p><span className="font-semibold text-foreground">Class weight:</span> {lrResults.model_details.class_weight}</p>
+                      {Object.keys(lrResults.model_details.reference_categories).length > 0 && (
+                        <p><span className="font-semibold text-foreground">Reference categories:</span> {Object.entries(lrResults.model_details.reference_categories).map(([k,v]) => `${v} (${k})`).join(", ")}</p>
+                      )}
+                      <p><span className="font-semibold text-foreground">Dataset:</span> {lrResults.model_details.total_soldiers.toLocaleString()} soldiers ({lrResults.model_details.court_martialled_count} court-martialled, {(lrResults.model_details.court_martial_rate*100).toFixed(1)}% rate)</p>
+                      <p><span className="font-semibold text-foreground">Train/test split:</span> 80/20 ({lrResults.model_details.train_size.toLocaleString()} / {lrResults.model_details.test_size.toLocaleString()} soldiers)</p>
+                </>)}
               {method === "naive_bayes" && (
                 <>
                     <p><span className="font-semibold text-foreground">Task:</span> Multi-class classification (28 offence types, grouped to top 11)</p>
@@ -449,7 +466,9 @@ const AdvancedResults = () => {
                     <p><span className="font-semibold text-foreground">Assumption:</span> Feature independence (naive assumption)</p>
                 </>
               )}
-              <p><span className="font-semibold text-foreground">Train/test split:</span> 80% / 20%</p>
+              {method !== "logistic_regression" && (
+                <p><span className="font-semibold text-foreground">Train/test split:</span> 80% / 20%</p>
+              )}
             </div>
           )}
       </div>

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton } from "@/components/wireframe";
-import { GitBranch, BarChart3, Grid3X3 } from "lucide-react";
+import { GitBranch, BarChart3, Grid3X3, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const methods = [
@@ -45,18 +45,32 @@ const methods = [
 const Advanced = () => {
   const navigate = useNavigate();
   const [selected, setSelected] = useState<string | null>(null);
-
+  const [enabledFeatures, setEnabledFeatures] = useState<Record<string, boolean>>({});
   const methodObj = methods.find((m) => m.id === selected);
-  const canRun = selected !== null;
+  const allFeatures = methodObj ? methodObj.features.split(", ") : [];
+  const activeFeatures = allFeatures.filter(f => enabledFeatures[f] !== false);
+  const canRun = selected !== null && activeFeatures.length >= 2;
+
+  const handleSelectMethod = (id: string) => {
+    setSelected(id);
+    setEnabledFeatures({});
+  };
+
+  const toggleFeature = (feat: string) => {
+    setEnabledFeatures(prev => ({ ...prev, [feat]: prev[feat] === false ? true : false }));
+  };
 
   const handleRun = () => {
       if (!canRun) return;
-      navigate(`/advanced-results?method=${selected}`);
+      const featParam = encodeURIComponent(activeFeatures.join(","));
+      navigate(`/advanced-results?method=${selected}&features=${featParam}`);
   };
 
   const summary = canRun
-    ? `The system will run ${methodObj?.technical} using ${methodObj?.features?.split(", ")?.slice(0, 3)?.join(", ")} and more. Results will be displayed as a ${methodObj?.visualization?.toLowerCase()}.`
-    : "Select a method above to run the analysis.";
+    ? `The system will run ${methodObj?.technical} using ${activeFeatures.slice(0,3).join(", ")}${activeFeatures.length > 3 ? ` and ${activeFeatures.length - 3} more` : ""}. Results will be displayed as a ${methodObj?.visualization?.toLowerCase()}.`
+    : (selected && activeFeatures.length < 2)
+      ? "Select at least 2 features to run the analysis."
+      : "Select a method above to run the analysis.";
 
   return (
     <PageLayout
@@ -79,7 +93,7 @@ const Advanced = () => {
                     ? "border-olive bg-olive/5 shadow-md"
                     : "hover:border-olive/40 hover:shadow-sm"
                 )}
-                onClick={() => setSelected(m.id)}
+                onClick={() => handleSelectMethod(m.id)}
               >
                   <m.icon className={cn("w-6 h-6 mb-2", selected === m.id ? "text-olive" : "text-muted-foreground")} />
                   <p className="font-serif font-semibold text-sm mb-0.5">{m.label}</p>
@@ -105,8 +119,9 @@ const Advanced = () => {
         </WireBox>
 
         {selected && methodObj && (
+          <>
           <WireBox dashed={false} label="METHOD SUMMARY">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm font-body">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm font-body">
               <div className="p-4 rounded-md bg-teal/15 border border-teal/40">
                   <div className="flex items-center gap-2 mb-2">
                     <span className="w-6 h-6 rounded-full bg-teal/30 flex items-center justify-center text-teal text-xs font-bold">?</span>
@@ -121,17 +136,6 @@ const Advanced = () => {
                     </div>
                     <p className="text-muted-foreground leading-relaxed">{methodObj.explanation}</p>
                 </div>
-              <div className="p-4 rounded-md bg-gold/15 border border-gold/40">
-                <div className="flex items-center gap-2 mb-2">
-                    <span className="w-6 h-6 rounded-full bg-gold/30 flex items-center justify-center text-gold-dark text-xs font-bold">&#x25A0;</span>
-                    <p className="font-semibold text-foreground text-xs uppercase tracking-wider">Features</p>
-                </div>
-                <div className="flex flex-wrap gap-1.5 mt-1">
-                  {methodObj.features.split(", ").map((f) => (
-                    <span key={f} className="text-[11px] px-2 py-0.5 rounded-full bg-gold/20 border border-gold/35 text-muted-foreground">{f}</span>
-                  ))}
-                </div>
-              </div>
                 <div className="p-4 rounded-md bg-rust/15 border border-rust/40">
                   <div className="flex items-center gap-2 mb-2">
                       <span className="w-6 h-6 rounded-full bg-rust/30 flex items-center justify-center text-rust text-xs font-bold">&#x25B6;</span>
@@ -141,6 +145,37 @@ const Advanced = () => {
                 </div>
             </div>
           </WireBox>
+
+          <WireBox dashed={false} label="SELECT FEATURES">
+            <p className="text-xs text-muted-foreground font-body -mt-1 mb-4">
+              Choose which features to include. Click to toggle on/off. At least 2 required.
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+              {allFeatures.map((f) => {
+                const isOn = enabledFeatures[f] !== false;
+                return (<button key={f} onClick={() => toggleFeature(f)}
+                    className={cn(
+                      "group relative flex flex-col items-center gap-2 p-3 rounded-lg border-2 transition-all cursor-pointer text-center",
+                      isOn ? "border-olive bg-olive/10 shadow-sm"
+                           : "border-border/50 bg-secondary/30 opacity-50 hover:opacity-75"
+                    )}>
+                    <span className={cn(
+                      "w-5 h-5 rounded flex items-center justify-center border-2 transition-colors",
+                      isOn ? "bg-olive border-olive text-parchment" : "bg-transparent border-muted-foreground/30"
+                    )}>
+                      {isOn && <Check className="w-3.5 h-3.5" strokeWidth={3} />}
+                    </span>
+                    <span className={cn(
+                      "text-xs font-body font-medium leading-tight",
+                      isOn ? "text-foreground" : "text-muted-foreground line-through"
+                    )}>{f}</span>
+                  </button>);
+              })}
+            </div>
+            <p className="text-xs text-muted-foreground/60 font-body mt-3 text-center">
+              {activeFeatures.length} of {allFeatures.length} features selected</p>
+          </WireBox>
+          </>
         )}
 
         <div className="flex flex-col items-center gap-3 py-4">
