@@ -10,7 +10,7 @@ import { Maximize2, X, Download, Info, HelpCircle, BookOpen, Lightbulb, History 
 import { SaveToDashboard } from "@/components/SaveToDashboard";
 import { OFFENCES } from "@/data/offences";
 import { RANKS } from "@/data/ranks";
-import { BATTALIONS } from "@/data/battalions";
+import { UNIT_TYPES } from "@/data/unitTypes";
 import {
   BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Legend,
@@ -66,11 +66,20 @@ const byRank = [
 ];
 
 const byUnit = [
-    { group: "1st Bn", Desertion: 210, Drunkenness: 165, Disobedience: 140 },
-    { group: "3rd Bn", Desertion: 195, Drunkenness: 180, Disobedience: 125 },
-    { group: "7th Bn", Desertion: 175, Drunkenness: 140, Disobedience: 155 },
-    { group: "10th Bn", Desertion: 160, Drunkenness: 130, Disobedience: 110 },
-    { group: "13th Bn", Desertion: 145, Drunkenness: 155, Disobedience: 95 },
+    { group: "Infantry Battalions", Desertion: 620, Drunkenness: 485, Disobedience: 410 },
+    { group: "Artillery", Desertion: 195, Drunkenness: 180, Disobedience: 125 },
+    { group: "Canadian Engineers", Desertion: 105, Drunkenness: 90, Disobedience: 75 },
+    { group: "Cavalry & Mounted Rifles", Desertion: 85, Drunkenness: 70, Disobedience: 60 },
+    { group: "Medical Corps", Desertion: 65, Drunkenness: 55, Disobedience: 45 },
+    { group: "Machine Gun Corps", Desertion: 60, Drunkenness: 50, Disobedience: 42 },
+    { group: "Service Corps", Desertion: 55, Drunkenness: 48, Disobedience: 38 },
+    { group: "Forestry Corps", Desertion: 40, Drunkenness: 65, Disobedience: 30 },
+    { group: "Signals", Desertion: 35, Drunkenness: 28, Disobedience: 22 },
+    { group: "Depots & Training", Desertion: 88, Drunkenness: 95, Disobedience: 70 },
+    { group: "HQ & Staff", Desertion: 15, Drunkenness: 12, Disobedience: 10 },
+    { group: "Vet/Pay/Dental/Postal", Desertion: 10, Drunkenness: 8, Disobedience: 6 },
+    { group: "Cycling & Mounted Police", Desertion: 12, Drunkenness: 10, Disobedience: 8 },
+    { group: "RFC / RAF", Desertion: 18, Drunkenness: 14, Disobedience: 20 },
 ];
 
 const byOccupation = [
@@ -113,7 +122,7 @@ const breakdownMap: Record<string, typeof byRank> = {
 
 const bdOptions = [
     { value: "rank", label: "Rank" },
-    { value: "unit", label: "Unit" },
+    { value: "unit", label: "Unit Type" },
     { value: "occupation", label: "Occupation" },
     { value: "birthplace", label: "Birthplace" },
 ];
@@ -209,7 +218,7 @@ const CourtsMartialAnalysis = () => {
   };
 
   const unitOpts = useMemo(() =>
-      Object.entries(BATTALIONS).slice(0, 20).map(([k, v]) => ({ id: k, label: v })),
+      UNIT_TYPES.map((u) => ({ id: u, label: u })),
       []
   );
   const offenceOpts = useMemo(() =>
@@ -231,14 +240,14 @@ const CourtsMartialAnalysis = () => {
   const filterText = [
     `${yearStart}–${yearEnd}`,
     ranks.size > 0 && `Rank: ${Array.from(ranks).slice(0, 2).join(", ")}${ranks.size > 2 ? ` +${ranks.size - 2}` : ""}`,
-    units.size > 0 && `Unit: ${Array.from(units).slice(0, 2).map(u => BATTALIONS[Number(u)]?.split(" (")[0] || u).join(", ")}${units.size > 2 ? ` +${units.size - 2}` : ""}`,
+    units.size > 0 && `Unit Type: ${Array.from(units).slice(0, 2).join(", ")}${units.size > 2 ? ` +${units.size - 2}` : ""}`,
     offenceTypes.size > 0 && `Offence: ${Array.from(offenceTypes).slice(0, 2).map(c => OFFENCES.find(o => o.code === c)?.description.slice(0, 20) || c).join(", ")}${offenceTypes.size > 2 ? ` +${offenceTypes.size - 2}` : ""}`,
   ].filter(Boolean).join(" · ");
 
   const hasFilters = ranks.size > 0 || units.size > 0 || offenceTypes.size > 0 || yearStart !== "1914" || yearEnd !== "1918";
 
   const rankLabel = ranks.size > 0 ? Array.from(ranks).join(", ") : "All Ranks";
-  const unitLabel = units.size > 0 ? Array.from(units).map(u => BATTALIONS[Number(u)]?.split(" (")[0] || u).join(", ") : "All Units";
+  const unitLabel = units.size > 0 ? Array.from(units).join(", ") : "All Unit Types";
   const offenceLabel = offenceTypes.size > 0
     ? Array.from(offenceTypes).slice(0, 3).map(c => OFFENCES.find(o => o.code === c)?.description || c).join(", ") + (offenceTypes.size > 3 ? ` +${offenceTypes.size - 3} more` : "")
     : "All Offences";
@@ -305,7 +314,7 @@ const CourtsMartialAnalysis = () => {
   const bdLabel = bdOptions.find(o => o.value === groupBy)?.label || "Group";
   const bdTitle = hasFilters
     ? `Offences by ${bdLabel} — ${yearLabel}`
-    : `Offences by Rank or Unit`;
+    : `Offences by Rank or Unit Type`;
   const bdDesc = hasFilters
     ? `Distribution of offences across ${bdLabel.toLowerCase()}s${offenceTypes.size > 0 ? ` for ${offenceLabel}` : ""} during ${yearLabel}.`
     : "This chart compares how offences are distributed across different groups within the military.";
@@ -446,7 +455,7 @@ const CourtsMartialAnalysis = () => {
                 This page summarizes patterns in military courts martial records during the First World War.
               </p>
               <p className="text-sm font-body text-muted-foreground">
-                The charts below help you understand which offences were most common, how disciplinary activity changed over time, and how offences varied across different groups such as ranks or units.
+                The charts below help you understand which offences were most common, how disciplinary activity changed over time, and how offences varied across different groups such as ranks or unit types.
               </p>
               <Link
                 to="/metadata"
@@ -496,12 +505,12 @@ const CourtsMartialAnalysis = () => {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <FilterTip text="Focus on a specific military unit.">
+            <FilterTip text="Focus on a specific unit type.">
               <span className="text-xs font-body font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1 cursor-help">
-                Unit <HelpCircle className="w-3 h-3 text-muted-foreground/60" />
+                Unit Type <HelpCircle className="w-3 h-3 text-muted-foreground/60" />
               </span>
             </FilterTip>
-            <MultiSelectDropdown label="" placeholder="All Units" options={unitOpts} selected={units}
+            <MultiSelectDropdown label="" placeholder="All Unit Types" options={unitOpts} selected={units}
               onToggle={(id) => toggleIn(setUnits, id)} onSelectAll={(ids) => addAll(setUnits, ids)}
               onDeselectAll={(ids) => removeAll(setUnits, ids)} onClearAll={() => setUnits(new Set())} />
           </div>
@@ -643,7 +652,7 @@ const CourtsMartialAnalysis = () => {
               "Desertion is the most common offence recorded in the courts martial dataset.",
               "Disciplinary activity appears to increase during the middle years of the war.",
               "Lower-ranked soldiers appear more frequently in disciplinary records.",
-              "Certain units or occupations may show different offence patterns.",
+              "Certain unit types or occupations may show different offence patterns.",
               "Drunkenness offences remain consistently high throughout the war, suggesting persistent issues with alcohol despite military prohibitions.",
             ].map((insight, i) => (
               <div key={i} className="flex items-start gap-2.5 text-sm font-body text-foreground">

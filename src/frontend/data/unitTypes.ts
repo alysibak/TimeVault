@@ -1,0 +1,16 @@
+export const UNIT_TYPES: string[] = [
+    "Infantry Battalions",
+    "Artillery",
+    "Canadian Engineers",
+    "Canadian Army Medical Corps",
+    "Cavalry & Mounted Rifles",
+    "Machine Gun Corps",
+    "Canadian Army Service Corps",
+    "Canadian Forestry Corps",
+    "Signals",
+    "Depots & Training Units",
+    "Headquarters & Staff",
+    "Veterinary, Pay, Dental, Postal",
+    "Cycling & Mounted Police",
+    "Royal Flying Corps / RAF",
+];

@@ -15,10 +15,11 @@ TEST_SIZE = 0.2
 FEATURE_NAME_MAP = {
     "Rank": "Rank",
     "Birthplace": "Place_of_Birth",
-    "Occupation": "Occupation",
+    "Occupation":  "Occupation",
     "Marital Status": "Marital_Status",
     "Enlistment Year": "Enlistment_Year",
     "Birth Year": "Year_of_Birth",
+    "Unit Type":  "Unit_Type",
 }
 
 ALL_REFERENCE_CATEGORIES = {
@@ -28,8 +29,14 @@ ALL_REFERENCE_CATEGORIES = {
     "Marital_Status": "Widowed",
 }
 
-ALL_CATEGORICAL = ["Rank", "Place_of_Birth", "Occupation", "Marital_Status"]
-ALL_NUMERICAL = ["Enlistment_Year", "Year_of_Birth"]
+ALL_CATEGORICAL = [
+    "Rank", "Place_of_Birth", "Occupation", "Marital_Status",
+    "Enlistment_Year", "Year_of_Birth", "Unit_Type",
+]
+ALL_NUMERICAL  = []
+
+BIRTH_YEAR_BINS = [1869, 1874, 1879, 1884, 1889, 1894, 1900]
+BIRTH_YEAR_LABELS = ["1870-1874", "1875-1879", "1880-1884", "1885-1889", "1890-1894", "1895-1900"]
 
 
 def load_from_database():
@@ -58,11 +65,11 @@ def load_from_generator():
     enlistment = pd.DataFrame(gen.enlistment_records, columns=[
         'FName','Minit','LName','Regiment_number','Rank',
         'Enlistment_Year','Year_of_Birth','Place_of_Birth',
-        'Occupation','Marital_Status',
-    ])
+        'Occupation','Marital_Status', 'Unit_Type',
+    ]  )
     court_martial = pd.DataFrame(gen.court_martial_records, columns=[
         'FName','Minit','LName','Regiment_number','Rank',
-        'Unit','Enlistment_Year','Offence',
+        'Unit_Type','Enlistment_Year','Offence',
     ])
     return enlistment, court_martial[['Regiment_number']]
 
@@ -94,7 +101,11 @@ def resolve_features(feature_names):
 def encode_features(df, cat_features, num_features, ref_categories):
     parts = []
     if cat_features:
-        one_hot = pd.get_dummies(df[cat_features], dtype=int)
+        cat_df = df[cat_features].copy()
+        for col in cat_df.columns:
+            if cat_df[col].dtype != 'object':
+                cat_df[col] = cat_df[col].astype(str)
+        one_hot = pd.get_dummies(cat_df, dtype=int)
 
         # drop reference category columns so they don't skew coefficients
         ref_cols = [f"{feat}_{val}" for feat,val in ref_categories.items()]
@@ -120,11 +131,12 @@ def format_feature_name(col_name, cat_features):
             label = cat.replace("_", " ")
             if label == "Place of Birth":
                 label = "Birthplace"
+            elif label == "Enlistment Year":
+                label = "Enlistment Year"
+            elif label == "Year of Birth":
+                label = "Birth Year"
+            elif label == "Unit Type":  label = "Unit Type"
             return f"{label}: {value}"
-    if col_name == "Enlistment_Year":
-        return "Enlistment Year"
-    if col_name == "Year_of_Birth":
-        return "Birth Year"
     return col_name
 
 
@@ -156,6 +168,11 @@ def run(selected_feature_names=None):
     positive = df['court_martialled'].sum()
     total = len(df)
     print(f"Dataset: {total} soldiers, {positive} court-martialled ({positive/total*100:.1f}%)")
+
+    if "Year_of_Birth" in cat_features:
+        df["Year_of_Birth"] = pd.cut(
+            df["Year_of_Birth"], bins=BIRTH_YEAR_BINS, labels=BIRTH_YEAR_LABELS
+        )
 
     X, scaler = encode_features(df, cat_features, num_features, ref_categories)
     y = df['court_martialled']

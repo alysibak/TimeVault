@@ -26,8 +26,8 @@ const methods = [
       desc: "Quantify which features increase or decrease the likelihood of court martial.",
       technical: "Logistic Regression",
       explanation: "Uses the same court martial labels as the decision tree, but produces a coefficient for each feature value showing how strongly it pushes the probability up or down.",
-      features: "Rank, Birthplace, Occupation, Marital Status, Enlistment Year, Birth Year",
-      visualization: "Horizontal bar chart (coefficients)",
+      features:  "Rank, Unit Type, Birthplace, Occupation, Marital Status, Enlistment Year, Birth Year",
+      visualization:  "Horizontal bar chart (coefficients)",
   },
   {
     id: "naive_bayes",
@@ -37,7 +37,7 @@ const methods = [
     desc: "Predict which offence a court-martialled soldier was charged with based on their profile.",
     technical: "Naive Bayes Classification",
     explanation: "Focuses only on court martial records and builds probability tables to predict the offence type. The confusion matrix reveals which offences share similar demographic profiles.",
-    features: "Rank, Unit, Enlistment Year, Birthplace, Occupation, Marital Status",
+    features: "Rank, Unit Type, Enlistment Year, Birthplace, Occupation, Marital Status",
     visualization: "Confusion matrix heatmap",
   },
 ];
@@ -49,7 +49,7 @@ const Advanced = () => {
   const methodObj = methods.find((m) => m.id === selected);
   const allFeatures = methodObj ? methodObj.features.split(", ") : [];
   const activeFeatures = allFeatures.filter(f => enabledFeatures[f] !== false);
-  const canRun = selected !== null && activeFeatures.length >= 2;
+  const canRun  = selected !== null && activeFeatures.length >= 1;
 
   const handleSelectMethod = (id: string) => {
     setSelected(id);
@@ -69,7 +69,7 @@ const Advanced = () => {
   const summary = canRun
     ? `The system will run ${methodObj?.technical} using ${activeFeatures.slice(0,3).join(", ")}${activeFeatures.length > 3 ? ` and ${activeFeatures.length - 3} more` : ""}. Results will be displayed as a ${methodObj?.visualization?.toLowerCase()}.`
     : (selected && activeFeatures.length < 2)
-      ? "Select at least 2 features to run the analysis."
+      ?  "Select at least 1 feature to run the analysis."
       : "Select a method above to run the analysis.";
 
   return (
@@ -148,9 +148,9 @@ const Advanced = () => {
 
           <WireBox dashed={false} label="SELECT FEATURES">
             <p className="text-xs text-muted-foreground font-body -mt-1 mb-4">
-              Choose which features to include. Click to toggle on/off. At least 2 required.
+              Choose which features to include. Click to toggle on/off. At least 1 required.
             </p>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3">
               {allFeatures.map((f) => {
                 const isOn = enabledFeatures[f] !== false;
                 return (<button key={f} onClick={() => toggleFeature(f)}

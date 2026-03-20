@@ -32,8 +32,8 @@ const getTag = (type: string): { label: string; className: string } => {
 const getReportRoute = (report: Report): string => {
   const name = report.name.toLowerCase();
   if (name.includes("offence trends")) return "/overview";
-    if (name.includes("single category")) return "/compare-results?mode=single&cat1=Unit";
-    if (name.includes("double category")) return "/compare-results?mode=double&cat1=Unit&cat2=Rank";
+    if (name.includes("single category")) return "/compare-results?mode=single&cat1=Unit Type";
+    if (name.includes("double category")) return "/compare-results?mode=double&cat1=Unit Type&cat2=Rank";
   if (name.includes("k-means")) return "/advanced-results?method=clustering";
   if (name.includes("hierarchical")) return "/advanced-results?method=hierarchical";
     if (name.includes("anomaly")) return "/advanced-results?method=outlier";

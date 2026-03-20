@@ -5,7 +5,7 @@ import { WireBox, WireButton, WireDropdown } from "@/components/wireframe";
 import { MultiSelectDropdown } from "@/components/MultiSelectDropdown";
 import { ArrowLeftRight, Info, Lightbulb, HelpCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { BATTALIONS } from "@/data/battalions";
+import { UNIT_TYPES } from "@/data/unitTypes";
 import { RANKS } from "@/data/ranks";
 import { PROVINCES } from "@/data/provinces";
 import { OCCUPATIONS } from "@/data/occupations";
@@ -17,10 +17,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-const bnOpts = Object.entries(BATTALIONS).map(([num, name]) => ({
-  id: num,
-  label: name,
-}));
+const unitTypeOpts = UNIT_TYPES.map((u) => ({ id: u, label: u }));
 
 const rankOpts = RANKS.map((r) => ({ id: r, label: r }));
 const provOpts = PROVINCES.map((p) => ({ id: p, label: p }));
@@ -28,7 +25,7 @@ const occOpts = OCCUPATIONS.map((o) => ({ id: o, label: o }));
 type CompareMode = "single" | "double";
 
 const singleModes = [
-  { label: "Unit", color: "hover:border-navy hover:bg-navy/5", activeColor: "border-navy bg-navy/10" },
+  { label: "Unit Type", color: "hover:border-navy hover:bg-navy/5", activeColor: "border-navy bg-navy/10" },
   { label: "Rank", color: "hover:border-olive hover:bg-olive/5", activeColor: "border-olive bg-olive/10" },
   { label: "Enlistment Year", color: "hover:border-rust hover:bg-rust/5", activeColor: "border-rust bg-rust/10" },
   { label: "Year of Birth", color: "hover:border-gold hover:bg-gold/5", activeColor: "border-gold bg-gold/10" },
@@ -37,10 +34,10 @@ const singleModes = [
   { label: "Marital Status", color: "hover:border-rust hover:bg-rust/5", activeColor: "border-rust bg-rust/10" },
 ];
 
-const categories = ["Unit", "Rank", "Enlistment Year", "Year of Birth", "Place of Birth", "Occupation", "Marital Status"];
-const summarize = (set: Set<string>, lookup?: Record<number, string>, maxShow = 2): string => {
+const categories = ["Unit Type", "Rank", "Enlistment Year", "Year of Birth", "Place of Birth", "Occupation", "Marital Status"];
+const summarize = (set: Set<string>, maxShow = 2): string => {
   if (set.size === 0) return "Not selected";
-  const items = Array.from(set).map(id => lookup ? (lookup[Number(id)]?.split(" (")[0] || id) : id);
+  const items = Array.from(set);
   if (items.length <= maxShow) return items.join(", ");
   return `${items.slice(0, maxShow).join(", ")} +${items.length - maxShow} more`;
 };
@@ -105,8 +102,8 @@ const Compare = () => {
 
     const renderControl = (category: string, group: string) => {
         switch (category) {
-           case "Unit":
-              return <MultiSelectDropdown label="Unit" placeholder="Select units..." options={bnOpts} {...handlers(() => unitA, setUnitA, () => unitB, setUnitB, group)} />;
+           case "Unit Type":
+              return <MultiSelectDropdown label="Unit Type" placeholder="Select unit types..." options={unitTypeOpts} {...handlers(() => unitA, setUnitA, () => unitB, setUnitB, group)} />;
            case "Rank":
               return <MultiSelectDropdown label="Rank" placeholder="Select ranks..." options={rankOpts} {...handlers(() => rankA, setRankA, () => rankB, setRankB, group)} />;
            case "Enlistment Year":
@@ -144,7 +141,7 @@ const Compare = () => {
 
     const getSummary = (group: string, category: string): string => {
         switch (category) {
-           case "Unit": return summarize(group === "A" ? unitA : unitB, BATTALIONS);
+           case "Unit Type": return summarize(group === "A" ? unitA : unitB);
            case "Rank": return summarize(group === "A" ? rankA : rankB);
            case "Enlistment Year": {
               const s = group === "A" ? timeStartA : timeStartB;
@@ -179,7 +176,7 @@ const Compare = () => {
                   Select two groups to compare how their courts martial records differ.
                 </p>
                 <p className="text-sm font-body text-muted-foreground">
-                  You can compare units, ranks, occupations, birthplaces, or other characteristics. The system will generate charts showing how disciplinary patterns vary between the two groups.
+                  You can compare unit types, ranks, occupations, birthplaces, or other characteristics. The system will generate charts showing how disciplinary patterns vary between the two groups.
                 </p>
               </div>
             </div>
@@ -218,7 +215,7 @@ const Compare = () => {
               </p>
               <p>
                 <span className="font-medium text-foreground/70">Double Category</span> — Compare combinations of two categories.
-                <span className="italic ml-1">Example: Unit A + Rank Private vs Unit B + Rank Private</span>
+                <span className="italic ml-1">Example: Unit Type Infantry + Rank Private vs Unit Type Artillery + Rank Private</span>
               </p>
             </div>
           </div>
@@ -386,7 +383,7 @@ const Compare = () => {
                     const cats = isDouble ? [doubleCat1, doubleCat2] : [activeSingle!];
                     cats.forEach(cat => {
                        switch (cat) {
-                          case "Unit":
+                          case "Unit Type":
                              if (unitA.size) params.set("unitA", encodeSet(unitA));
                              if (unitB.size) params.set("unitB", encodeSet(unitB));
                              break;

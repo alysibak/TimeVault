@@ -86,19 +86,36 @@ const treeFindings = [
 
 const allLrCoefficients = lrResults.coefficients;
 
-const fmtCoeff = (v: number) => (v > 0 ? "+" : "") + v.toFixed(4);
+const fmtCoeff = (v: number) => (v > 0 ? "+" : "") + v.toFixed(2);
+const valLabel = (c: {feature: string; value: number}) => c.feature.split(": ").pop() || c.feature;
 
-const allAvailableFeatures = [
-  "Rank", "Birthplace", "Occupation", "Marital Status", "Enlistment Year", "Birth Year"
+const allAvailableFeatures  = [
+  "Rank", "Unit Type", "Birthplace", "Occupation",
+  "Marital Status", "Enlistment Year", "Birth Year",
 ];
 
 function coeffBelongsToFeature(coeffName: string, feature: string): boolean {
-  if (coeffName === feature) return true;
+  if (coeffName === feature)  return true;
   return coeffName.startsWith(feature + ": ");
 }
 
-function filterCoefficients(coeffs: typeof allLrCoefficients, features: string[]) {
-  return coeffs.filter(c => features.some(f => coeffBelongsToFeature(c.feature, f)));
+function filterCoefficients(
+  coeffs: typeof allLrCoefficients, features: string[]
+) {
+  return coeffs.filter(c =>
+    features.some(f => coeffBelongsToFeature(c.feature, f))
+  );
+}
+
+function groupByFeature(
+  coeffs: typeof allLrCoefficients, features: string[],
+) {
+  const groups: Record<string, typeof allLrCoefficients>  = {};
+  for (const f of features) {
+    groups[f] = coeffs.filter(c => coeffBelongsToFeature(c.feature, f))
+                      .sort((a, b) => b.value - a.value);
+  }
+  return groups;
 }
 
 function buildRegressionFindings(
@@ -106,42 +123,100 @@ function buildRegressionFindings(
   displayFeatures: string[],
   excluded: string[]
 ) {
-  const sorted = [...filteredCoeffs].sort((a,b) => Math.abs(b.value) - Math.abs(a.value));
   const findings: string[] = [];
   const {metrics, model_details} = lrResults;
+  const groups = groupByFeature(filteredCoeffs, displayFeatures);
+  const sorted = [...filteredCoeffs].sort((a,b) => Math.abs(b.value) - Math.abs(a.value));
 
   if (excluded.length > 0) {
-    findings.push(`Analysis used ${displayFeatures.length} of ${allAvailableFeatures.length} available features: ${displayFeatures.join(", ")}. Excluded: ${excluded.join(", ")}.`);
+    findings.push(`Analysis scope: ${displayFeatures.length} of ${allAvailableFeatures.length} features selected (${excluded.join(", ")} excluded). Results reflect only the selected features.`);
   }
 
-  const strongest = sorted[0];
-  const second = sorted[1];
-  if (sorted.length >= 3) {
-    const third = sorted[2];
-    findings.push(`The strongest predictor is ${strongest.feature} with a coefficient of ${fmtCoeff(strongest.value)}, followed by ${second.feature} (${fmtCoeff(second.value)}) and ${third.feature} (${fmtCoeff(third.value)}).`);
-  } else if (sorted.length === 2) {
-    findings.push(`The strongest predictor is ${strongest.feature} (${fmtCoeff(strongest.value)}), followed by ${second.feature} (${fmtCoeff(second.value)}).`);
-  } else if (sorted.length === 1) {
-    findings.push(`The only feature column is ${strongest.feature} with a coefficient of ${fmtCoeff(strongest.value)}.`);
+  const featureSpread = displayFeatures.map(f => {
+    const g = groups[f];
+    if (!g || g.length === 0) return null;
+    const maxAbs = Math.max(...g.map(c => Math.abs(c.value)));
+    return { feature: f, maxAbs, group: g };
+  }).filter(Boolean).sort((a, b) => b!.maxAbs - a!.maxAbs);
+
+  if (featureSpread.length > 0) {
+    const top = featureSpread[0]!;
+    const topHighest = top.group[0];
+    const topLowest = top.group[top.group.length - 1];
+    if (top.group.length > 1 && topHighest.value > 0 && topLowest.value < 0) {
+      findings.push(
+        `${top.feature} shows the widest variation in court martial risk. ${valLabel(topHighest)} has the highest coefficient (${fmtCoeff(topHighest.value)}) while ${valLabel(topLowest)} has the lowest (${fmtCoeff(topLowest.value)}), a spread of ${(topHighest.value - topLowest.value).toFixed(2)}.`
+      );
+    } else if (top.group.length > 1) {
+      findings.push(
+        `${top.feature} is the most influential feature. ${valLabel(topHighest)} (${fmtCoeff(topHighest.value)}) and ${valLabel(topLowest)} (${fmtCoeff(topLowest.value)}) sit at opposite ends.`
+      );
+    } else {
+      findings.push(`${top.feature} has a single coefficient: ${topHighest.feature} (${fmtCoeff(topHighest.value)}).`);
+    }
   }
 
-  const positives = sorted.filter(c => c.value > 0);
-  const negatives = sorted.filter(c => c.value < 0);
-  if (positives.length > 0) {
-    const topPos = positives.slice(0,3);
-    findings.push(`${positives.length} feature${positives.length > 1 ? "s" : ""} increase${positives.length === 1 ? "s" : ""} court martial likelihood. Top: ${topPos.map(c => `${c.feature} (${fmtCoeff(c.value)})`).join(", ")}.`);
-  }
-  if (negatives.length > 0) {
-    const topNeg = negatives.slice(0,3);
-    findings.push(`${negatives.length} feature${negatives.length > 1 ? "s" : ""} decrease${negatives.length === 1 ? "s" : ""} court martial likelihood. Top: ${topNeg.map(c => `${c.feature} (${fmtCoeff(c.value)})`).join(", ")}.`);
+  if (groups["Unit Type"]  && groups["Unit Type"].length > 1) {
+    const ut = groups["Unit Type"];
+    const combatTypes = ["Infantry Battalions","Cavalry & Mounted Rifles","Artillery","Machine Gun Corps"];
+    const supportTypes = ["Forestry Corps","Veterinary","Signals","Depots","Canadian Engineers"];
+    const combat  = ut.filter(c => combatTypes.some(t => c.feature.includes(t)));
+    const support = ut.filter(c => supportTypes.some(t => c.feature.includes(t)));
+    const combatAvg  = combat.length  > 0 ? combat.reduce((s, c) => s + c.value, 0) / combat.length  : 0;
+    const supportAvg = support.length > 0 ? support.reduce((s, c) => s + c.value, 0) / support.length : 0;
+
+    if (combat.length > 0 && support.length > 0) {
+      const higher = combatAvg > supportAvg ? "combat" : "support";
+      findings.push(
+        `Combat unit types (Infantry, Cavalry, Artillery, Machine Gun) have an average coefficient of ${fmtCoeff(combatAvg)}, while support unit types (Engineers, Forestry, Signals) average ${fmtCoeff(supportAvg)}. ${higher === "combat" ? "Front-line" : "Rear-echelon"} units show higher court martial risk.`
+      );
+    }
   }
 
-  findings.push(`Model accuracy is ${(metrics.accuracy*100).toFixed(1)}% with precision ${(metrics.precision*100).toFixed(1)}%, recall ${(metrics.recall*100).toFixed(1)}%, and AUC ${metrics.auc.toFixed(4)}. Trained on ${model_details.train_size.toLocaleString()} soldiers, tested on ${model_details.test_size.toLocaleString()} (${(model_details.court_martial_rate*100).toFixed(1)}% court martial rate).`);
+  if (groups["Rank"] && groups["Rank"].length > 1) {
+    const ranks = groups["Rank"];
+    const pos = ranks.filter(c => c.value > 0);
+    const neg = ranks.filter(c => c.value < 0);
+    if (pos.length > 0 && neg.length > 0) {
+      findings.push(
+        `Among ranks, ${pos.map(c => valLabel(c)).join(", ")} are associated with higher court martial risk, while ${neg.map(c => valLabel(c)).slice(0, 3).join(", ")}${neg.length > 3 ? " and others" : ""} are associated with lower risk.`
+      );
+    }
+  }
 
-  const weak = sorted.filter(c => Math.abs(c.value) < 0.05);
-  if (weak.length > 0) {
-    const weakNames = weak.slice(0,3).map(c => `${c.feature} (${fmtCoeff(c.value)})`);
-    findings.push(`${weak.length} of ${filteredCoeffs.length} feature columns have near-zero coefficients (|value| < 0.05), including ${weakNames.join(", ")}${weak.length > 3 ? " and others" : ""}.`);
+  if (groups["Birthplace"] && groups["Birthplace"].length > 1) {
+    const bp = groups["Birthplace"];
+    const topBp = bp[0];
+    const bottomBp = bp[bp.length - 1];
+    findings.push(
+      `Birthplace effects range from ${valLabel(topBp)} (${fmtCoeff(topBp.value)}) to ${valLabel(bottomBp)} (${fmtCoeff(bottomBp.value)}). ${Math.abs(topBp.value - bottomBp.value) < 0.2 ? "Geographic origin has a relatively modest effect compared to other features." : "Where a soldier came from meaningfully influenced their court martial risk."}`
+    );
+  }
+
+  if (groups["Enlistment Year"] && groups["Enlistment Year"].length > 1) {
+    const ey = groups["Enlistment Year"];
+    const highest = ey[0];
+    const lowest = ey[ey.length - 1];
+    findings.push(
+      `Enlistment timing mattered: soldiers who enlisted in ${valLabel(highest).replace("Enlistment Year: ", "")} had the highest risk (${fmtCoeff(highest.value)}), while ${valLabel(lowest).replace("Enlistment Year: ", "")} enlisters had the lowest (${fmtCoeff(lowest.value)}).`
+    );
+  }
+
+  if (groups["Birth Year"] && groups["Birth Year"].length > 1) {
+    const by = groups["Birth Year"];
+    const oldest = by.find(c => c.feature.includes("1870") || c.feature.includes("1875"));
+    const youngest = by.find(c => c.feature.includes("1895") || c.feature.includes("1890"));
+    if (oldest && youngest) {
+      findings.push(
+        `Age played a role: older soldiers (born ${valLabel(oldest)}, coeff ${fmtCoeff(oldest.value)}) vs. younger soldiers (born ${valLabel(youngest)}, coeff ${fmtCoeff(youngest.value)}) show ${oldest.value > youngest.value ? "older" : "younger"} cohorts at higher risk.`
+      );
+    }
+  }
+
+  const negligible = sorted.filter(c => Math.abs(c.value) < 0.05);
+  if (negligible.length > 3) {
+    const pct = Math.round(negligible.length / filteredCoeffs.length * 100);
+    findings.push(`${negligible.length} of ${filteredCoeffs.length} feature values (${pct}%) have near-zero coefficients, meaning they have little independent effect on court martial likelihood after controlling for other features.`);
   }
   return findings;
 }
@@ -186,12 +261,14 @@ const AdvancedResults = () => {
     ? decodeURIComponent(featuresParam).split(",") : null;
   const info = methodInfo[method] || methodInfo.decision_tree;
 
-  const displayFeatures = selectedFeatures ?? lrResults.features_used ?? allAvailableFeatures;
+  const displayFeatures  = selectedFeatures ?? lrResults.features_used ?? allAvailableFeatures;
   const excludedFeatures = allAvailableFeatures.filter(f => !displayFeatures.includes(f));
-  const filteredCoeffs = filterCoefficients(allLrCoefficients, displayFeatures);
+  const filteredCoeffs   = filterCoefficients(allLrCoefficients, displayFeatures);
   const maxCoeff = filteredCoeffs.length > 0
-    ? Math.max(...filteredCoeffs.map(c => Math.abs(c.value))) : 1;
-  const regressionFindings = buildRegressionFindings(filteredCoeffs, displayFeatures, excludedFeatures);
+      ? Math.max(...filteredCoeffs.map(c => Math.abs(c.value)))  : 1;
+  const regressionFindings = buildRegressionFindings(
+    filteredCoeffs, displayFeatures, excludedFeatures
+  );
   const filteredRefCats = Object.fromEntries(
     Object.entries(lrResults.model_details.reference_categories)
       .filter(([k]) => displayFeatures.some(f => f.toLowerCase() === k || k.startsWith(f.toLowerCase())))
@@ -276,9 +353,8 @@ const AdvancedResults = () => {
                   const isPositive = c.value > 0;
                   return (
                     <div key={c.feature} className="flex items-center gap-3 text-sm font-body">
-                      <span className="w-[220px] text-right text-xs text-muted-foreground truncate flex-shrink-0">
-                          {c.feature}
-                      </span>
+                      <span className="min-w-[260px]  text-right text-xs text-muted-foreground flex-shrink-0">
+                          {c.feature}</span>
                         <div className="flex-1 flex items-center h-7 relative">
                           <div className="absolute left-1/2 top-0 bottom-0 w-px bg-border" />
                           {isPositive ? (
@@ -297,7 +373,7 @@ const AdvancedResults = () => {
                   );
                 })}
               </div>
-              <div className="flex justify-between text-[10px] text-muted-foreground/60 font-body mt-2 px-[220px]">
+              <div className="flex justify-between text-[10px] text-muted-foreground/60 font-body mt-2 px-[260px]">
                   <span>Decreases likelihood</span>
                   <span>Increases likelihood</span>
               </div>
@@ -467,8 +543,6 @@ const AdvancedResults = () => {
                       {excludedFeatures.length > 0 &&
                         <p><span className="font-semibold text-foreground">Features excluded:</span> {excludedFeatures.join(", ")}</p>}
                       <p><span className="font-semibold text-foreground">Encoding:</span> {lrResults.model_details.encoding} ({filteredCoeffs.length} feature columns displayed)</p>
-                      {displayFeatures.some(f => f === "Enlistment Year" || f === "Birth Year") &&
-                        <p><span className="font-semibold text-foreground">Scaling:</span> StandardScaler on {displayFeatures.filter(f => f === "Enlistment Year" || f === "Birth Year").join(", ")}</p>}
                       <p><span className="font-semibold text-foreground">Class weight:</span> {lrResults.model_details.class_weight}</p>
                       {Object.keys(filteredRefCats).length > 0 && (
                         <p><span className="font-semibold text-foreground">Reference categories:</span> {Object.entries(filteredRefCats).map(([k,v]) => `${v} (${k})`).join(", ")}</p>
@@ -480,7 +554,7 @@ const AdvancedResults = () => {
                 <>
                     <p><span className="font-semibold text-foreground">Task:</span> Multi-class classification (28 offence types, grouped to top 11)</p>
                     <p><span className="font-semibold text-foreground">Data source:</span> Court martial table (~10,000 records)</p>
-                  <p><span className="font-semibold text-foreground">Features:</span> Rank, Unit, Enlistment Year (+demographics for overlapping soldiers)</p>
+                  <p><span className="font-semibold text-foreground">Features:</span> Rank, Unit Type, Enlistment Year (+demographics for overlapping soldiers)</p>
                     <p><span className="font-semibold text-foreground">Algorithm:</span> CategoricalNB (optimized for categorical features)</p>
                     <p><span className="font-semibold text-foreground">Assumption:</span> Feature independence (naive assumption)</p>
                 </>
