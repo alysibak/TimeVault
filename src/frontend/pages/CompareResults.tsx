@@ -1,238 +1,496 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton } from "@/components/wireframe";
-import { WireChartTypeSelector, ChartType } from "@/components/wireframe/WireChartTypeSelector";
-import { SampleChart, SampleChartData } from "@/components/SampleChart";
-import { TrendSummary } from "@/components/TrendSummary";
-import { Maximize2, X, HelpCircle } from "lucide-react";
+import { Maximize2, X, HelpCircle, Loader2 } from "lucide-react";
 import { SaveToDashboard } from "@/components/SaveToDashboard";
+import {
+  BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
+  ScatterChart, Scatter, XAxis, YAxis, Tooltip, Legend,
+  ResponsiveContainer,
+} from "recharts";
 
-const labels: Record<string, string[]> = {
-    "Unit Type": ["Medical", "Service", "Reserves & Training", "Police", "Artillery", "Cavalry & Mounted", "Forestry Corps", "Headquarters", "Engineers & Signals", "Machine Gun Corps"],
-    "Rank": ["Cadet", "Private", "Corporal", "Sergeant", "Sergeant-Major", "Lieutenant", "Captain", "Major", "Colonel", "General"],
-    "Enlistment Year": ["1914", "1915", "1916", "1917", "1918"],
-    "Year of Birth": ["1880", "1885", "1888", "1890", "1893", "1895", "1898"],
-    "Place of Birth": ["Ontario", "Quebec", "England", "Manitoba", "BC", "Nova Scotia", "Alberta"],
-    "Occupation": ["Agriculture", "Industrial", "Professional", "Service", "Maritime", "Military"],
-    "Marital Status": ["Single", "Married", "Widowed"],
-    "Offence": ["AWOL (15)", "Drunkenness (19)", "Desertion (12)", "Insubordination (10)", "Disobedience (9)", "Neglect Orders (11)", "Conduct (40)", "Disgraceful (18)"],
-};
+// ─── Types ────────────────────────────────────────────────────────────────────
 
-const makeData = (category: string, seed: number): SampleChartData[] => {
-    const labels = labels[category] || labels["Offence"];
-    return labels.map((name, i) => ({
-      name,
-      value: Math.max(8, Math.round(120 - i * (12 + seed * 3) + Math.sin(i * seed) * 25)),
-    }));
-};
+type ChartType = "bar" | "line" | "pie" | "scatter" | "table";
+
+interface DataRow {
+  [key: string]: string | number;
+  offence: string;
+  count: number;
+}
+
+// ─── Colours ──────────────────────────────────────────────────────────────────
+
+const COLOURS = [
+  "#2d4a7a", "#8b3a2a", "#6b7c3a", "#a07c2a", "#4a6b8a",
+  "#7a4a6b", "#3a7a6b", "#8a6b3a", "#4a4a7a", "#7a3a4a",
+  "#5a8a5a", "#8a5a2a", "#3a5a8a", "#6a3a7a", "#7a6a3a",
+];
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
 const makeSubtitle = (mode: string, cat1: string, cat2: string) => {
-    if (mode === "double" && cat1 && cat2) return `${cat1} × ${cat2} — side-by-side comparison`;
-    if (cat1) return `${cat1} — side-by-side comparison`;
-    return "Side-by-side Canadian CEF disciplinary patterns";
+  if (mode === "double" && cat1 && cat2) return `${cat1} × ${cat2} — side-by-side comparison`;
+  if (cat1) return `${cat1} — side-by-side comparison`;
+  return "Side-by-side Canadian CEF disciplinary patterns";
 };
 
-const getTrend = (category: string, group: string): string => {
-    const trends: Record<string, [string, string]> = {
-        "Unit Type": [
-            "Artillery and combat unit types show the highest proceedings count, concentrated in AWOL and drunkenness offences.",
-            "Support unit types have more evenly distributed offence patterns with lower overall volume.",
-        ],
-        "Rank": [
-            "Privates account for the overwhelming majority of proceedings across all offence types.",
-            "NCO ranks show proportionally higher rates of conduct and insubordination charges.",
-        ],
-        "Enlistment Year": [
-            "1915 enlistees show the highest offence rates, particularly AWOL during 1917 operations.",
-            "1917 enlistees have fewer total proceedings but higher desertion rates relative to cohort size.",
-        ],
-        "Year of Birth": [
-            "Soldiers born 1890–1895 dominate proceedings, reflecting the largest enlistment cohort.",
-            "Younger soldiers (born 1895+) show higher rates of insubordination and absence offences.",
-        ],
-        "Place of Birth": [
-            "Ontario-born soldiers account for the largest share, mirroring provincial enlistment numbers.",
-            "England-born soldiers show proportionally higher drunkenness and conduct offences.",
-        ],
-        "Occupation": [
-            "Agricultural workers dominate proceedings, consistent with their large share of enlistment.",
-            "Industrial and skilled trades show higher rates of insubordination relative to cohort size.",
-        ],
-        "Marital Status": [
-            "Single soldiers account for ~70% of all proceedings, reflecting enlistment demographics.",
-            "Married soldiers show higher rates of desertion and AWOL, possibly linked to family pressures.",
-        ],
-    };
-    const pair = trends[category] || [
-        "Higher AWOL rates concentrated in 1917, with infantry units dominating.",
-        "More even offence spread, with drunkenness as the leading category.",
-    ];
-    return group === "A" ? pair[0] : pair[1];
-};
+// ─── Chart type selector ──────────────────────────────────────────────────────
 
-const Panel = ({ label, data, trend, color, filterLabel }: { label: string; data: SampleChartData[]; trend: string; color: string; filterLabel?: string }) => {
-    const [chartType, setChartType] = useState<ChartType>("bar");
-    const [fullscreen, setFullscreen] = useState(false);
+const CHART_TYPES: { type: ChartType; label: string }[] = [
+  { type: "bar", label: "Bar" },
+  { type: "line", label: "Line" },
+  { type: "pie", label: "Pie" },
+  { type: "scatter", label: "Scatter" },
+  { type: "table", label: "Table" },
+];
 
-    const chartContent = (
-        <>
-            <div className="flex flex-col items-center mb-3">
-                <div className="flex items-center justify-between w-full">
-                    <div className="flex-1" />
-                    <span className={`inline-flex items-center justify-center w-9 h-9 rounded-full bg-gradient-to-br ${color} font-serif font-bold text-parchment text-sm shadow-sm`}>{label}</span>
-                    <div className="flex-1 flex justify-end">
-                        <button
-                            onClick={() => setFullscreen(!fullscreen)}
-                            className="p-1.5 rounded-sm border border-border text-muted-foreground hover:text-foreground hover:border-olive/40 transition-colors"
-                            title={fullscreen ? "Exit fullscreen" : "Expand"}
-                        >
-                            {fullscreen ? <X className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-                        </button>
-                    </div>
-                </div>
-                {filterLabel && <p className="text-[10px] font-body text-muted-foreground mt-1.5 normal-case tracking-normal max-w-xs text-center">{filterLabel}</p>}
-            </div>
-            <WireChartTypeSelector defaultType="bar" onChange={setChartType} />
-            <div className={fullscreen ? "h-[70vh]" : "h-64"}>
-                <SampleChart type={chartType} data={data} />
-            </div>
-            <TrendSummary text={trend} />
-        </>
-    );
+const ChartTypeSelector = ({
+  value,
+  onChange,
+}: {
+  value: ChartType;
+  onChange: (t: ChartType) => void;
+}) => (
+  <div className="flex gap-1 mb-3 flex-wrap">
+    <span className="text-xs font-body font-semibold uppercase tracking-wide text-muted-foreground pt-1 mr-1">
+      VIEW AS:
+    </span>
+    {CHART_TYPES.map(({ type, label }) => (
+      <button
+        key={type}
+        onClick={() => onChange(type)}
+        className={`px-3 py-1 text-xs border rounded font-body transition-all ${
+          value === type
+            ? "border-olive bg-olive/10 text-foreground"
+            : "border-border text-muted-foreground hover:border-olive/40"
+        }`}
+      >
+        {label}
+      </button>
+    ))}
+  </div>
+);
 
-    if (fullscreen) {
-        return (
-            <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex items-center justify-center p-6">
-                <div className="w-full max-w-5xl panel p-6">
-                    {chartContent}
-                </div>
-            </div>
-        );
-    }
+// ─── Chart renderer ───────────────────────────────────────────────────────────
 
+const RealChart = ({
+  data,
+  chartType,
+}: {
+  data: DataRow[];
+  chartType: ChartType;
+}) => {
+  // Group data: each unique primary key becomes an x-axis entry,
+  // each unique offence becomes a stacked bar segment.
+  const primaryKey = Object.keys(data[0] || {}).find(
+    (k) => k !== "offence" && k !== "count"
+  );
+
+  if (!primaryKey || data.length === 0) {
     return (
-        <WireBox dashed={false} className="flex-1 p-5">
-            {chartContent}
-        </WireBox>
+      <div className="flex items-center justify-center h-full text-sm text-muted-foreground font-body">
+        No data to display.
+      </div>
     );
+  }
+
+  // Expand multi-offence rows into individual rows
+  // e.g. { offence: "19 - Drunkenness, 11 - Neglect...", count: 4 }
+  // becomes two rows each with count 2
+  const expandedData = data.flatMap((row) => {
+    const offenceList = (row.offence as string).split(",").map((o) => o.trim()).filter(Boolean);
+    if (offenceList.length <= 1) return [row];
+    return offenceList.map((o) => ({
+      ...row,
+      offence: o,
+      count: Math.round((row.count as number) / offenceList.length),
+    }));
+  });
+
+  const offences = [...new Set(expandedData.map((d) => d.offence as string))];
+
+  // Build grouped data: [{ [primaryKey]: "Private", "12 - Desertion": 5, ... }]
+  const grouped = expandedData.reduce((acc: any[], row) => {
+    const existing = acc.find((r) => r[primaryKey] === row[primaryKey]);
+    if (existing) {
+      existing[row.offence] = (existing[row.offence] || 0) + (row.count as number);
+    } else {
+      acc.push({ [primaryKey]: row[primaryKey], [row.offence]: row.count });
+    }
+    return acc;
+  }, []);
+
+  if (chartType === "table") {
+    return (
+      <div className="overflow-auto h-full">
+        <table className="w-full text-xs font-body border-collapse">
+          <thead>
+            <tr className="border-b border-border">
+              <th className="text-left p-2 text-muted-foreground uppercase tracking-wide">
+                {primaryKey.replace(/_/g, " ")}
+              </th>
+              <th className="text-left p-2 text-muted-foreground uppercase tracking-wide">Offence</th>
+              <th className="text-right p-2 text-muted-foreground uppercase tracking-wide">Count</th>
+            </tr>
+          </thead>
+          <tbody>
+            {expandedData.map((row, i) => (
+              <tr key={i} className="border-b border-border/50 hover:bg-muted/20">
+                <td className="p-2">{String(row[primaryKey])}</td>
+                <td className="p-2">{row.offence}</td>
+                <td className="p-2 text-right">{row.count}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+
+  if (chartType === "pie") {
+    // Flatten to total count per offence for pie
+    const pieData = offences.map((offence) => ({
+      name: offence,
+      value: expandedData
+        .filter((d) => d.offence === offence)
+        .reduce((sum, d) => sum + (d.count as number), 0),
+    }));
+    return (
+      <ResponsiveContainer width="100%" height="100%">
+        <PieChart>
+          <Pie data={pieData} dataKey="value" nameKey="name" outerRadius="70%">
+            {pieData.map((_, i) => (
+              <Cell key={i} fill={COLOURS[i % COLOURS.length]} />
+            ))}
+          </Pie>
+          <Tooltip formatter={(val) => [val, "Count"]} />
+          <Legend
+            formatter={(value) =>
+              value.length > 30 ? value.slice(0, 30) + "…" : value
+            }
+          />
+        </PieChart>
+      </ResponsiveContainer>
+    );
+  }
+
+  if (chartType === "scatter") {
+    return (
+      <ResponsiveContainer width="100%" height="100%">
+        <ScatterChart>
+          <XAxis dataKey={primaryKey} name={primaryKey.replace(/_/g, " ")} />
+          <YAxis dataKey="count" name="Count" />
+          <Tooltip cursor={{ strokeDasharray: "3 3" }} />
+          <Scatter
+            data={expandedData.map((d) => ({ ...d, [primaryKey]: d[primaryKey] }))}
+            fill={COLOURS[0]}
+          />
+        </ScatterChart>
+      </ResponsiveContainer>
+    );
+  }
+
+  if (chartType === "line") {
+    return (
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={grouped}>
+          <XAxis dataKey={primaryKey} tick={{ fontSize: 11 }} />
+          <YAxis tick={{ fontSize: 11 }} />
+          <Tooltip />
+          <Legend
+            formatter={(value) =>
+              value.length > 25 ? value.slice(0, 25) + "…" : value
+            }
+          />
+          {offences.map((offence, i) => (
+            <Line
+              key={offence}
+              type="monotone"
+              dataKey={offence}
+              stroke={COLOURS[i % COLOURS.length]}
+              dot={false}
+            />
+          ))}
+        </LineChart>
+      </ResponsiveContainer>
+    );
+  }
+
+  // Default: stacked bar
+  return (
+    <ResponsiveContainer width="100%" height="100%">
+      <BarChart data={grouped}>
+        <XAxis dataKey={primaryKey} tick={{ fontSize: 11 }} />
+        <YAxis tick={{ fontSize: 11 }} />
+        <Tooltip />
+        <Legend
+          formatter={(value) =>
+            value.length > 25 ? value.slice(0, 25) + "…" : value
+          }
+        />
+        {offences.map((offence, i) => (
+          <Bar
+            key={offence}
+            dataKey={offence}
+            stackId="a"
+            fill={COLOURS[i % COLOURS.length]}
+          />
+        ))}
+      </BarChart>
+    </ResponsiveContainer>
+  );
 };
 
+// ─── Panel ────────────────────────────────────────────────────────────────────
+
+const Panel = ({
+  label,
+  data,
+  color,
+  filterLabel,
+  loading,
+}: {
+  label: string;
+  data: DataRow[];
+  color: string;
+  filterLabel?: string;
+  loading: boolean;
+}) => {
+  const [chartType, setChartType] = useState<ChartType>("bar");
+  const [fullscreen, setFullscreen] = useState(false);
+
+  const chartContent = (
+    <>
+      <div className="flex flex-col items-center mb-3">
+        <div className="flex items-center justify-between w-full">
+          <div className="flex-1" />
+          <span
+            className={`inline-flex items-center justify-center w-9 h-9 rounded-full bg-gradient-to-br ${color} font-serif font-bold text-parchment text-sm shadow-sm`}
+          >
+            {label}
+          </span>
+          <div className="flex-1 flex justify-end">
+            <button
+              onClick={() => setFullscreen(!fullscreen)}
+              className="p-1.5 rounded-sm border border-border text-muted-foreground hover:text-foreground hover:border-olive/40 transition-colors"
+              title={fullscreen ? "Exit fullscreen" : "Expand"}
+            >
+              {fullscreen ? <X className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
+        {filterLabel && (
+          <p className="text-[10px] font-body text-muted-foreground mt-1.5 normal-case tracking-normal max-w-xs text-center">
+            {filterLabel}
+          </p>
+        )}
+      </div>
+
+      <ChartTypeSelector value={chartType} onChange={setChartType} />
+
+      <div className={fullscreen ? "h-[70vh]" : "h-64"}>
+        {loading ? (
+          <div className="flex items-center justify-center h-full gap-2 text-muted-foreground">
+            <Loader2 className="w-5 h-5 animate-spin" />
+            <span className="text-sm font-body">Loading data...</span>
+          </div>
+        ) : (
+          <RealChart data={data} chartType={chartType} />
+        )}
+      </div>
+    </>
+  );
+
+  if (fullscreen) {
+    return (
+      <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex items-center justify-center p-6">
+        <div className="w-full max-w-5xl panel p-6">{chartContent}</div>
+      </div>
+    );
+  }
+
+  return (
+    <WireBox dashed={false} className="flex-1 p-5">
+      {chartContent}
+    </WireBox>
+  );
+};
+
+// ─── Main page ────────────────────────────────────────────────────────────────
 
 const CompareResults = () => {
-    const navigate = useNavigate();
-    const [searchParams] = useSearchParams();
-    const mode = searchParams.get("mode") || "single";
-    const cat1 = searchParams.get("cat1") || "";
-    const cat2 = searchParams.get("cat2") || "";
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-    const getList = (key: string) => searchParams.get(key)?.split(",").filter(Boolean) || [];
-    const getRange = (startKey: string, endKey: string) => {
-        const s = searchParams.get(startKey);
-        const e = searchParams.get(endKey);
-        return s && e ? `${s}–${e}` : s || e || "";
-    };
+  const mode = searchParams.get("mode") || "single";
+  const cat1 = searchParams.get("cat1") || "";
+  const cat2 = searchParams.get("cat2") || "";
 
-    const getSummary = (group: "A" | "B"): string => {
-        const parts: string[] = [];
-        const cats = mode === "double" ? [cat1, cat2] : [cat1];
-        cats.forEach(cat => {
-          switch (cat) {
-            case "Unit Type": { const v = getList(`unit${group}`); if (v.length) parts.push(`Unit Type: ${v.join(", ")}`); break; }
-            case "Rank": { const v = getList(`rank${group}`); if (v.length) parts.push(`Rank: ${v.join(", ")}`); break; }
-            case "Place of Birth": { const v = getList(`province${group}`); if (v.length) parts.push(`Place of Birth: ${v.join(", ")}`); break; }
-            case "Occupation": { const v = getList(`occupation${group}`); if (v.length) parts.push(`Occupation: ${v.join(", ")}`); break; }
-            case "Marital Status": { const v = getList(`marriage${group}`); if (v.length) parts.push(`Marital Status: ${v.join(", ")}`); break; }
-            case "Enlistment Year": { const r = getRange(`timeStart${group}`, `timeEnd${group}`); if (r) parts.push(`Enlistment Year: ${r}`); break; }
-            case "Year of Birth": { const r = getRange(`ageStart${group}`, `ageEnd${group}`); if (r) parts.push(`Year of Birth: ${r}`); break; }
-          }
-        });
-        const offences = getList(`offence${group}`);
-        if (offences.length) parts.push(`Offences: ${offences.join(", ")}`);
-        return parts.length > 0 ? parts.join(" · ") : "All";
-    };
+  const [dataA, setDataA] = useState<DataRow[]>([]);
+  const [dataB, setDataB] = useState<DataRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-    const getData = (group: "A" | "B"): SampleChartData[] => {
-        const seed = group === "A" ? 1 : 2;
-        const cats = mode === "double" ? [cat1, cat2] : [cat1];
-        for (const cat of cats) {
-            let selectedLabels: string[] = [];
-            switch (cat) {
-              case "Unit Type": selectedLabels = getList(`unit${group}`); break;
-              case "Rank": selectedLabels = getList(`rank${group}`); break;
-              case "Place of Birth": selectedLabels = getList(`province${group}`); break;
-              case "Occupation": selectedLabels = getList(`occupation${group}`); break;
-              case "Marital Status": selectedLabels = getList(`marriage${group}`); break;
-            }
-            if (selectedLabels.length > 0) {
-              return selectedLabels.map((name, i) => ({
-                name,
-                value: Math.max(8, Math.round(120 - i * (12 + seed * 3) + Math.sin(i * seed) * 25)),
-              }));
-            }
+  const getList = (key: string) =>
+    searchParams.get(key)?.split(",").filter(Boolean) || [];
+
+  const getSummary = (group: "A" | "B"): string => {
+    const parts: string[] = [];
+    const cats = mode === "double" ? [cat1, cat2] : [cat1];
+    cats.forEach((cat) => {
+      switch (cat) {
+        case "Unit Type": { const v = getList(`unit${group}`); if (v.length) parts.push(`Unit: ${v.join(", ")}`); break; }
+        case "Rank": { const v = getList(`rank${group}`); if (v.length) parts.push(`Rank: ${v.join(", ")}`); break; }
+        case "Place of Birth": { const v = getList(`province${group}`); if (v.length) parts.push(`Place of Birth: ${v.join(", ")}`); break; }
+        case "Occupation": { const v = getList(`occupation${group}`); if (v.length) parts.push(`Occupation: ${v.join(", ")}`); break; }
+        case "Marital Status": { const v = getList(`marriage${group}`); if (v.length) parts.push(`Marital Status: ${v.join(", ")}`); break; }
+        case "Enlistment Year": {
+          const s = searchParams.get(`timeStart${group}`);
+          const e = searchParams.get(`timeEnd${group}`);
+          if (s && e) parts.push(`Enlistment Year: ${s}–${e}`);
+          break;
         }
-        const primaryCategory = cat1 || "Offence";
-        return makeData(primaryCategory, seed);
+        case "Year of Birth": {
+          const s = searchParams.get(`ageStart${group}`);
+          const e = searchParams.get(`ageEnd${group}`);
+          if (s && e) parts.push(`Year of Birth: ${s}–${e}`);
+          break;
+        }
+      }
+    });
+    const offences = getList(`offence${group}`);
+    if (offences.length) parts.push(`Offences: ${offences.join(", ")}`);
+    return parts.length > 0 ? parts.join(" · ") : "All";
+  };
+
+  const buildGroup = (group: "A" | "B") => {
+    const g = group;
+    const paramMap: Record<string, string> = {
+      "Rank": `rank${g}`,
+      "Unit Type": `unit${g}`,
+      "Place of Birth": `province${g}`,
+      "Occupation": `occupation${g}`,
+      "Marital Status": `marriage${g}`,
     };
 
-    const dataA = getData("A");
-    const dataB = getData("B");
-    const filterLabelA = getSummary("A");
-    const filterLabelB = getSummary("B");
-    const subtitle = makeSubtitle(mode, cat1, cat2);
-    return (
-        <PageLayout code="P-06" title="Comparison Results" subtitle={subtitle}>
-            <div className="p-4 bg-muted/20 border border-border rounded-md -mt-2">
-                <div className="flex items-start gap-2 mb-2">
-                  <HelpCircle className="w-4 h-4 text-gold flex-shrink-0 mt-0.5" />
-                  <span className="text-xs font-body font-semibold uppercase tracking-wide text-gold">How to read the results</span>
-                </div>
-                <ul className="space-y-1 text-sm font-body text-muted-foreground">
-                  <li className="flex items-start gap-2"><span className="text-gold">•</span> Bars represent offence frequency.</li>
-                  <li className="flex items-start gap-2"><span className="text-gold">•</span> Colors represent different offence categories.</li>
-                  <li className="flex items-start gap-2"><span className="text-gold">•</span> Differences between the charts highlight how disciplinary patterns vary between the two groups.</li>
-                </ul>
-            </div>
+    const base: any = {
+      offences: getList(`offence${g}`),
+    };
 
-            <div className="flex flex-col lg:flex-row gap-4">
-              <Panel
-                label="A"
-                data={dataA}
-                trend={getTrend(cat1 || "Offence", "A")}
-                color="from-navy to-slate-blue"
-                filterLabel={filterLabelA}
-              />
-              <Panel
-                label="B"
-                data={dataB}
-                trend={getTrend(cat1 || "Offence", "B")}
-                color="from-rust to-copper"
-                filterLabel={filterLabelB}
-              />
-            </div>
+    const cats = mode === "double" ? [cat1, cat2] : [cat1];
 
-            <WireBox dashed={false} label="KEY DIFFERENCES">
-                <ul className="text-sm text-muted-foreground space-y-1.5 font-body">
-                  <li>• Group A shows higher overall proceedings volume with concentration in top categories.</li>
-                  <li>• Group B has a more distributed pattern across offence types.</li>
-                  {mode === "double" && cat2 && (
-                    <li>• Cross-tabulation of {cat1} × {cat2} reveals interaction effects in disciplinary patterns.</li>
-                  )}
-                  <li>• Statistical significance testing recommended for confirming observed differences.</li>
-                </ul>
-            </WireBox>
+    cats.forEach((cat, index) => {
+      if (cat === "Enlistment Year") {
+        base.start = parseInt(searchParams.get(`timeStart${g}`) || "0");
+        base.end = parseInt(searchParams.get(`timeEnd${g}`) || "0");
+      } else if (cat === "Year of Birth") {
+        if (base.start !== undefined) {
+          // second year category — use start2/end2
+          base.start2 = parseInt(searchParams.get(`ageStart${g}`) || "0");
+          base.end2 = parseInt(searchParams.get(`ageEnd${g}`) || "0");
+        } else {
+          base.start = parseInt(searchParams.get(`ageStart${g}`) || "0");
+          base.end = parseInt(searchParams.get(`ageEnd${g}`) || "0");
+        }
+      } else {
+        const key = index === 0 ? "cat1Values" : "cat2Values";
+        base[key] = getList(paramMap[cat] || "");
+      }
+    });
 
-            <div className="flex flex-wrap gap-3 justify-center items-center">
-              <SaveToDashboard
-                reportName={cat2 ? `Double Category Analysis` : `Single Category Analysis`}
-                reportType="Comparison"
-                parameters={{ mode, cat1, cat2 }}
-              />
-              <WireButton onClick={() => navigate("/compare")}>Adjust Comparison</WireButton>
-              <WireButton onClick={() => navigate("/export")}>Export</WireButton>
-            </div>
+    return base;
+  };
 
-        </PageLayout>
-    );
+  useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const response = await fetch("/api/compare", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode,
+            cat1,
+            cat2,
+            groupA: buildGroup("A"),
+            groupB: buildGroup("B"),
+          }),
+        });
+
+        if (!response.ok) {
+          const err = await response.json();
+          setError(err.error || "An error occurred.");
+          return;
+        }
+
+        const result = await response.json();
+        setDataA(result.groupA);
+        setDataB(result.groupB);
+      } catch (e) {
+        setError("Failed to connect to the server.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
+
+  const subtitle = makeSubtitle(mode, cat1, cat2);
+
+  return (
+    <PageLayout code="P-06" title="Comparison Results" subtitle={subtitle}>
+      <div className="p-4 bg-muted/20 border border-border rounded-md -mt-2">
+        <div className="flex items-start gap-2 mb-2">
+          <HelpCircle className="w-4 h-4 text-gold flex-shrink-0 mt-0.5" />
+          <span className="text-xs font-body font-semibold uppercase tracking-wide text-gold">
+            How to read the results
+          </span>
+        </div>
+        <ul className="space-y-1 text-sm font-body text-muted-foreground">
+          <li className="flex items-start gap-2"><span className="text-gold">•</span> Bars represent offence frequency.</li>
+          <li className="flex items-start gap-2"><span className="text-gold">•</span> Colors represent different offence categories.</li>
+          <li className="flex items-start gap-2"><span className="text-gold">•</span> Differences between the charts highlight how disciplinary patterns vary between the two groups.</li>
+        </ul>
+      </div>
+
+      {error && (
+        <div className="p-4 bg-red-50 border border-red-200 rounded-md text-sm text-red-700 font-body">
+          {error}
+        </div>
+      )}
+
+      <div className="flex flex-col lg:flex-row gap-4">
+        <Panel
+          label="A"
+          data={dataA}
+          color="from-navy to-slate-blue"
+          filterLabel={getSummary("A")}
+          loading={loading}
+        />
+        <Panel
+          label="B"
+          data={dataB}
+          color="from-rust to-copper"
+          filterLabel={getSummary("B")}
+          loading={loading}
+        />
+      </div>
+
+      <div className="flex flex-wrap gap-3 justify-center items-center">
+        <SaveToDashboard
+          reportName={cat2 ? "Double Category Analysis" : "Single Category Analysis"}
+          reportType="Comparison"
+          parameters={{ mode, cat1, cat2 }}
+        />
+        <WireButton onClick={() => navigate("/compare")}>Adjust Comparison</WireButton>
+        <WireButton onClick={() => navigate("/export")}>Export</WireButton>
+      </div>
+    </PageLayout>
+  );
 };
 
 export default CompareResults;

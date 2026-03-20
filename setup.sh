@@ -15,6 +15,7 @@ sudo -u postgres psql -d ww1_db < "$SCRIPT_DIR/src/backend/database/database_sch
 echo "Populating the database with the information from the datasets"
 python3 "$SCRIPT_DIR/src/backend/database/generate_real_data.py"
 sudo -u postgres psql -d ww1_db < "$SCRIPT_DIR/src/backend/database/ww1_enlistment_data.sql"
+sudo -u postgres psql -d ww1_db < "$SCRIPT_DIR/src/backend/database/ww1_courts_martial_data.sql"
 
 echo "Copying .env file..."
 cp "$SCRIPT_DIR/.env.example" "$SCRIPT_DIR/.env"
