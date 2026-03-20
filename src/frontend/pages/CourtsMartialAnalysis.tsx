@@ -66,20 +66,16 @@ const byRank = [
 ];
 
 const byUnit = [
-    { group: "Infantry Battalions", Desertion: 620, Drunkenness: 485, Disobedience: 410 },
+    { group: "Medical", Desertion: 65, Drunkenness: 55, Disobedience: 45 },
+    { group: "Service", Desertion: 55, Drunkenness: 48, Disobedience: 38 },
+    { group: "Reserves & Training", Desertion: 88, Drunkenness: 95, Disobedience: 70 },
+    { group: "Police", Desertion: 12, Drunkenness: 10, Disobedience: 8 },
     { group: "Artillery", Desertion: 195, Drunkenness: 180, Disobedience: 125 },
-    { group: "Canadian Engineers", Desertion: 105, Drunkenness: 90, Disobedience: 75 },
-    { group: "Cavalry & Mounted Rifles", Desertion: 85, Drunkenness: 70, Disobedience: 60 },
-    { group: "Medical Corps", Desertion: 65, Drunkenness: 55, Disobedience: 45 },
-    { group: "Machine Gun Corps", Desertion: 60, Drunkenness: 50, Disobedience: 42 },
-    { group: "Service Corps", Desertion: 55, Drunkenness: 48, Disobedience: 38 },
+    { group: "Cavalry & Mounted", Desertion: 85, Drunkenness: 70, Disobedience: 60 },
     { group: "Forestry Corps", Desertion: 40, Drunkenness: 65, Disobedience: 30 },
-    { group: "Signals", Desertion: 35, Drunkenness: 28, Disobedience: 22 },
-    { group: "Depots & Training", Desertion: 88, Drunkenness: 95, Disobedience: 70 },
-    { group: "HQ & Staff", Desertion: 15, Drunkenness: 12, Disobedience: 10 },
-    { group: "Vet/Pay/Dental/Postal", Desertion: 10, Drunkenness: 8, Disobedience: 6 },
-    { group: "Cycling & Mounted Police", Desertion: 12, Drunkenness: 10, Disobedience: 8 },
-    { group: "RFC / RAF", Desertion: 18, Drunkenness: 14, Disobedience: 20 },
+    { group: "Headquarters", Desertion: 15, Drunkenness: 12, Disobedience: 10 },
+    { group: "Engineers & Signals", Desertion: 105, Drunkenness: 90, Disobedience: 75 },
+    { group: "Machine Gun Corps", Desertion: 60, Drunkenness: 50, Disobedience: 42 },
 ];
 
 const byOccupation = [

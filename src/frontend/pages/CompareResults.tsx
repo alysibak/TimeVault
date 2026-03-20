@@ -9,7 +9,7 @@ import { Maximize2, X, HelpCircle } from "lucide-react";
 import { SaveToDashboard } from "@/components/SaveToDashboard";
 
 const labels: Record<string, string[]> = {
-    "Unit Type": ["Infantry Battalions", "Artillery", "Canadian Engineers", "Medical Corps", "Cavalry", "Machine Gun Corps", "Service Corps", "Forestry Corps", "Signals", "Depots & Training", "HQ & Staff", "Vet/Pay/Dental/Postal", "Cycling & Mounted Police", "RFC / RAF"],
+    "Unit Type": ["Medical", "Service", "Reserves & Training", "Police", "Artillery", "Cavalry & Mounted", "Forestry Corps", "Headquarters", "Engineers & Signals", "Machine Gun Corps"],
     "Rank": ["Cadet", "Private", "Corporal", "Sergeant", "Sergeant-Major", "Lieutenant", "Captain", "Major", "Colonel", "General"],
     "Enlistment Year": ["1914", "1915", "1916", "1917", "1918"],
     "Year of Birth": ["1880", "1885", "1888", "1890", "1893", "1895", "1898"],
@@ -35,7 +35,7 @@ const makeSubtitle = (mode: string, cat1: string, cat2: string) => {
 const getTrend = (category: string, group: string): string => {
     const trends: Record<string, [string, string]> = {
         "Unit Type": [
-            "Infantry Battalions show the highest proceedings count, concentrated in AWOL and drunkenness offences.",
+            "Artillery and combat unit types show the highest proceedings count, concentrated in AWOL and drunkenness offences.",
             "Support unit types have more evenly distributed offence patterns with lower overall volume.",
         ],
         "Rank": [

@@ -10,20 +10,16 @@ import {
 } from "recharts";
 
 const dots = [
-    { x: 12, y: 45, unit: "Infantry Battalions", cluster: 0, topOffence: "AWOL", rankComp: "82% Private", freq: 34 },
-    { x: 15, y: 42, unit: "Artillery", cluster: 0, topOffence: "AWOL", rankComp: "78% Private", freq: 29 },
-    { x: 18, y: 48, unit: "Cavalry & Mounted Rifles", cluster: 0, topOffence: "Desertion", rankComp: "80% Private", freq: 31 },
-    { x: 10, y: 40, unit: "Machine Gun Corps", cluster: 0, topOffence: "AWOL", rankComp: "75% Private", freq: 27 },
-    { x: 14, y: 44, unit: "Canadian Engineers", cluster: 0, topOffence: "AWOL", rankComp: "79% Private", freq: 33 },
-    { x: 55, y: 30, unit: "Canadian Army Service Corps", cluster: 1, topOffence: "Drunkenness", rankComp: "70% Private", freq: 22 },
-    { x: 58, y: 35, unit: "Canadian Forestry Corps", cluster: 1, topOffence: "Drunkenness", rankComp: "65% Private", freq: 19 },
-    { x: 52, y: 28, unit: "Depots & Training Units", cluster: 1, topOffence: "Drunkenness", rankComp: "72% Private", freq: 25 },
-    { x: 60, y: 33, unit: "Signals", cluster: 1, topOffence: "Insubordination", rankComp: "68% Private", freq: 20 },
-    { x: 35, y: 70, unit: "Canadian Army Medical Corps", cluster: 2, topOffence: "Insubordination", rankComp: "60% Private", freq: 15 },
-    { x: 38, y: 75, unit: "Headquarters & Staff", cluster: 2, topOffence: "Desertion", rankComp: "55% Private", freq: 12 },
-    { x: 32, y: 68, unit: "Veterinary, Pay, Dental, Postal", cluster: 2, topOffence: "Insubordination", rankComp: "62% Private", freq: 18 },
-    { x: 40, y: 72, unit: "Cycling & Mounted Police", cluster: 2, topOffence: "Disobedience", rankComp: "58% Private", freq: 14 },
-    { x: 42, y: 65, unit: "Royal Flying Corps / RAF", cluster: 2, topOffence: "Disobedience", rankComp: "52% Private", freq: 10 },
+    { x: 12, y: 45, unit: "Artillery", cluster: 0, topOffence: "AWOL", rankComp: "78% Private", freq: 29 },
+    { x: 15, y: 42, unit: "Cavalry & Mounted", cluster: 0, topOffence: "Desertion", rankComp: "80% Private", freq: 31 },
+    { x: 18, y: 48, unit: "Machine Gun Corps", cluster: 0, topOffence: "AWOL", rankComp: "75% Private", freq: 27 },
+    { x: 14, y: 44, unit: "Engineers & Signals", cluster: 0, topOffence: "AWOL", rankComp: "79% Private", freq: 33 },
+    { x: 55, y: 30, unit: "Service", cluster: 1, topOffence: "Drunkenness", rankComp: "70% Private", freq: 22 },
+    { x: 58, y: 35, unit: "Forestry Corps", cluster: 1, topOffence: "Drunkenness", rankComp: "65% Private", freq: 19 },
+    { x: 52, y: 28, unit: "Reserves & Training", cluster: 1, topOffence: "Drunkenness", rankComp: "72% Private", freq: 25 },
+    { x: 35, y: 70, unit: "Medical", cluster: 2, topOffence: "Insubordination", rankComp: "60% Private", freq: 15 },
+    { x: 38, y: 75, unit: "Headquarters", cluster: 2, topOffence: "Desertion", rankComp: "55% Private", freq: 12 },
+    { x: 40, y: 72, unit: "Police", cluster: 2, topOffence: "Disobedience", rankComp: "58% Private", freq: 14 },
 ];
 
 const offenceHeaders = ["Desertion", "AWOL", "Drunkenness", "Neglect of Duty", "Conduct Prejudicial"];
@@ -76,9 +72,9 @@ const clusterColors = [
 ];
 const patternGroups: Record<string, { label: string; desc: string; unitTypes: string }[]> = {
     clustering: [
-        { label: "Group A — Combat unit types", desc: "Mostly absence-related offences like AWOL and desertion", unitTypes: "Infantry Battalions, Artillery, Cavalry & Mounted Rifles, Machine Gun Corps, Canadian Engineers" },
-        { label: "Group B — Support & logistics", desc: "Mostly alcohol-related offences", unitTypes: "Canadian Army Service Corps, Canadian Forestry Corps, Depots & Training Units, Signals" },
-        { label: "Group C — Administrative & specialist", desc: "Insubordination, disobedience, and other offences", unitTypes: "Canadian Army Medical Corps, Headquarters & Staff, Veterinary/Pay/Dental/Postal, Cycling & Mounted Police, Royal Flying Corps / RAF" },
+        { label: "Group A — Combat unit types", desc: "Mostly absence-related offences like AWOL and desertion", unitTypes: "Artillery, Cavalry & Mounted, Machine Gun Corps, Engineers & Signals" },
+        { label: "Group B — Support & logistics", desc: "Mostly alcohol-related offences", unitTypes: "Service, Forestry Corps, Reserves & Training" },
+        { label: "Group C — Administrative & specialist", desc: "Insubordination, disobedience, and other offences", unitTypes: "Medical, Headquarters, Police" },
     ],
   heatmap: [
     { label: "Lower ranks — High frequency", desc: "Privates and Corporals account for the majority of cases across all offence types", unitTypes: "Private, Corporal" },
@@ -86,16 +82,16 @@ const patternGroups: Record<string, { label: string; desc: string; unitTypes: st
     { label: "Officers — Lower frequency", desc: "Lieutenants and Captains have fewer cases overall but drunkenness remains notable", unitTypes: "Lieutenant, Captain" },
   ],
     hierarchical: [
-        { label: "Group A — AWOL & Neglect", desc: "Privates in Infantry Battalions show highest concentrations of AWOL and neglect of duty", unitTypes: "Private, Infantry Battalions" },
+        { label: "Group A — AWOL & Neglect", desc: "Privates in combat unit types show highest concentrations of AWOL and neglect of duty", unitTypes: "Private, Artillery, Cavalry & Mounted" },
         { label: "Group B — Drunkenness", desc: "Corporals and sergeants are most associated with drunkenness offences", unitTypes: "Corporal, Sergeant" },
-        { label: "Group C — Conduct Prejudicial", desc: "Support unit type personnel show more conduct prejudicial cases", unitTypes: "Support Unit Types" },
+        { label: "Group C — Conduct Prejudicial", desc: "Support unit type personnel show more conduct prejudicial cases", unitTypes: "Service, Medical, Headquarters" },
     ],
 };
 
 const keyFindings: Record<string, string[]> = {
     clustering: [
         "Lower ranks appear more frequently in offences across all unit type groups.",
-        "Combat unit types show very similar disciplinary patterns — particularly Infantry Battalions and Artillery.",
+        "Combat unit types show very similar disciplinary patterns — particularly Artillery and Cavalry & Mounted.",
         "Age group differences appear in some offence types, especially insubordination.",
     ],
   heatmap: [
@@ -106,7 +102,7 @@ const keyFindings: Record<string, string[]> = {
     hierarchical: [
         "Rank appears to be the strongest factor associated with disciplinary outcomes.",
         "Lower ranks show higher concentrations of AWOL cases.",
-        "Certain unit types show different offence patterns — infantry vs. support unit types.",
+        "Certain unit types show different offence patterns — combat vs. support unit types.",
     ],
 };
 
@@ -323,7 +319,7 @@ const AnalysisResults = () => {
         |
         |-- Unit Type
                |
-               |-- Infantry Battalions
+               |-- Artillery / Cavalry
                |      |
                |      |-- `}<span className="text-rust font-semibold">Higher Neglect of Duty Cases</span>{`
                |

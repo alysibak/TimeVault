@@ -215,7 +215,7 @@ const Compare = () => {
               </p>
               <p>
                 <span className="font-medium text-foreground/70">Double Category</span> — Compare combinations of two categories.
-                <span className="italic ml-1">Example: Unit Type Infantry + Rank Private vs Unit Type Artillery + Rank Private</span>
+                <span className="italic ml-1">Example: Unit Type Artillery + Rank Private vs Unit Type Medical + Rank Private</span>
               </p>
             </div>
           </div>

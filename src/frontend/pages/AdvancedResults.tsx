@@ -158,8 +158,8 @@ function buildRegressionFindings(
 
   if (groups["Unit Type"]  && groups["Unit Type"].length > 1) {
     const ut = groups["Unit Type"];
-    const combatTypes = ["Infantry Battalions","Cavalry & Mounted Rifles","Artillery","Machine Gun Corps"];
-    const supportTypes = ["Forestry Corps","Veterinary","Signals","Depots","Canadian Engineers"];
+    const combatTypes = ["Artillery","Cavalry & Mounted","Machine Gun Corps","Engineers & Signals"];
+    const supportTypes = ["Forestry Corps","Medical","Service","Reserves & Training","Headquarters","Police"];
     const combat  = ut.filter(c => combatTypes.some(t => c.feature.includes(t)));
     const support = ut.filter(c => supportTypes.some(t => c.feature.includes(t)));
     const combatAvg  = combat.length  > 0 ? combat.reduce((s, c) => s + c.value, 0) / combat.length  : 0;
@@ -168,7 +168,7 @@ function buildRegressionFindings(
     if (combat.length > 0 && support.length > 0) {
       const higher = combatAvg > supportAvg ? "combat" : "support";
       findings.push(
-        `Combat unit types (Infantry, Cavalry, Artillery, Machine Gun) have an average coefficient of ${fmtCoeff(combatAvg)}, while support unit types (Engineers, Forestry, Signals) average ${fmtCoeff(supportAvg)}. ${higher === "combat" ? "Front-line" : "Rear-echelon"} units show higher court martial risk.`
+        `Combat unit types (Artillery, Cavalry, Machine Gun, Engineers & Signals) have an average coefficient of ${fmtCoeff(combatAvg)}, while support unit types (Medical, Service, Forestry, Reserves & Training) average ${fmtCoeff(supportAvg)}. ${higher === "combat" ? "Front-line" : "Rear-echelon"} units show higher court martial risk.`
       );
     }
   }
