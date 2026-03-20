@@ -110,102 +110,28 @@ MARITAL_STATUSES = [
     'Widowed',
 ]
 
-UNITS = [
-    '1st Battalion (Western Ontario Regiment)',
-    '2nd Battalion (Eastern Ontario Regiment)',
-    '3rd Battalion (Toronto Regiment)',
-    '4th Battalion (Central Ontario Regiment)',
-    '5th Battalion (Western Cavalry)',
-    '7th Battalion (British Columbia Regiment)',
-    '10th Battalion (Alberta Regiment)',
-    '13th Battalion (Royal Highlanders of Canada)',
-    '14th Battalion (Royal Montreal Regiment)',
-    '15th Battalion (48th Highlanders of Canada)',
-    '16th Battalion (Canadian Scottish)',
-    '18th Battalion (Western Ontario Regiment)',
-    '19th Battalion (Central Ontario Regiment)',
-    '20th Battalion (Central Ontario Regiment)',
-    '21st Battalion (Eastern Ontario Regiment)',
-    '24th Battalion (Victoria Rifles of Canada)',
-    '25th Battalion (Nova Scotia Regiment)',
-    '26th Battalion (New Brunswick Regiment)',
-    '27th Battalion (City of Winnipeg Regiment)',
-    '28th Battalion (Northwest Battalion)',
-    '29th Battalion (Vancouver Battalion)',
-    '31st Battalion (Alberta Battalion)',
-    '33rd Battalion (Western Ontario)',
-    '34th Battalion (Ontario)',
-    '35th Battalion (Toronto)',
-    '36th Battalion (Hamilton)',
-    '37th Battalion (Northern Ontario)',
-    '38th Battalion (Ottawa)',
-    '39th Battalion (Ontario)',
-    '41st Battalion (Hamilton)',
-    '42nd Battalion (Royal Highlanders of Canada)',
-    '43rd Battalion (Cameron Highlanders of Canada)',
-    '44th Battalion (Manitoba)',
-    '46th Battalion (South Saskatchewan)',
-    '47th Battalion (British Columbia)',
-    '49th Battalion (Edmonton Regiment)',
-    '50th Battalion (Calgary Regiment)',
-    '52nd Battalion (Ontario)',
-    '54th Battalion (Kootenay Battalion)',
-    '56th Battalion (Calgary)',
-    '58th Battalion (Central Ontario)',
-    '60th Battalion (Victoria Rifles of Canada)',
-    '72nd Battalion (Seaforth Highlanders of Canada)',
-    '73rd Battalion (Royal Highlanders of Canada)',
-    '75th Battalion (Mississauga)',
-    '78th Battalion (Winnipeg Grenadiers)',
-    '85th Battalion (Nova Scotia Highlanders)',
-    '87th Battalion (Canadian Grenadier Guards)',
-    '102nd Battalion (British Columbia)',
-    '116th Battalion (Ontario County)',
-    '123rd Battalion (Royal Grenadiers)',
-    '124th Battalion (Governor General\'s Body Guard)',
-    '125th Battalion (Toronto)',
-    '128th Battalion (Moose Jaw)',
-    '129th Battalion (Wentworth)',
-    '130th Battalion (Lanark and Renfrew)',
-    '134th Battalion (48th Highlanders)',
-    '139th Battalion (Sherwood Foresters of Canada)',
-    '142nd Battalion (London\'s Own Rifles)',
-    '144th Battalion (Winnipeg Rifles)',
-    '147th Battalion (Grey Battalion)',
-    '149th Battalion (Lambton)',
-    '150th Battalion (Carleton)',
-    '153rd Battalion (Simcoe Foresters)',
-    '154th Battalion (Central Ontario)',
-    '157th Battalion (Simcoe Foresters)',
-    '160th Battalion (Bruce)',
-    '161st Battalion (Huron)',
-    '168th Battalion (Oxford)',
-    '177th Battalion (Simcoe Foresters)',
-    '182nd Battalion (Montreal)',
-    '195th Battalion (Winnipeg Rifles)',
-    '198th Battalion (Canadian Buffs)',
-    '202nd Battalion (Sportsman\'s Battalion)',
-    '210th Battalion (Frontiersmen)',
-    '213th Battalion (Highlanders)',
-    '218th Battalion (Edmonton)',
-    '220th Battalion (Saskatchewan)',
-    '222nd Battalion (Winnipeg)',
-    '225th Battalion (Kootenay)',
-    '227th Battalion (Men of the North)',
-    '228th Battalion (Northern Fusiliers)',
-    '230th Battalion (York Rangers)',
-    '232nd Battalion (Northern Ontario)',
-    '235th Battalion (Nova Scotia)',
-    '236th Battalion (New Brunswick)',
-    '238th Battalion (Ottawa)',
-    '243rd Battalion (British Columbia)',
-    '244th Battalion (Victoria)',
-    '245th Battalion (Canadian Rangers)',
-    '246th Battalion (Nova Scotia Rifles)',
-    '247th Battalion (Victoria Rifles)',
-    '248th Battalion (Edmonton)',
-    '249th Battalion (Saskatchewan)',
-    '250th Battalion (Winnipeg Rifles)',
+UNIT_TYPES = [
+    'Medical',
+    'Medical',
+    'Service',
+    'Service',
+    'Reserves & Training',
+    'Reserves & Training',
+    'Reserves & Training',
+    'Police',
+    'Artillery',
+    'Artillery',
+    'Artillery',
+    'Artillery',
+    'Cavalry & Mounted',
+    'Cavalry & Mounted',
+    'Forestry Corps',
+    'Forestry Corps',
+    'Headquarters',
+    'Engineers & Signals',
+    'Engineers & Signals',
+    'Machine Gun Corps',
+    'Machine Gun Corps',
 ]
 
 OFFENCES = [
@@ -290,7 +216,9 @@ def generate_enlistment_records(n):
         birthplace = random.choice(PLACES_OF_BIRTH)
         occupation = random.choice(OCCUPATIONS)
         marital = random.choice(MARITAL_STATUSES)
-        records.append((fname, minit, lname, reg_num, rank, year, birth_year, birthplace, occupation, marital))
+        unit_type  = random.choice(UNIT_TYPES)
+        records.append((fname, minit, lname, reg_num, rank,
+                         year, birth_year, birthplace, occupation, marital, unit_type))
     return records
 
 def generate_court_martial_records(enlistment_records, n):
@@ -299,29 +227,30 @@ def generate_court_martial_records(enlistment_records, n):
     for _ in range(n):
         soldier = random.choice(pool)
         fname, minit, lname, reg_num, rank, enlist_year = soldier[:6]
-        unit = random.choice(UNITS)
+        unit_type = soldier[10]  
         offence = random.choice(OFFENCES)
-        records.append((fname, minit, lname, reg_num, rank, unit, enlist_year, offence))
+        records.append((fname, minit, lname, reg_num, rank, unit_type, enlist_year, offence))
     return records
 
 def format_enlistment_values(records):
     lines = []
     for r in records:
-        fname, minit, lname, reg_num, rank, year, birth_year, birthplace, occupation, marital = r
+        fname,minit,lname,reg_num,rank,year,birth_year,birthplace,occupation,marital,unit_type = r
         lines.append(
             f"    ('{sql_escape(fname)}', '{minit}', '{sql_escape(lname)}', "
             f"{reg_num}, '{sql_escape(rank)}', {year}, {birth_year}, "
-            f"'{sql_escape(birthplace)}', '{sql_escape(occupation)}', '{sql_escape(marital)}')"
+            f"'{sql_escape(birthplace)}', '{sql_escape(occupation)}', "
+            f"'{sql_escape(marital)}', '{sql_escape(unit_type)}')"
         )
     return ',\n'.join(lines)
 
 def format_court_martial_values(records):
     lines = []
     for r in records:
-        fname, minit, lname, reg_num, rank, unit, enlist_year, offence = r
+        fname, minit, lname, reg_num, rank, unit_type, enlist_year, offence = r
         lines.append(
             f"    ('{sql_escape(fname)}', '{minit}', '{sql_escape(lname)}', "
-            f"{reg_num}, '{sql_escape(rank)}', '{sql_escape(unit)}', "
+            f"{reg_num}, '{sql_escape(rank)}', '{sql_escape(unit_type)}', "
             f"{enlist_year}, '{sql_escape(offence)}')"
         )
     return ',\n'.join(lines)
@@ -332,27 +261,28 @@ NUM_COURT_MARTIAL = 800
 enlistment_records = generate_enlistment_records(NUM_ENLISTMENT)
 court_martial_records = generate_court_martial_records(enlistment_records, NUM_COURT_MARTIAL)
 
-sql = f"""-- Sample data for TimeVault
+if __name__ == "__main__":
+    sql = f"""-- Sample data for TimeVault
 -- Based on Canadian Expeditionary Force (CEF) WWI records (1914-1918)
 -- Generated dataset: {NUM_ENLISTMENT} enlistment records, {NUM_COURT_MARTIAL} court martial records
 
 -- =============================================================================
 -- ww1_enlistment ({NUM_ENLISTMENT} records)
 -- =============================================================================
-INSERT INTO ww1_enlistment (FName, Minit, LName, Regiment_number, Rank, Enlistment_Year, Year_of_Birth, Place_of_Birth, Occupation, Marital_Status)
+INSERT INTO ww1_enlistment (FName, Minit, LName, Regiment_number, Rank, Enlistment_Year, Year_of_Birth, Place_of_Birth, Occupation, Marital_Status, Unit_Type)
 VALUES
 {format_enlistment_values(enlistment_records)};
 
 -- =============================================================================
 -- ww1_court_martial ({NUM_COURT_MARTIAL} records)
 -- =============================================================================
-INSERT INTO ww1_court_martial (FName, Minit, LName, Regiment_number, Rank, Unit, Enlistment_Year, Offence)
+INSERT INTO ww1_court_martial (FName, Minit, LName, Regiment_number, Rank, Unit_Type, Enlistment_Year, Offence)
 VALUES
 {format_court_martial_values(court_martial_records)};
 """
 
-with open('sample_data.sql', 'w', encoding='utf-8') as f:
-    f.write(sql)
+    with open('sample_data.sql', 'w', encoding='utf-8') as f:
+        f.write(sql)
 
-print(f"Generated {NUM_ENLISTMENT} enlistment records and {NUM_COURT_MARTIAL} court martial records.")
-print(f"Total: {NUM_ENLISTMENT + NUM_COURT_MARTIAL} records written to sample_data.sql")
+    print(f"Generated {NUM_ENLISTMENT} enlistment records and {NUM_COURT_MARTIAL} court martial records.")
+    print(f"Total: {NUM_ENLISTMENT + NUM_COURT_MARTIAL} records written to sample_data.sql")
