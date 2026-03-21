@@ -123,6 +123,12 @@ const RealChart = ({
   }, []);
 
   if (chartType === "table") {
+    // Flatten grouped data into one row per (primaryKey, offence) pair
+    const tableRows = grouped.flatMap((row) =>
+      offences
+        .filter((o) => row[o] !== undefined)
+        .map((o) => ({ [primaryKey]: row[primaryKey], offence: o, count: row[o] }))
+    );
     return (
       <div className="overflow-auto h-full">
         <table className="w-full text-xs font-body border-collapse">
@@ -136,7 +142,7 @@ const RealChart = ({
             </tr>
           </thead>
           <tbody>
-            {expandedData.map((row, i) => (
+            {tableRows.map((row, i) => (
               <tr key={i} className="border-b border-border/50 hover:bg-muted/20">
                 <td className="p-2">{String(row[primaryKey])}</td>
                 <td className="p-2">{row.offence}</td>
@@ -150,12 +156,10 @@ const RealChart = ({
   }
 
   if (chartType === "pie") {
-    // Flatten to total count per offence for pie
-    const pieData = offences.map((offence) => ({
-      name: offence,
-      value: expandedData
-        .filter((d) => d.offence === offence)
-        .reduce((sum, d) => sum + (d.count as number), 0),
+    // Aggregate total count per primary key value (e.g. one slice per rank)
+    const pieData = grouped.map((row) => ({
+      name: String(row[primaryKey]),
+      value: offences.reduce((sum, o) => sum + (row[o] || 0), 0),
     }));
     return (
       <ResponsiveContainer width="100%" height="100%">
@@ -177,16 +181,18 @@ const RealChart = ({
   }
 
   if (chartType === "scatter") {
+    // Aggregate total count per primary key value (e.g. one dot per rank)
+    const scatterData = grouped.map((row) => ({
+      [primaryKey]: row[primaryKey],
+      count: offences.reduce((sum, o) => sum + (row[o] || 0), 0),
+    }));
     return (
       <ResponsiveContainer width="100%" height="100%">
         <ScatterChart>
-          <XAxis dataKey={primaryKey} name={primaryKey.replace(/_/g, " ")} />
-          <YAxis dataKey="count" name="Count" />
-          <Tooltip cursor={{ strokeDasharray: "3 3" }} />
-          <Scatter
-            data={expandedData.map((d) => ({ ...d, [primaryKey]: d[primaryKey] }))}
-            fill={COLOURS[0]}
-          />
+          <XAxis dataKey={primaryKey} name={primaryKey.replace(/_/g, " ")} tick={{ fontSize: 11 }} />
+          <YAxis dataKey="count" name="Total Offences" tick={{ fontSize: 11 }} />
+          <Tooltip cursor={{ strokeDasharray: "3 3" }} formatter={(val) => [val, "Total Offences"]} />
+          <Scatter data={scatterData} fill={COLOURS[0]} />
         </ScatterChart>
       </ResponsiveContainer>
     );
