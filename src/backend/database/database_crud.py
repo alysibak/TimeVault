@@ -1,6 +1,5 @@
 #This file is focused on providing the crud operations (primarily read) that this project will require
 import psycopg2
-from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
 from pathlib import Path
 import os
