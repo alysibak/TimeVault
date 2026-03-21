@@ -13,7 +13,7 @@ def generate_ww1_enlistment():
         reader = csv.DictReader(csvfile)
         rows = list(reader)
 
-    with open(FIRST_OUTPUT_FILE, "w") as f:
+    with open(FIRST_OUTPUT_FILE, "w", encoding="utf-8") as f:
         f.write("INSERT INTO ww1_enlistment (FName, Minit, LName, Regiment_number, Rank, Enlistment_Year, Year_of_Birth, Place_of_Birth, Occupation, Marital_Status) VALUES\n")
 
         for i, row in enumerate(rows):
@@ -41,7 +41,7 @@ def generate_ww1_court_martial():
         reader = csv.DictReader(csvfile)
         rows = list(reader)
 
-    with open(SECOND_OUTPUT_FILE, "w") as f:
+    with open(SECOND_OUTPUT_FILE, "w", encoding="utf-8") as f:
         f.write("INSERT INTO ww1_court_martial (FName, Minit, LName, Enlistment_Year, Rank, Regiment_number, Unit_Type, Offence) VALUES\n")
         for i, row in enumerate(rows):
             def escape(val):
