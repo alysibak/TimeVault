@@ -6,6 +6,8 @@ import os
 
 load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
+# Various look up tables used when converting values from frontend to backend and vice versa
+
 OFFENCE_LOOKUP = {
     "4": "4 - Offences in relation to the enemy punishable with death",
     "5": "5 - Offences in relation to the enemy not punishable with death",
@@ -61,6 +63,17 @@ BIRTHPLACE_FRONTEND_TO_DB = {'USA': 'United States',}
 
 BIRTHPLACE_DB_TO_FRONTEND = {'United States': 'USA',}
 
+MARITAL_STATUS_FRONTEND_TO_DB = {
+    'Married': 'Yes',
+    'Single': ['No', 'Single'],
+}
+
+MARITAL_STATUS_DB_TO_FRONTEND = {
+    'Yes': 'Married',
+    'No': 'Single',
+    'Single': 'Single',
+}
+
 # This function establishes connection to the database
 def get_db_connection():
     return psycopg2.connect(
@@ -83,7 +96,7 @@ def codes_to_names(codes: list[str]) -> list[str]:
 def parse_multi_offence(offence_str: str) -> list[str]:
     return [code.strip() for code in offence_str.split(",")]
 
-#
+# General use function for the single comapre page that takes care of Rank, Units, and Occupation
 def single_compare_list(values: list[str], col: str, offence_names: list[str]):
     conn = get_db_connection()
     cursor = conn.cursor()
@@ -99,7 +112,7 @@ def single_compare_list(values: list[str], col: str, offence_names: list[str]):
 
     if needs_join:
         query = f"""
-            SELECT COUNT(*), {col_ref}, c.Offence
+            SELECT COUNT(DISTINCT COALESCE(CAST(c.Regiment_number AS TEXT), c.FName || c.LName)), {col_ref}, c.Offence
             FROM ww1_enlistment e
             JOIN ww1_court_martial c ON e.LName = c.LName
             AND (
@@ -134,7 +147,7 @@ def single_compare_list(values: list[str], col: str, offence_names: list[str]):
     return [{col.lower(): row[1], "offence": ", ".join(OFFENCE_LOOKUP.get(code, code) for code in parse_multi_offence(row[2]) if code in offence_codes_set), "count": row[0]} for row in rows]
 
 
-#
+# Specialized function for the single compare that takes care of birthplace, since special considerations must be made for this category
 def single_compare_place_of_birth(values: list[str], offence_names: list[str]):
     conn = get_db_connection()
     cursor = conn.cursor()
@@ -153,7 +166,7 @@ def single_compare_place_of_birth(values: list[str], offence_names: list[str]):
     if translated:
         val_placeholders = ', '.join(['%s'] * len(translated))
         query = f"""
-            SELECT COUNT(*), e.Place_of_Birth, c.Offence
+            SELECT COUNT(DISTINCT COALESCE(CAST(c.Regiment_number AS TEXT), c.FName || c.LName)), e.Place_of_Birth, c.Offence
             FROM ww1_enlistment e
             JOIN ww1_court_martial c ON e.LName = c.LName
             AND (
@@ -185,7 +198,7 @@ def single_compare_place_of_birth(values: list[str], offence_names: list[str]):
     if include_other:
         known_placeholders = ', '.join(['%s'] * len(KNOWN_BIRTHPLACES))
         other_query = f"""
-            SELECT COUNT(*), c.Offence
+            SELECT COUNT(DISTINCT COALESCE(CAST(c.Regiment_number AS TEXT), c.FName || c.LName)), c.Offence
             FROM ww1_enlistment e
             JOIN ww1_court_martial c ON e.LName = c.LName
             AND (
@@ -217,7 +230,66 @@ def single_compare_place_of_birth(values: list[str], offence_names: list[str]):
     conn.close()
     return results
 
-#
+# Specialized function for the single compare that takes care of marital status, since special considerations must be made for this category
+def single_compare_marital_status(values: list[str], offence_names: list[str]):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    offence_codes = parse_offence_codes(offence_names)
+    offence_codes_set = set(offence_codes)
+    offence_placeholders = ', '.join(['%s'] * len(offence_codes))
+
+    # Translate frontend values to DB values, expanding 'No' to ['No', 'Single']
+    translated = []
+    for v in values:
+        db_val = MARITAL_STATUS_FRONTEND_TO_DB.get(v, v)
+        if isinstance(db_val, list):
+            translated.extend(db_val)
+        else:
+            translated.append(db_val)
+
+    val_placeholders = ', '.join(['%s'] * len(translated))
+
+    query = f"""
+        SELECT COUNT(DISTINCT COALESCE(CAST(c.Regiment_number AS TEXT), c.FName || c.LName)), e.Marital_Status, c.Offence
+        FROM ww1_enlistment e
+        JOIN ww1_court_martial c ON e.LName = c.LName
+        AND (
+            (c.Rank IN ('Lieutenant', 'Captain', 'Major', 'Colonel', 'General')
+                AND e.FName = c.FName)
+            OR e.Regiment_number = c.Regiment_number
+        )
+        WHERE e.Marital_Status IN ({val_placeholders})
+        AND EXISTS (
+            SELECT 1 FROM unnest(string_to_array(c.Offence, ', ')) AS code
+            WHERE code IN ({offence_placeholders})
+        )
+        GROUP BY e.Marital_Status, c.Offence
+    """
+
+    cursor.execute(query, translated + offence_codes)
+    rows = cursor.fetchall()
+    cursor.close()
+    conn.close()
+
+    # Translate DB values back to frontend values and merge No + Single into No
+    merged: dict = {}
+    for row in rows:
+        frontend_status = MARITAL_STATUS_DB_TO_FRONTEND.get(row[1], row[1])
+        offence_str = ", ".join(
+            OFFENCE_LOOKUP.get(code, code)
+            for code in parse_multi_offence(row[2])
+            if code in offence_codes_set
+        )
+        key = (frontend_status, offence_str)
+        merged[key] = merged.get(key, 0) + row[0]
+
+    return [
+        {"marital_status": k[0], "offence": k[1], "count": v}
+        for k, v in merged.items()
+    ]
+
+# Specialized function for the single compare that takes care of categories with year ranges such as enlistment year and birth year
 def single_compare_year(start: int, end: int, col: str, offence_names: list[str]):
     conn = get_db_connection()
     cursor = conn.cursor()
@@ -232,7 +304,7 @@ def single_compare_year(start: int, end: int, col: str, offence_names: list[str]
 
     if needs_join:
         query = f"""
-            SELECT COUNT(*), {col_ref}, c.Offence
+            SELECT COUNT(DISTINCT COALESCE(CAST(c.Regiment_number AS TEXT), c.FName || c.LName)), {col_ref}, c.Offence
             FROM ww1_enlistment e
             JOIN ww1_court_martial c ON e.LName = c.LName
             AND (
@@ -288,7 +360,7 @@ def double_compare(cat1_values: list[str], cat2_values: list[str], offence_names
 
     if needs_join:
         query = f"""
-            SELECT COUNT(*), {cat1_ref}, {cat2_ref}, c.Offence
+            SELECT COUNT(DISTINCT COALESCE(CAST(c.Regiment_number AS TEXT), c.FName || c.LName)), {cat1_ref}, {cat2_ref}, c.Offence
             FROM ww1_enlistment e
             JOIN ww1_court_martial c ON e.LName = c.LName
             AND (
@@ -342,7 +414,7 @@ def double_compare_single_year(start: int, end: int, year_col: str, cat2_values:
 
     if needs_join:
         query = f"""
-            SELECT COUNT(*), {year_ref}, {cat2_ref}, c.Offence
+            SELECT COUNT(DISTINCT COALESCE(CAST(c.Regiment_number AS TEXT), c.FName || c.LName)), {year_ref}, {cat2_ref}, c.Offence
             FROM ww1_enlistment e
             JOIN ww1_court_martial c ON e.LName = c.LName
             AND (
@@ -389,7 +461,7 @@ def double_compare_both_years(enlistment_start: int, enlistment_end: int, birth_
     offence_placeholders = ', '.join(['%s'] * len(offence_codes))
 
     query = f"""
-        SELECT COUNT(*), c.Enlistment_Year, e.Year_of_Birth, c.Offence
+        SELECT COUNT(DISTINCT COALESCE(CAST(c.Regiment_number AS TEXT), c.FName || c.LName)), c.Enlistment_Year, e.Year_of_Birth, c.Offence
         FROM ww1_enlistment e
         JOIN ww1_court_martial c ON e.LName = c.LName
         AND (
