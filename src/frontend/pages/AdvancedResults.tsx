@@ -84,6 +84,86 @@ const treeFindings = [
   "Officers and senior NCOs rarely appear in court martial records regardless of other demographic factors.",
 ];
 
+type TreeNodeData = {
+    label: string;
+    rate?: string;
+  children?: TreeNodeData[];
+};
+
+const treeStructure: TreeNodeData = {
+    label: "Rank ≤ Private?",
+    children: [
+      { label: "Yes", rate: "2.8%", children: [
+        { label: "Enlistment Year ≤ 1915?", children: [
+            { label: "Yes", rate: "4.1%", children: [
+              { label: "Occupation = Agriculture?", children: [
+                  { label: "Yes", rate: "5.2%" },
+                  { label: "No", rate: "3.4%" },
+              ]},
+          ]},
+          { label: "No", rate: "1.9%", children: [
+            { label: "Birthplace = Ontario?", children: [
+              { label: "Yes", rate: "2.3%" },
+                { label: "No", rate: "1.6%" },
+            ]},
+          ]},
+        ]},
+        { label: "Marital Status = Single?", children: [
+            { label: "Yes", rate: "3.1%" },
+            { label: "No", rate: "2.2%" },
+        ]},
+      ]},
+      { label: "No", rate: "0.4%", children: [
+          { label: "Rank = Corporal or Sergeant?", children: [
+            { label: "Yes", rate: "0.7%" },
+              { label: "No", rate: "0.2%" },
+          ]},
+          { label: "Occupation = Military & Government?", children: [
+              { label: "Yes", rate: "0.5%" },
+            { label: "No", rate: "0.1%" },
+        ]},
+      ]},
+    ],
+};
+
+const HTreeNode = ({node}: {node: TreeNodeData}) => {
+    const isQ = node.label.includes("?");
+    const kids = node.children;
+    return (
+      <div className="flex items-center">
+        <div className={cn(
+            "px-2.5 py-1.5 rounded border text-[11px] font-body whitespace-nowrap shrink-0 shadow-sm",
+            isQ ? "bg-olive/10 border-olive/30 font-medium"
+              : "bg-parchment border-border/60 text-muted-foreground"
+        )}>
+          {node.label}
+          {node.rate && <span className="ml-1.5 text-olive font-mono text-[10px] font-semibold">{node.rate}</span>}
+        </div>
+        {kids && kids.length > 0 && (<>
+          <div className="w-5 h-px bg-muted-foreground/30 shrink-0" />
+          <div className="flex flex-col">
+            {kids.map((child, i) => {
+                const isFirst = i === 0;
+                const isLast = i === kids.length - 1;
+                return (
+                  <div key={i} className="flex items-stretch">
+                    <div className="relative w-4 shrink-0">
+                      {!isFirst && <div className="absolute top-0 left-0 w-px h-1/2 bg-muted-foreground/30" />}
+                      {!isLast && <div className="absolute bottom-0 left-0 w-px h-1/2 bg-muted-foreground/30" />}
+                      <div className="absolute top-1/2 left-0 w-full h-px bg-muted-foreground/30" />
+                    </div>
+                    <div className="py-1.5">
+                        <HTreeNode node={child} />
+                    </div>
+                  </div>
+                );
+            })}
+          </div>
+        </>)}
+      </div>
+    );
+};
+
 const allLrCoefficients = lrResults.coefficients;
 
 const fmtCoeff = (v: number) => (v > 0 ? "+" : "") + v.toFixed(2);
@@ -255,6 +335,10 @@ const AdvancedResults = () => {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [showDetails, setShowModelDetails] = useState(false);
+  const [treeLayout, setTreeLayout]   = useState<"vertical"|"horizontal">("vertical");
+  const [coeffLabelSide, setCoeffLabelSide] = useState<"left"|"right">("left");
+  const [coeffSort, setCoeffSort]  = useState<"magnitude"|"positive"|"negative">("magnitude");
+  const [matrixTransposed, setMatrixTransposed]  = useState(false);
   const method = params.get("method") || "decision_tree";
   const featuresParam = params.get("features");
   const selectedFeatures = featuresParam
@@ -264,6 +348,11 @@ const AdvancedResults = () => {
   const displayFeatures  = selectedFeatures ?? lrResults.features_used ?? allAvailableFeatures;
   const excludedFeatures = allAvailableFeatures.filter(f => !displayFeatures.includes(f));
   const filteredCoeffs   = filterCoefficients(allLrCoefficients, displayFeatures);
+  const sortedCoeffs = [...filteredCoeffs].sort((a,b) => {
+      if (coeffSort === "positive") return b.value - a.value;
+      if (coeffSort === "negative") return a.value - b.value;
+      return Math.abs(b.value) - Math.abs(a.value);
+  });
   const maxCoeff = filteredCoeffs.length > 0
       ? Math.max(...filteredCoeffs.map(c => Math.abs(c.value)))  : 1;
   const regressionFindings = buildRegressionFindings(
@@ -287,16 +376,35 @@ const AdvancedResults = () => {
 
       {method === "decision_tree" && (
         <>
-          <ExpandableViz label="DECISION TREE" filterLabel="Features: Rank, Birthplace, Occupation, Marital Status, Enlistment Year, Birth Year">
-            <div className="bg-secondary/50 rounded-sm p-6 font-mono text-xs sm:text-sm leading-relaxed whitespace-pre overflow-x-auto">
-              {treeLines.map((line, i) => (
-                <div key={i} className={line.includes("Court martial rate") ? "text-foreground" : "text-muted-foreground"}>
-                  {line}
-                </div>
-              ))}
+          <ExpandableViz label="DECISION TREE" filterLabel={`Features: ${displayFeatures.join(", ")}`}>
+            <div className="flex items-center gap-2 mb-4">
+                <span className="text-[10px] text-muted-foreground/60 font-body mr-1">Layout:</span>
+                <button onClick={() => setTreeLayout("vertical")}
+                  className={cn( "text-[11px] px-3 py-1 rounded border font-body transition-colors",
+                    treeLayout === "vertical" ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground"
+                  )}>Vertical</button>
+                <button onClick={() => setTreeLayout("horizontal")}
+                    className={cn("text-[11px] px-3 py-1 rounded border font-body transition-colors",
+                      treeLayout === "horizontal" ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground"
+                    )}>Horizontal</button>
             </div>
+            {treeLayout === "vertical" ? (
+              <div className="bg-secondary/50 rounded-sm p-6 font-mono text-xs sm:text-sm leading-relaxed whitespace-pre overflow-x-auto">
+                {treeLines.map((line, i) => (
+                  <div key={i} className={line.includes("Court martial rate") ? "text-foreground" : "text-muted-foreground"}>
+                    {line}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="bg-secondary/50 rounded-sm p-6 overflow-x-auto">
+                <HTreeNode node={treeStructure} />
+              </div>
+            )}
             <p className="text-xs text-muted-foreground font-body mt-3 italic">
-                Read top to bottom. Each branch splits soldiers into subgroups based on the feature that best separates court-martialled from non-court-martialled soldiers.
+                {treeLayout === "vertical"
+                  ? "Read top to bottom. Each branch splits soldiers into subgroups based on the feature that best separates court-martialled from non-court-martialled soldiers."
+                  : "Read left to right. Each node branches into subgroups based on the feature that best separates court-martialled from non-court-martialled soldiers."}
             </p>
           </ExpandableViz>
 
@@ -347,14 +455,49 @@ const AdvancedResults = () => {
       {method === "logistic_regression" && (
         <>
             <ExpandableViz label="FEATURE COEFFICIENTS" filterLabel={`Features: ${displayFeatures.join(", ")} · Positive = increases court martial likelihood, Negative = decreases it`}>
+              <div className="flex items-center gap-2 mb-4 flex-wrap">
+                  <span className="text-[10px] text-muted-foreground/60 font-body mr-1">Labels:</span>
+                  <button onClick={() => setCoeffLabelSide("left")} className={cn("text-[11px] px-3 py-1 rounded border font-body transition-colors",
+                      coeffLabelSide === "left" ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground"
+                    )}>Left</button>
+                  <button onClick={() => setCoeffLabelSide("right")} className={cn(
+                    "text-[11px] px-3 py-1 rounded border font-body transition-colors",
+                    coeffLabelSide === "right" ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground"
+                  )}>Right</button>
+                  <span className="w-px h-4 bg-border/50 mx-1" />
+                  <span className="text-[10px] text-muted-foreground/60 font-body mr-1">Sort:</span>
+                <button onClick={() => setCoeffSort("magnitude")} className={cn("text-[11px] px-3 py-1 rounded border font-body transition-colors",
+                  coeffSort === "magnitude" ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground"
+                )}>Magnitude</button>
+                  <button onClick={() => setCoeffSort("positive")} className={cn(
+                      "text-[11px] px-3 py-1 rounded border font-body transition-colors",
+                      coeffSort === "positive" ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground"
+                    )}>Positive → Negative</button>
+                  <button onClick={() => setCoeffSort("negative")}
+                    className={cn("text-[11px] px-3 py-1 rounded border font-body transition-colors",
+                      coeffSort === "negative" ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground"
+                  )}>Negative → Positive</button>
+              </div>
               <div className="space-y-1.5 py-2">
-                {filteredCoeffs.map((c) => {
-                  const pct = (Math.abs(c.value) / maxCoeff) * 100;
-                  const isPositive = c.value > 0;
+                {sortedCoeffs.map((c) => {
+                    const pct = (Math.abs(c.value) / maxCoeff) * 100;
+                    const isPositive = c.value > 0;
+                  const labelSpan = (<span className={cn(
+                    "min-w-[260px] text-xs text-muted-foreground flex-shrink-0",
+                    coeffLabelSide === "left" ? "text-right" : "text-left"
+                    )}>{c.feature}</span>
+                  );
+                    const valueSpan = (
+                      <span className={cn("w-[60px] text-xs font-mono tabular-nums flex-shrink-0",
+                        coeffLabelSide === "left" ? "text-right" : "text-left",
+                          isPositive ? "text-olive" : "text-rust"
+                      )}>
+                        {isPositive ? "+" : ""}{c.value.toFixed(2)}
+                      </span>
+                    );
                   return (
                     <div key={c.feature} className="flex items-center gap-3 text-sm font-body">
-                      <span className="min-w-[260px]  text-right text-xs text-muted-foreground flex-shrink-0">
-                          {c.feature}</span>
+                      {coeffLabelSide === "left" ? labelSpan : valueSpan}
                         <div className="flex-1 flex items-center h-7 relative">
                           <div className="absolute left-1/2 top-0 bottom-0 w-px bg-border" />
                           {isPositive ? (
@@ -363,17 +506,14 @@ const AdvancedResults = () => {
                               <div className="absolute h-5 rounded-l-sm bg-rust/70" style={{ width: `${pct / 2}%`, right: "50%" }} />
                           )}
                         </div>
-                      <span className={cn(
-                        "w-[60px] text-right text-xs font-mono tabular-nums flex-shrink-0",
-                        isPositive ? "text-olive" : "text-rust"
-                      )}>
-                        {isPositive ? "+" : ""}{c.value.toFixed(2)}
-                      </span>
+                      {coeffLabelSide === "left" ? valueSpan : labelSpan}
                     </div>
                   );
                 })}
               </div>
-              <div className="flex justify-between text-[10px] text-muted-foreground/60 font-body mt-2 px-[260px]">
+              <div className={cn("flex justify-between text-[10px] text-muted-foreground/60 font-body mt-2",
+                  coeffLabelSide === "left" ? "px-[260px]" : "px-[60px]"
+                )}>
                   <span>Decreases likelihood</span>
                   <span>Increases likelihood</span>
               </div>
@@ -425,12 +565,33 @@ const AdvancedResults = () => {
 
       {method === "naive_bayes" && (
           <>
-            <ExpandableViz label="CONFUSION MATRIX" filterLabel="Rows = actual offence, Columns = predicted offence. Darker cells = higher count.">
+            <ExpandableViz label="CONFUSION MATRIX" filterLabel={matrixTransposed
+              ? "Rows = predicted offence, Columns = actual offence. Darker cells = higher count."
+              : "Rows = actual offence, Columns = predicted offence. Darker cells = higher count."}>
+                <div className="flex items-center gap-2 mb-4">
+                    <span className="text-[10px] text-muted-foreground/60 font-body mr-1">Axes:</span>
+                    <button onClick={() => setMatrixTransposed(false)} className={cn(
+                        "text-[11px] px-3 py-1 rounded border font-body transition-colors",
+                        !matrixTransposed ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground"
+                      )}>Actual × Predicted</button>
+                    <button onClick={() => setMatrixTransposed(true)}
+                      className={cn("text-[11px] px-3 py-1 rounded border font-body transition-colors",
+                        matrixTransposed ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground"
+                    )}>Predicted × Actual</button>
+                </div>
                 <div className="overflow-x-auto">
                   <table className="text-xs font-body border-collapse mx-auto">
                     <thead>
                       <tr>
-                          <th className="px-1 py-2 text-left font-semibold text-muted-foreground min-w-[100px]">Actual \ Predicted</th>
+                          <th />
+                          <th />
+                          <th colSpan={offenceLabels.length} className="text-center text-[10px] font-body font-semibold text-olive/70 tracking-widest uppercase pb-1">
+                              ← {matrixTransposed ? "Actual" : "Predicted"} →
+                          </th>
+                      </tr>
+                      <tr>
+                          <th />
+                          <th className="px-1 py-2 text-left font-semibold text-muted-foreground min-w-[100px]" />
                           {offenceLabels.map((label) => (
                             <th key={label} className="px-1 py-2 text-center font-semibold text-muted-foreground"
                               style={{ writingMode: "vertical-rl", minWidth: "32px", maxWidth: "40px", height: "100px" }}>
@@ -440,10 +601,17 @@ const AdvancedResults = () => {
                       </tr>
                     </thead>
                       <tbody>
-                        {confusionMatrix.map((row, ri) => (
+                        {confusionMatrix.map((_, ri) => (
                           <tr key={ri}>
+                            {ri === 0 && (<td rowSpan={confusionMatrix.length} className="pr-2 align-middle">
+                                <span className="text-[10px] font-body font-semibold text-olive/70 tracking-widest uppercase"
+                                    style={{writingMode: "vertical-rl", transform: "rotate(180deg)"}}>
+                                    ← {matrixTransposed ? "Predicted" : "Actual"} →
+                                </span>
+                            </td>)}
                             <td className="px-1 py-1 font-medium text-foreground whitespace-nowrap text-[11px]">{offenceLabels[ri]}</td>
-                            {row.map((val, ci) => {
+                            {confusionMatrix[0].map((_, ci) => {
+                                const val = matrixTransposed ? confusionMatrix[ci][ri] : confusionMatrix[ri][ci];
                                 const t = val / matrixMax;
                                 const isDiag = ri === ci;
                                 const bg = t > 0.6

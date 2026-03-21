@@ -15,7 +15,7 @@ const methods = [
     technical: "Decision Tree Classification",
     explanation:
       "Combines both tables and labels each soldier as court-martialled or not. The algorithm finds the best feature splits to separate the two groups, producing a readable flowchart of rules.",
-    features: "Rank, Birthplace, Occupation, Marital Status, Enlistment Year, Birth Year",
+    features:  "Rank, Unit Type, Birthplace, Occupation, Marital Status, Enlistment Year, Birth Year",
     visualization: "Tree diagram (flowchart)",
   },
   {
@@ -37,8 +37,8 @@ const methods = [
     desc: "Predict which offence a court-martialled soldier was charged with based on their profile.",
     technical: "Naive Bayes Classification",
     explanation: "Focuses only on court martial records and builds probability tables to predict the offence type. The confusion matrix reveals which offences share similar demographic profiles.",
-    features: "Rank, Unit Type, Enlistment Year, Birthplace, Occupation, Marital Status",
-    visualization: "Confusion matrix heatmap",
+    features:  "Rank, Unit Type, Birthplace, Occupation, Marital Status, Enlistment Year, Birth Year",
+    visualization:  "Confusion matrix heatmap",
   },
 ];
 

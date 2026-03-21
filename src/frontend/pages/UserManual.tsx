@@ -133,20 +133,18 @@ const UserManual = () => {
                             <p className="font-serif font-semibold text-sm">Machine Learning Analysis</p>
                         </div>
                         <div className="text-sm font-body text-muted-foreground space-y-2 leading-relaxed pl-8">
-                            <p>The Machine Learning Analysis module applies machine learning techniques to identify patterns in disciplinary records.</p>
-                            <p>The system analyzes multiple characteristics at once, including:</p>
-                            <ul className="list-disc list-inside space-y-1 text-xs pl-2">
-                                <li>Offence distributions and frequency</li>
-                                <li>Rank composition</li>
-                                <li>Marital status, occupation, birthplace</li>
-                                <li>Enlistment year</li>
-                            </ul>
-                            <p>Using these features, the system can perform several types of analysis:</p>
+                            <p>The Machine Learning Analysis module applies three machine learning methods to find patterns in courts martial records using soldier demographic data.</p>
+                            <p>The user selects which features to include in the analysis. Available features are:</p>
+                              <ul className="list-disc list-inside space-y-1 text-xs pl-2">
+                                  <li>Rank, Unit Type, Birthplace</li>
+                                <li>Occupation, Marital Status</li>
+                                  <li>Enlistment Year, Birth Year</li>
+                              </ul>
+                            <p>Three analysis methods are available, each answering a different question:</p>
                             <div className="space-y-2 mt-2">
-                                {[
-                                    { title: "Cluster Similar Groups", desc: "Groups units, ranks, or other categories that share similar disciplinary patterns." },
-                                    { title: "Show Group Relationships", desc: "Builds a hierarchical structure showing which groups are most similar." },
-                                    { title: "Detect Outlier Groups", desc: "Identifies groups whose disciplinary patterns differ significantly from the rest of the dataset." },
+                                {[{title: "Decision Tree", desc: "Discovers the rules and conditions that predict whether a soldier was court-martialled. Results are displayed as a tree diagram that can be viewed in vertical or horizontal layout."},
+                                  {title: "Logistic Regression", desc: "Ranks how strongly each feature value increases or decreases court martial likelihood. Results are shown as a horizontal bar chart of coefficients, sortable by magnitude or direction."},
+                                    {title: "Naive Bayes", desc: "Predicts which offence a court-martialled soldier was charged with based on their profile. Results appear as a confusion matrix heatmap with switchable axes."},
                                 ].map((item) => (
                                     <div key={item.title} className="border-l-2 border-olive/30 pl-3">
                                         <p className="font-serif font-medium text-xs text-foreground">{item.title}</p>
