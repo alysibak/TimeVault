@@ -51,6 +51,16 @@ OFFENCE_LOOKUP = {
 COURT_MARTIAL_COLS = {'Rank', 'Unit_Type', 'Enlistment_Year'}
 ENLISTMENT_COLS = {'Year_of_Birth', 'Place_of_Birth', 'Occupation', 'Marital_Status'}
 
+KNOWN_BIRTHPLACES = {
+    'Alberta', 'British Columbia', 'Manitoba', 'New Brunswick',
+    'Nova Scotia', 'Ontario', 'Prince Edward Island', 'Quebec',
+    'Saskatchewan', 'England', 'United States'
+}
+
+BIRTHPLACE_FRONTEND_TO_DB = {'USA': 'United States',}
+
+BIRTHPLACE_DB_TO_FRONTEND = {'United States': 'USA',}
+
 # This function establishes connection to the database
 def get_db_connection():
     return psycopg2.connect(
@@ -122,6 +132,90 @@ def single_compare_list(values: list[str], col: str, offence_names: list[str]):
     cursor.close()
     conn.close()
     return [{col.lower(): row[1], "offence": ", ".join(OFFENCE_LOOKUP.get(code, code) for code in parse_multi_offence(row[2]) if code in offence_codes_set), "count": row[0]} for row in rows]
+
+
+#
+def single_compare_place_of_birth(values: list[str], offence_names: list[str]):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    offence_codes = parse_offence_codes(offence_names)
+    offence_codes_set = set(offence_codes)
+    offence_placeholders = ', '.join(['%s'] * len(offence_codes))
+
+    # Translate frontend values to DB values
+    include_other = 'Other' in values
+    translated = [BIRTHPLACE_FRONTEND_TO_DB.get(v, v) for v in values if v != 'Other']
+
+    results = []
+
+    # Query for specific birthplaces
+    if translated:
+        val_placeholders = ', '.join(['%s'] * len(translated))
+        query = f"""
+            SELECT COUNT(*), e.Place_of_Birth, c.Offence
+            FROM ww1_enlistment e
+            JOIN ww1_court_martial c ON e.LName = c.LName
+            AND (
+                (c.Rank IN ('Lieutenant', 'Captain', 'Major', 'Colonel', 'General')
+                    AND e.FName = c.FName)
+                OR e.Regiment_number = c.Regiment_number
+            )
+            WHERE e.Place_of_Birth IN ({val_placeholders})
+            AND EXISTS (
+                SELECT 1 FROM unnest(string_to_array(c.Offence, ', ')) AS code
+                WHERE code IN ({offence_placeholders})
+            )
+            GROUP BY e.Place_of_Birth, c.Offence
+        """
+        cursor.execute(query, translated + offence_codes)
+        for row in cursor.fetchall():
+            frontend_name = BIRTHPLACE_DB_TO_FRONTEND.get(row[1], row[1])
+            results.append({
+                "place_of_birth": frontend_name,
+                "offence": ", ".join(
+                    OFFENCE_LOOKUP.get(code, code)
+                    for code in parse_multi_offence(row[2])
+                    if code in offence_codes_set
+                ),
+                "count": row[0]
+            })
+
+    # Query for "Other" - aggregate everything not in the known list
+    if include_other:
+        known_placeholders = ', '.join(['%s'] * len(KNOWN_BIRTHPLACES))
+        other_query = f"""
+            SELECT COUNT(*), c.Offence
+            FROM ww1_enlistment e
+            JOIN ww1_court_martial c ON e.LName = c.LName
+            AND (
+                (c.Rank IN ('Lieutenant', 'Captain', 'Major', 'Colonel', 'General')
+                    AND e.FName = c.FName)
+                OR e.Regiment_number = c.Regiment_number
+            )
+            WHERE (e.Place_of_Birth NOT IN ({known_placeholders})
+                OR e.Place_of_Birth IS NULL)
+            AND EXISTS (
+                SELECT 1 FROM unnest(string_to_array(c.Offence, ', ')) AS code
+                WHERE code IN ({offence_placeholders})
+            )
+            GROUP BY c.Offence
+        """
+        cursor.execute(other_query, list(KNOWN_BIRTHPLACES) + offence_codes)
+        for row in cursor.fetchall():
+            results.append({
+                "place_of_birth": "Other",
+                "offence": ", ".join(
+                    OFFENCE_LOOKUP.get(code, code)
+                    for code in parse_multi_offence(row[1])
+                    if code in offence_codes_set
+                ),
+                "count": row[0]
+            })
+
+    cursor.close()
+    conn.close()
+    return results
 
 #
 def single_compare_year(start: int, end: int, col: str, offence_names: list[str]):

@@ -1,7 +1,7 @@
 # This file will be for connecting the backend database operations to the frontend. 
 from flask import Flask, request, jsonify
 from flask_cors import CORS
-from database_crud import single_compare_list, single_compare_year, double_compare, double_compare_single_year, double_compare_both_years
+from database_crud import single_compare_list, single_compare_place_of_birth, single_compare_year, double_compare, double_compare_single_year, double_compare_both_years
 app = Flask(__name__)
 CORS(app)
 
@@ -44,7 +44,10 @@ def offence_compare():
         if cat1 in ('Enlistment Year', 'Year of Birth'):
             result_a = single_compare_year(group_a['start'], group_a['end'], COL_MAP[cat1], group_a['offences'])
             result_b = single_compare_year(group_b['start'], group_b['end'], COL_MAP[cat1], group_b['offences'])
-        elif cat1 in ('Rank', 'Unit Type', 'Place of Birth', 'Occupation', 'Marital Status'):
+        elif cat1 == 'Place of Birth':
+            result_a = single_compare_place_of_birth(group_a['cat1Values'], group_a['offences'])
+            result_b = single_compare_place_of_birth(group_b['cat1Values'], group_b['offences'])
+        elif cat1 in ('Rank', 'Unit Type', 'Occupation', 'Marital Status'):
             result_a = single_compare_list(group_a['cat1Values'], COL_MAP[cat1], group_a['offences'])
             result_b = single_compare_list(group_b['cat1Values'], COL_MAP[cat1], group_b['offences'])
         else:
