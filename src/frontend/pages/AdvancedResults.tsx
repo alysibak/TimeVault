@@ -5,6 +5,7 @@ import { WireBox, WireButton } from "@/components/wireframe";
 import { ChevronDown, ChevronUp, ArrowLeft, Maximize2, X, Download } from "lucide-react";
 import { cn } from "@/lib/utils";
 import lrResults from "@/data/logistic_regression_results.json";
+import dtResults from "@/data/decison_tree_results.json";
 
 const ExpandableViz = ({ label, filterLabel, children }: {
   label: string; filterLabel?: string; children: React.ReactNode
@@ -52,37 +53,102 @@ const methodInfo: Record<string, { label: string; subtitle: string; technical: s
   naive_bayes: { label: "Naive Bayes", subtitle: "Predicting Offence Type", technical: "Naive Bayes Classification" },
 };
 
-const treeLines = [
-  "Rank <= Private?",
-  "├── Yes: Court martial rate = 2.8%",
-  "│   ├── Enlistment Year <= 1915?",
-  "│   │   ├── Yes: Court martial rate = 4.1%",
-  "│   │   │   ├── Occupation = Agriculture?",
-  "│   │   │   │   ├── Yes: Court martial rate = 5.2%",
-  "│   │   │   │   └── No: Court martial rate = 3.4%",
-  "│   │   └── No: Court martial rate = 1.9%",
-  "│   │       ├── Birthplace = Ontario?",
-  "│   │       │   ├── Yes: Court martial rate = 2.3%",
-  "│   │       │   └── No: Court martial rate = 1.6%",
-  "│   └── Marital Status = Single?",
-  "│       ├── Yes: Court martial rate = 3.1%",
-  "│       └── No: Court martial rate = 2.2%",
-  "└── No: Court martial rate = 0.4%",
-  "    ├── Rank = Corporal or Sergeant?",
-  "    │   ├── Yes: Court martial rate = 0.7%",
-  "    │   └── No: Court martial rate = 0.2%",
-  "    └── Occupation = Military & Government?",
-  "        ├── Yes: Court martial rate = 0.5%",
-  "        └── No: Court martial rate = 0.1%",
-];
+const treeLines = dtResults.treeLines
 
-const treeFindings = [
-  "Rank is the strongest predictor of court martial. Privates have a significantly higher court martial rate (2.8%) compared to all other ranks (0.4%).",
-  "Among Privates, enlistment year is the next most important factor. Early enlisters (1914-1915) had higher rates than later enlisters.",
-  "Occupation plays a role within early-enlisting Privates. Agriculture workers had the highest rate at 5.2%.",
-  "Marital status shows that single Privates were more likely to be court-martialled than married ones.",
-  "Officers and senior NCOs rarely appear in court martial records regardless of other demographic factors.",
-];
+function buildTreeFindings(lines: string[]): string[] {
+  const findings: string[] = [];
+  const rateRegex = /Court martial rate = ([\d.]+)%/;
+
+  type Node = {
+    depth: number;
+    text: string;
+    rate: number | null;
+  };
+
+  // ── Step 1: Parse lines into structured nodes ────────────────────────────
+  const nodes: Node[] = lines.map(line => {
+    const depth = (line.match(/[│]/g) || []).length;
+    const rateMatch = rateRegex.exec(line);
+    return {
+      depth,
+      text: line.trim(),
+      rate: rateMatch ? Number(rateMatch[1]) : null
+    };
+  });
+
+  // ── Step 2: Root split analysis ──────────────────────────────────────────
+  const root = nodes[0];
+  const firstLevel = nodes.filter(n => n.depth === 0 && n.rate !== null);
+
+  if (firstLevel.length >= 2) {
+    const [a, b] = firstLevel;
+    const diff = Math.abs(a.rate! - b.rate!).toFixed(1);
+
+    findings.push(
+      `${root.text.replace(/[<>=?].*/, "").trim()} is the primary split, separating outcomes at ${a.rate}% vs ${b.rate}% (${diff} percentage-point difference).`
+    );
+  }
+
+  // ── Step 3: Find all leaf nodes (nodes with rates) ───────────────────────
+  const leaves = nodes.filter(n => n.rate !== null);
+
+  if (leaves.length > 0) {
+    const sorted = [...leaves].sort((a, b) => b.rate! - a.rate!);
+    const max = sorted[0];
+    const min = sorted[sorted.length - 1];
+
+    findings.push(
+      `Leaf outcomes range from ${min.rate}% to ${max.rate}%, showing large variation depending on feature combinations.`
+    );
+  }
+
+  // ── Step 4: Find strongest split at each depth ───────────────────────────
+  const byDepth: Record<number, Node[]> = {};
+
+  nodes.forEach(n => {
+    if (n.rate !== null) {
+      if (!byDepth[n.depth]) byDepth[n.depth] = [];
+      byDepth[n.depth].push(n);
+    }
+  });
+
+  Object.entries(byDepth).forEach(([depth, group]) => {
+    if (group.length < 2) return;
+
+    const sorted = group.sort((a, b) => b.rate! - a.rate!);
+    const diff = Math.abs(sorted[0].rate! - sorted[sorted.length - 1].rate!).toFixed(1);
+
+    if (Number(depth) > 0) {
+      findings.push(
+        `At depth ${depth}, splits produce up to a ${diff} percentage-point difference in outcomes.`
+      );
+    }
+  });
+
+  // ── Step 5: Detect dominant low-risk branch ──────────────────────────────
+  const avg =
+    leaves.reduce((sum, n) => sum + (n.rate || 0), 0) / leaves.length;
+
+  const lowNodes = leaves.filter(n => n.rate! < avg / 2);
+
+  if (lowNodes.length > 0) {
+    findings.push(
+      `A subset of branches consistently shows much lower risk (below ${(avg / 2).toFixed(
+        1
+      )}%), indicating strong protective factors.`
+    );
+  }
+
+  return findings;
+}
+
+// const treeFindings = [
+//   "Rank is the strongest predictor of court martial. Privates have a significantly higher court martial rate (2.8%) compared to all other ranks (0.4%).",
+//   "Among Privates, enlistment year is the next most important factor. Early enlisters (1914-1915) had higher rates than later enlisters.",
+//   "Occupation plays a role within early-enlisting Privates. Agriculture workers had the highest rate at 5.2%.",
+//   "Marital status shows that single Privates were more likely to be court-martialled than married ones.",
+//   "Officers and senior NCOs rarely appear in court martial records regardless of other demographic factors.",
+// ];
 
 const allLrCoefficients = lrResults.coefficients;
 
@@ -266,6 +332,7 @@ const AdvancedResults = () => {
   const filteredCoeffs   = filterCoefficients(allLrCoefficients, displayFeatures);
   const maxCoeff = filteredCoeffs.length > 0
       ? Math.max(...filteredCoeffs.map(c => Math.abs(c.value)))  : 1;
+  const treeFindings  = buildTreeFindings(treeLines);
   const regressionFindings = buildRegressionFindings(
     filteredCoeffs, displayFeatures, excludedFeatures
   );

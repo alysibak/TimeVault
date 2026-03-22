@@ -1,0 +1,25 @@
+{
+    "treeLines" : [
+        "Rank <= Private?",
+        "├── Yes: Court martial rate = 2.8%",
+        "│   ├── Enlistment Year <= 1915?",
+        "│   │   ├── Yes: Court martial rate = 4.1%",
+        "│   │   │   ├── Occupation = Agriculture?",
+        "│   │   │   │   ├── Yes: Court martial rate = 5.2%",
+        "│   │   │   │   └── No: Court martial rate = 3.4%",
+        "│   │   └── No: Court martial rate = 1.9%",
+        "│   │       ├── Birthplace = Ontario?",
+        "│   │       │   ├── Yes: Court martial rate = 2.3%",
+        "│   │       │   └── No: Court martial rate = 1.6%",
+        "│   └── Marital Status = Single?",
+        "│       ├── Yes: Court martial rate = 3.1%",
+        "│       └── No: Court martial rate = 2.2%",
+        "└── No: Court martial rate = 0.4%",
+        "    ├── Rank = Corporal or Sergeant?",
+        "    │   ├── Yes: Court martial rate = 0.7%",
+        "    │   └── No: Court martial rate = 0.2%",
+        "    └── Occupation = Military & Government?",
+        "        ├── Yes: Court martial rate = 0.5%",
+        "        └── No: Court martial rate = 0.1%"
+    ]
+}
