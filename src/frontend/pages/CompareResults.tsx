@@ -307,7 +307,10 @@ const Panel = ({
 
       <ChartTypeSelector value={chartType} onChange={setChartType} />
 
-      <div className={fullscreen ? "h-[70vh]" : "h-64"}>
+      <div style={{ height: fullscreen
+        ? (chartType === "bar" && data.length > 8 ? `${Math.max(70 * window.innerHeight / 100, data.length * 36)}px` : "70vh")
+        : (chartType === "bar" && data.length > 8 ? `${Math.max(256, data.length * 36)}px` : "16rem")
+      }}>
         {loading ? (
           <div className="flex items-center justify-center h-full gap-2 text-muted-foreground">
             <Loader2 className="w-5 h-5 animate-spin" />

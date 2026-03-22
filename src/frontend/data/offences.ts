@@ -31,18 +31,12 @@ export const OFFENCES: Offence[] = [
   { code: "28", section: 28, description: "Offences in relation to courts martial" },
   { code: "29", section: 29, description: "False evidence" },
     { code: "30", section: 30, description: "Offences in relation to billeting" },
-  { code: "31", section: 31, description: "Offences in relation to the impressment of carriages and their attendants" },
     { code: "32", section: 32, description: "Enlistment of soldier or sailor discharged with ignominy or disgrace" },
   { code: "33", section: 33, description: "False answers or declarations on enlistment" },
-  { code: "34", section: 34, description: "General offences in relation to enlistment" },
-    { code: "35", section: 35, description: "Traitorous words" },
-  { code: "36", section: 36, description: "Injurious disclosures" },
   { code: "37", section: 37, description: "Ill-treating soldier" },
     { code: "38", section: 38, description: "Duelling and attempting to commit suicide" },
-    { code: "39", section: 39, description: "Refusal to deliver to civil power officers and soldiers accused of civil offences" },
   { code: "40", section: 40, description: "Conduct to prejudice of military discipline" },
   { code: "41", section: 41, description: "Offences punishable by ordinary law of England (or the Canadian civil court)" },
-    { code: "155", section: 155, description: "Penalty on trafficking in commissions" },
 ];
 
 export const OFFENCE_CODE_OPTIONS = OFFENCES.map(o => ({

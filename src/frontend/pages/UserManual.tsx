@@ -32,18 +32,12 @@ const offenceCodes = [
   { code: "28", label: "Offences in relation to courts martial" },
   { code: "29", label: "False evidence" },
   { code: "30", label: "Offences in relation to billeting (the practice of soldiers lodging in private homes while on active service)" },
-  { code: "31", label: "Offences in relation to the impressment of carriages and their attendants" },
   { code: "32", label: "Enlistment of soldier or sailor discharged with ignominy or disgrace" },
   { code: "33", label: "False answers or declarations on enlistment" },
-  { code: "34", label: "General offences in relation to enlistment" },
-  { code: "35", label: "Traitorous words" },
-  { code: "36", label: "Injurious disclosures" },
   { code: "37", label: "Ill-treating soldier" },
   { code: "38", label: "Duelling and attempting to commit suicide" },
-  { code: "39", label: "Refusal to deliver to civil power officers and soldiers accused of civil offences" },
   { code: "40", label: "Conduct to prejudice of military discipline" },
   { code: "41", label: "Offences punishable by ordinary law of England (or the Canadian civil court)" },
-  { code: "155", label: "Penalty on trafficking in commissions" },
 ];
 
 

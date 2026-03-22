@@ -599,7 +599,7 @@ const CourtsMartialAnalysis = () => {
 
       {fullscreen === "top" && (
         <Overlay title={topTitle} onClose={() => setFullscreen(null)}>
-          <div className="h-[70vh]">
+          <div style={{ height: topChartType === "bar" && commonOffences.length > 8 ? `${Math.max(70 * window.innerHeight / 100, commonOffences.length * 36)}px` : "70vh" }}>
             {loading ? <LoadingChart /> : <RealChart data={commonOffences} chartType={topChartType} primaryKey="name" />}
           </div>
           <InsightBox items={topInsight} />
@@ -613,7 +613,7 @@ const CourtsMartialAnalysis = () => {
           <WireChartTypeSelector defaultType="bar" onChange={setTopChartType} />
           <ExpandBtn section="top" />
         </div>
-        <div className="h-80">
+        <div style={{ height: topChartType === "bar" && commonOffences.length > 8 ? `${Math.max(320, commonOffences.length * 36)}px` : "20rem" }}>
           {loading ? <LoadingChart /> : <RealChart data={commonOffences} chartType={topChartType} primaryKey="name" />}
         </div>
         <InsightBox items={topInsight} />
@@ -621,7 +621,7 @@ const CourtsMartialAnalysis = () => {
 
       {fullscreen === "dist" && (
         <Overlay title={distTitle} onClose={() => setFullscreen(null)}>
-          <div className="h-[70vh]">
+          <div style={{ height: distChartType === "bar" && distribution.length > 8 ? `${Math.max(70 * window.innerHeight / 100, distribution.length * 36)}px` : "70vh" }}>
             {loading ? <LoadingChart /> : <RealChart data={distribution} chartType={distChartType} primaryKey="name" />}
           </div>
           <InsightBox items={distInsight} />
@@ -635,7 +635,7 @@ const CourtsMartialAnalysis = () => {
           <WireChartTypeSelector defaultType="pie" onChange={setDistChartType} />
           <ExpandBtn section="dist" />
         </div>
-        <div className="h-72">
+        <div style={{ height: distChartType === "bar" && distribution.length > 8 ? `${Math.max(288, distribution.length * 36)}px` : "18rem" }}>
           {loading ? <LoadingChart /> : <RealChart data={distribution} chartType={distChartType} primaryKey="name" />}
         </div>
         <InsightBox items={distInsight} />
@@ -643,7 +643,7 @@ const CourtsMartialAnalysis = () => {
 
       {fullscreen === "trends" && (
         <Overlay title={trendsTitle} onClose={() => setFullscreen(null)}>
-          <div className="h-[70vh]">
+          <div style={{ height: trendsChartType === "bar" && trendsOverTime.length > 8 ? `${Math.max(70 * window.innerHeight / 100, trendsOverTime.length * 36)}px` : "70vh" }}>
             {loading ? <LoadingChart /> : <RealChart data={trendsOverTime} chartType={trendsChartType} primaryKey="year" visibleKeys={Array.from(visibleOffences)} />}
           </div>
           <InsightBox items={trendsInsight} />
@@ -673,7 +673,7 @@ const CourtsMartialAnalysis = () => {
             </button>
           ))}
         </div>
-        <div className="h-64">
+        <div style={{ height: trendsChartType === "bar" && trendsOverTime.length > 8 ? `${Math.max(256, trendsOverTime.length * 36)}px` : "16rem" }}>
           {loading ? <LoadingChart /> : <RealChart data={trendsOverTime} chartType={trendsChartType} primaryKey="year" visibleKeys={Array.from(visibleOffences)} />}
         </div>
         <InsightBox items={trendsInsight} />
@@ -681,7 +681,7 @@ const CourtsMartialAnalysis = () => {
 
       {fullscreen === "breakdown" && (
         <Overlay title={bdTitle} onClose={() => setFullscreen(null)}>
-          <div className="h-[70vh]">
+          <div style={{ height: breakdownChartType === "bar" && byGroupData.length > 8 ? `${Math.max(70 * window.innerHeight / 100, byGroupData.length * 36)}px` : "70vh" }}>
             {loading ? <LoadingChart /> : <RealChart data={byGroupData} chartType={breakdownChartType} primaryKey="group" />}
           </div>
           <InsightBox items={bdInsight} />
@@ -713,7 +713,7 @@ const CourtsMartialAnalysis = () => {
             </button>
           ))}
         </div>
-        <div className="h-64">
+        <div style={{ height: breakdownChartType === "bar" && byGroupData.length > 8 ? `${Math.max(256, byGroupData.length * 36)}px` : "16rem" }}>
           {loading ? <LoadingChart /> : <RealChart data={byGroupData} chartType={breakdownChartType} primaryKey="group" />}
         </div>
         <InsightBox items={bdInsight} />

@@ -33,7 +33,6 @@ const rankRows = [
     { rank: "Captain", values: [5, 7, 9, 4, 3] },
     { rank: "Major", values: [3, 4, 5, 2, 1] },
     { rank: "Colonel", values: [1, 2, 2, 1, 1] },
-    { rank: "General", values: [0, 1, 1, 0, 0] },
 ];
 
 const maxVal = Math.max(...rankRows.flatMap(r => r.values));

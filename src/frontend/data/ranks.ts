@@ -8,5 +8,4 @@ export const RANKS: string[] = [
     "Captain",
     "Major",
     "Colonel",
-    "General",
 ];
