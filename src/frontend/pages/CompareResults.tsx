@@ -9,7 +9,7 @@ import { Maximize2, X, HelpCircle } from "lucide-react";
 import { SaveToDashboard } from "@/components/SaveToDashboard";
 
 const labels: Record<string, string[]> = {
-    "Unit": ["1st Bn", "2nd Bn", "3rd Bn", "5th Bn", "7th Bn", "10th Bn", "13th Bn", "21st Bn"],
+    "Unit Type": ["Medical", "Service", "Reserves & Training", "Police", "Artillery", "Cavalry & Mounted", "Forestry Corps", "Headquarters", "Engineers & Signals", "Machine Gun Corps"],
     "Rank": ["Cadet", "Private", "Corporal", "Sergeant", "Sergeant-Major", "Lieutenant", "Captain", "Major", "Colonel", "General"],
     "Enlistment Year": ["1914", "1915", "1916", "1917", "1918"],
     "Year of Birth": ["1880", "1885", "1888", "1890", "1893", "1895", "1898"],
@@ -34,9 +34,9 @@ const makeSubtitle = (mode: string, cat1: string, cat2: string) => {
 
 const getTrend = (category: string, group: string): string => {
     const trends: Record<string, [string, string]> = {
-        "Unit": [
-            "1st Battalion shows highest proceedings count, concentrated in AWOL and drunkenness offences.",
-            "10th Battalion has more evenly distributed offence patterns with lower overall volume.",
+        "Unit Type": [
+            "Artillery and combat unit types show the highest proceedings count, concentrated in AWOL and drunkenness offences.",
+            "Support unit types have more evenly distributed offence patterns with lower overall volume.",
         ],
         "Rank": [
             "Privates account for the overwhelming majority of proceedings across all offence types.",
@@ -137,7 +137,7 @@ const CompareResults = () => {
         const cats = mode === "double" ? [cat1, cat2] : [cat1];
         cats.forEach(cat => {
           switch (cat) {
-            case "Unit": { const v = getList(`unit${group}`); if (v.length) parts.push(`Unit: ${v.join(", ")}`); break; }
+            case "Unit Type": { const v = getList(`unit${group}`); if (v.length) parts.push(`Unit Type: ${v.join(", ")}`); break; }
             case "Rank": { const v = getList(`rank${group}`); if (v.length) parts.push(`Rank: ${v.join(", ")}`); break; }
             case "Place of Birth": { const v = getList(`province${group}`); if (v.length) parts.push(`Place of Birth: ${v.join(", ")}`); break; }
             case "Occupation": { const v = getList(`occupation${group}`); if (v.length) parts.push(`Occupation: ${v.join(", ")}`); break; }
@@ -157,7 +157,7 @@ const CompareResults = () => {
         for (const cat of cats) {
             let selectedLabels: string[] = [];
             switch (cat) {
-              case "Unit": selectedLabels = getList(`unit${group}`); break;
+              case "Unit Type": selectedLabels = getList(`unit${group}`); break;
               case "Rank": selectedLabels = getList(`rank${group}`); break;
               case "Place of Birth": selectedLabels = getList(`province${group}`); break;
               case "Occupation": selectedLabels = getList(`occupation${group}`); break;

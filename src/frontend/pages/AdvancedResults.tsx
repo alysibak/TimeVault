@@ -4,6 +4,7 @@ import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton } from "@/components/wireframe";
 import { ChevronDown, ChevronUp, ArrowLeft, Maximize2, X, Download } from "lucide-react";
 import { cn } from "@/lib/utils";
+import lrResults from "@/data/logistic_regression_results.json";
 
 const ExpandableViz = ({ label, filterLabel, children }: {
   label: string; filterLabel?: string; children: React.ReactNode
@@ -59,33 +60,142 @@ const treeFindings = [
   "Officers and senior NCOs rarely appear in court martial records regardless of other demographic factors.",
 ];
 
-const coefficients = [
-  { feature: "Rank: Private", value: 0.82 },
-  { feature: "Rank: Corporal", value: 0.34 },
-  { feature: "Occupation: Agriculture", value: 0.45 },
-  { feature: "Occupation: Maritime & Fishing", value: 0.31 },
-  { feature: "Marital Status: Single", value: 0.28 },
-  { feature: "Birthplace: Ontario", value: 0.12 },
-  { feature: "Enlistment Year (early)", value: 0.38 },
-  { feature: "Occupation: Students & Trainees", value: 0.05 },
-  { feature: "Birthplace: Quebec", value: -0.08 },
-  { feature: "Birthplace: England", value: -0.15 },
-  { feature: "Marital Status: Married", value: -0.22 },
-  { feature: "Occupation: Professional & White-Collar", value: -0.35 },
-  { feature: "Rank: Sergeant-Major", value: -0.48 },
-  { feature: "Rank: Captain", value: -0.67 },
-  { feature: "Rank: Colonel", value: -0.89 },
-  { feature: "Rank: General", value: -1.12 },
-];
-const maxCoeff = Math.max(...coefficients.map(c => Math.abs(c.value)));
+const allLrCoefficients = lrResults.coefficients;
 
-const regressionFindings = [
-  "Rank is the most influential feature overall. Being a Private has the strongest positive coefficient (+0.82), while being a General has the strongest negative coefficient (-1.12).",
-  "Occupation matters significantly. Agriculture and Maritime & Fishing increase the odds of court martial, while Professional & White-Collar decreases them.",
-  "Early enlistment year has a moderate positive effect (+0.38), consistent with the decision tree finding that 1914-1915 enlisters had higher rates.",
-  "Marital status: being single slightly increases the odds, while being married decreases them.",
-  "Birthplace has relatively weak effects. Ontario has a small positive coefficient, while England has a small negative one.",
+const fmtCoeff = (v: number) => (v > 0 ? "+" : "") + v.toFixed(2);
+const valLabel = (c: {feature: string; value: number}) => c.feature.split(": ").pop() || c.feature;
+
+const allAvailableFeatures  = [
+  "Rank", "Unit Type", "Birthplace", "Occupation",
+  "Marital Status", "Enlistment Year", "Birth Year",
 ];
+
+function coeffBelongsToFeature(coeffName: string, feature: string): boolean {
+  if (coeffName === feature)  return true;
+  return coeffName.startsWith(feature + ": ");
+}
+
+function filterCoefficients(
+  coeffs: typeof allLrCoefficients, features: string[]
+) {
+  return coeffs.filter(c =>
+    features.some(f => coeffBelongsToFeature(c.feature, f))
+  );
+}
+
+function groupByFeature(
+  coeffs: typeof allLrCoefficients, features: string[],
+) {
+  const groups: Record<string, typeof allLrCoefficients>  = {};
+  for (const f of features) {
+    groups[f] = coeffs.filter(c => coeffBelongsToFeature(c.feature, f))
+                      .sort((a, b) => b.value - a.value);
+  }
+  return groups;
+}
+
+function buildRegressionFindings(
+  filteredCoeffs: typeof allLrCoefficients,
+  displayFeatures: string[],
+  excluded: string[]
+) {
+  const findings: string[] = [];
+  const {metrics, model_details} = lrResults;
+  const groups = groupByFeature(filteredCoeffs, displayFeatures);
+  const sorted = [...filteredCoeffs].sort((a,b) => Math.abs(b.value) - Math.abs(a.value));
+
+  if (excluded.length > 0) {
+    findings.push(`Analysis scope: ${displayFeatures.length} of ${allAvailableFeatures.length} features selected (${excluded.join(", ")} excluded). Results reflect only the selected features.`);
+  }
+
+  const featureSpread = displayFeatures.map(f => {
+    const g = groups[f];
+    if (!g || g.length === 0) return null;
+    const maxAbs = Math.max(...g.map(c => Math.abs(c.value)));
+    return { feature: f, maxAbs, group: g };
+  }).filter(Boolean).sort((a, b) => b!.maxAbs - a!.maxAbs);
+
+  if (featureSpread.length > 0) {
+    const top = featureSpread[0]!;
+    const topHighest = top.group[0];
+    const topLowest = top.group[top.group.length - 1];
+    if (top.group.length > 1 && topHighest.value > 0 && topLowest.value < 0) {
+      findings.push(
+        `${top.feature} shows the widest variation in court martial risk. ${valLabel(topHighest)} has the highest coefficient (${fmtCoeff(topHighest.value)}) while ${valLabel(topLowest)} has the lowest (${fmtCoeff(topLowest.value)}), a spread of ${(topHighest.value - topLowest.value).toFixed(2)}.`
+      );
+    } else if (top.group.length > 1) {
+      findings.push(
+        `${top.feature} is the most influential feature. ${valLabel(topHighest)} (${fmtCoeff(topHighest.value)}) and ${valLabel(topLowest)} (${fmtCoeff(topLowest.value)}) sit at opposite ends.`
+      );
+    } else {
+      findings.push(`${top.feature} has a single coefficient: ${topHighest.feature} (${fmtCoeff(topHighest.value)}).`);
+    }
+  }
+
+  if (groups["Unit Type"]  && groups["Unit Type"].length > 1) {
+    const ut = groups["Unit Type"];
+    const combatTypes = ["Artillery","Cavalry & Mounted","Machine Gun Corps","Engineers & Signals"];
+    const supportTypes = ["Forestry Corps","Medical","Service","Reserves & Training","Headquarters","Police"];
+    const combat  = ut.filter(c => combatTypes.some(t => c.feature.includes(t)));
+    const support = ut.filter(c => supportTypes.some(t => c.feature.includes(t)));
+    const combatAvg  = combat.length  > 0 ? combat.reduce((s, c) => s + c.value, 0) / combat.length  : 0;
+    const supportAvg = support.length > 0 ? support.reduce((s, c) => s + c.value, 0) / support.length : 0;
+
+    if (combat.length > 0 && support.length > 0) {
+      const higher = combatAvg > supportAvg ? "combat" : "support";
+      findings.push(
+        `Combat unit types (Artillery, Cavalry, Machine Gun, Engineers & Signals) have an average coefficient of ${fmtCoeff(combatAvg)}, while support unit types (Medical, Service, Forestry, Reserves & Training) average ${fmtCoeff(supportAvg)}. ${higher === "combat" ? "Front-line" : "Rear-echelon"} units show higher court martial risk.`
+      );
+    }
+  }
+
+  if (groups["Rank"] && groups["Rank"].length > 1) {
+    const ranks = groups["Rank"];
+    const pos = ranks.filter(c => c.value > 0);
+    const neg = ranks.filter(c => c.value < 0);
+    if (pos.length > 0 && neg.length > 0) {
+      findings.push(
+        `Among ranks, ${pos.map(c => valLabel(c)).join(", ")} are associated with higher court martial risk, while ${neg.map(c => valLabel(c)).slice(0, 3).join(", ")}${neg.length > 3 ? " and others" : ""} are associated with lower risk.`
+      );
+    }
+  }
+
+  if (groups["Birthplace"] && groups["Birthplace"].length > 1) {
+    const bp = groups["Birthplace"];
+    const topBp = bp[0];
+    const bottomBp = bp[bp.length - 1];
+    findings.push(
+      `Birthplace effects range from ${valLabel(topBp)} (${fmtCoeff(topBp.value)}) to ${valLabel(bottomBp)} (${fmtCoeff(bottomBp.value)}). ${Math.abs(topBp.value - bottomBp.value) < 0.2 ? "Geographic origin has a relatively modest effect compared to other features." : "Where a soldier came from meaningfully influenced their court martial risk."}`
+    );
+  }
+
+  if (groups["Enlistment Year"] && groups["Enlistment Year"].length > 1) {
+    const ey = groups["Enlistment Year"];
+    const highest = ey[0];
+    const lowest = ey[ey.length - 1];
+    findings.push(
+      `Enlistment timing mattered: soldiers who enlisted in ${valLabel(highest).replace("Enlistment Year: ", "")} had the highest risk (${fmtCoeff(highest.value)}), while ${valLabel(lowest).replace("Enlistment Year: ", "")} enlisters had the lowest (${fmtCoeff(lowest.value)}).`
+    );
+  }
+
+  if (groups["Birth Year"] && groups["Birth Year"].length > 1) {
+    const by = groups["Birth Year"];
+    const oldest = by.find(c => c.feature.includes("1870") || c.feature.includes("1875"));
+    const youngest = by.find(c => c.feature.includes("1895") || c.feature.includes("1890"));
+    if (oldest && youngest) {
+      findings.push(
+        `Age played a role: older soldiers (born ${valLabel(oldest)}, coeff ${fmtCoeff(oldest.value)}) vs. younger soldiers (born ${valLabel(youngest)}, coeff ${fmtCoeff(youngest.value)}) show ${oldest.value > youngest.value ? "older" : "younger"} cohorts at higher risk.`
+      );
+    }
+  }
+
+  const negligible = sorted.filter(c => Math.abs(c.value) < 0.05);
+  if (negligible.length > 3) {
+    const pct = Math.round(negligible.length / filteredCoeffs.length * 100);
+    findings.push(`${negligible.length} of ${filteredCoeffs.length} feature values (${pct}%) have near-zero coefficients, meaning they have little independent effect on court martial likelihood after controlling for other features.`);
+  }
+  return findings;
+}
 
 const offenceLabels = [
   "AWOL (15)", "Drunkenness (19)", "Disobedience (9)", "Insubordination (10)",
@@ -125,26 +235,34 @@ const AdvancedResults = () => {
   const [treeLoading, setTreeLoading] = useState(false);
   const [treeError, setTreeError] = useState<string | null>(null);
   const method = params.get("method") || "decision_tree";
-
-  useEffect(() => {
-    if (method !== "decision_tree") return;
-    setTreeLoading(true);
-    setTreeError(null);
-    fetch("http://localhost:5001/api/decision-tree")
-      .then((res) => {
-        if (!res.ok) throw new Error(`Server error: ${res.status}`);
-        return res.json();
-      })
-      .then((data) => setFetchedTreeLines(data.tree_lines))
-      .catch((err) => setTreeError(err.message))
-      .finally(() => setTreeLoading(false));
-  }, [method]);
-
-  const displayTreeLines = fetchedTreeLines ?? [];
+  const featuresParam = params.get("features");
+  const selectedFeatures = featuresParam
+    ? decodeURIComponent(featuresParam).split(",") : null;
   const info = methodInfo[method] || methodInfo.decision_tree;
+
+  const displayFeatures  = selectedFeatures ?? lrResults.features_used ?? allAvailableFeatures;
+  const excludedFeatures = allAvailableFeatures.filter(f => !displayFeatures.includes(f));
+  const filteredCoeffs   = filterCoefficients(allLrCoefficients, displayFeatures);
+  const maxCoeff = filteredCoeffs.length > 0
+      ? Math.max(...filteredCoeffs.map(c => Math.abs(c.value)))  : 1;
+  const regressionFindings = buildRegressionFindings(
+    filteredCoeffs, displayFeatures, excludedFeatures
+  );
+  const filteredRefCats = Object.fromEntries(
+    Object.entries(lrResults.model_details.reference_categories)
+      .filter(([k]) => displayFeatures.some(f => f.toLowerCase() === k || k.startsWith(f.toLowerCase())))
+  );
 
   return (
     <PageLayout code="P-07R" title={info.label} subtitle={info.subtitle}>
+
+      {selectedFeatures && (<div className="flex items-center gap-2 flex-wrap mb-4 text-xs font-body">
+          <span className="text-muted-foreground font-semibold">Features used:</span>
+          {selectedFeatures.map(f =>
+            <span key={f} className="px-2 py-0.5 rounded-full bg-gold/15 border border-gold/30 text-foreground text-[11px]">{f}</span>
+          )}
+        </div>
+      )}
 
       {method === "decision_tree" && (
         <>
@@ -209,16 +327,15 @@ const AdvancedResults = () => {
 
       {method === "logistic_regression" && (
         <>
-            <ExpandableViz label="FEATURE COEFFICIENTS" filterLabel="Positive = increases court martial likelihood, Negative = decreases it">
+            <ExpandableViz label="FEATURE COEFFICIENTS" filterLabel={`Features: ${displayFeatures.join(", ")} · Positive = increases court martial likelihood, Negative = decreases it`}>
               <div className="space-y-1.5 py-2">
-                {coefficients.map((c) => {
+                {filteredCoeffs.map((c) => {
                   const pct = (Math.abs(c.value) / maxCoeff) * 100;
                   const isPositive = c.value > 0;
                   return (
                     <div key={c.feature} className="flex items-center gap-3 text-sm font-body">
-                      <span className="w-[220px] text-right text-xs text-muted-foreground truncate flex-shrink-0">
-                          {c.feature}
-                      </span>
+                      <span className="min-w-[260px]  text-right text-xs text-muted-foreground flex-shrink-0">
+                          {c.feature}</span>
                         <div className="flex-1 flex items-center h-7 relative">
                           <div className="absolute left-1/2 top-0 bottom-0 w-px bg-border" />
                           {isPositive ? (
@@ -237,7 +354,7 @@ const AdvancedResults = () => {
                   );
                 })}
               </div>
-              <div className="flex justify-between text-[10px] text-muted-foreground/60 font-body mt-2 px-[220px]">
+              <div className="flex justify-between text-[10px] text-muted-foreground/60 font-body mt-2 px-[260px]">
                   <span>Decreases likelihood</span>
                   <span>Increases likelihood</span>
               </div>
@@ -258,27 +375,27 @@ const AdvancedResults = () => {
                   <div className="space-y-4 text-sm font-body">
                     <div className="grid grid-cols-3 gap-4">
                         <div className="text-center p-3 bg-secondary/50 rounded-sm">
-                          <p className="text-2xl font-mono font-bold text-olive">76%</p>
+                          <p className="text-2xl font-mono font-bold text-olive">{Math.round(lrResults.metrics.precision * 100)}%</p>
                           <p className="text-xs text-muted-foreground mt-1">Precision</p>
                         </div>
                         <div className="text-center p-3 bg-secondary/50 rounded-sm">
-                            <p className="text-2xl font-mono font-bold text-olive">69%</p>
+                            <p className="text-2xl font-mono font-bold text-olive">{Math.round(lrResults.metrics.recall * 100)}%</p>
                             <p className="text-xs text-muted-foreground mt-1">Recall</p>
                         </div>
                       <div className="text-center p-3 bg-secondary/50 rounded-sm">
-                        <p className="text-2xl font-mono font-bold text-olive">0.81</p>
+                        <p className="text-2xl font-mono font-bold text-olive">{lrResults.metrics.auc.toFixed(2)}</p>
                         <p className="text-xs text-muted-foreground mt-1">AUC Score</p>
                       </div>
                     </div>
                     <p className="text-muted-foreground leading-relaxed mt-3">
-                        An AUC of 0.81 indicates the model can meaningfully distinguish between court-martialled and non-court-martialled soldiers. Coefficients are relative to the reference categories (Cadet for rank, Other for birthplace).
+                        An AUC of {lrResults.metrics.auc.toFixed(2)} indicates how well the model distinguishes between court-martialled and non-court-martialled soldiers.{Object.keys(filteredRefCats).length > 0 && (<> Coefficients are relative to reference categories: {Object.entries(filteredRefCats).map(([k,v]) => `${v} (${k})`).join(", ")}.</>)}{excludedFeatures.length > 0 && <> Showing {displayFeatures.length} of {allAvailableFeatures.length} features.</>}
                     </p>
                     <div className="pt-2 border-t border-border/50 mt-3">
                         <p className="text-xs text-muted-foreground">
-                            <span className="font-semibold text-foreground">Encoding:</span> One-hot (35 feature columns)
+                            <span className="font-semibold text-foreground">Encoding:</span> One-hot ({lrResults.model_details.feature_columns} feature columns)
                         </p>
                         <p className="text-xs text-muted-foreground mt-1">
-                          <span className="font-semibold text-foreground">Class weight:</span> Balanced (compensates for 1.7% court martial rate)
+                          <span className="font-semibold text-foreground">Class weight:</span> Balanced (compensates for {(lrResults.model_details.court_martial_rate * 100).toFixed(1)}% court martial rate)
                         </p>
                     </div>
                   </div>
@@ -401,26 +518,31 @@ const AdvancedResults = () => {
                       <p><span className="font-semibold text-foreground">Split criterion:</span> Gini impurity</p>
                   </>
                 )}
-                {method === "logistic_regression" && (
-                    <>
+                {method === "logistic_regression" && (<>
                       <p><span className="font-semibold text-foreground">Task:</span> Binary classification (court-martialled vs not)</p>
-                        <p><span className="font-semibold text-foreground">Features:</span> Rank, Birthplace, Occupation, Marital Status, Enlistment Year, Birth Year</p>
-                      <p><span className="font-semibold text-foreground">Encoding:</span> One-hot encoding (~35 feature columns)</p>
-                      <p><span className="font-semibold text-foreground">Scaling:</span> StandardScaler applied to numerical features</p>
-                        <p><span className="font-semibold text-foreground">Class weight:</span> Balanced</p>
-                      <p><span className="font-semibold text-foreground">Reference categories:</span> Cadet (rank), Other (birthplace), Transportation & Rail (occupation)</p>
-                    </>
-                )}
+                      <p><span className="font-semibold text-foreground">Features used:</span> {displayFeatures.join(", ")} ({displayFeatures.length} of {allAvailableFeatures.length})</p>
+                      {excludedFeatures.length > 0 &&
+                        <p><span className="font-semibold text-foreground">Features excluded:</span> {excludedFeatures.join(", ")}</p>}
+                      <p><span className="font-semibold text-foreground">Encoding:</span> {lrResults.model_details.encoding} ({filteredCoeffs.length} feature columns displayed)</p>
+                      <p><span className="font-semibold text-foreground">Class weight:</span> {lrResults.model_details.class_weight}</p>
+                      {Object.keys(filteredRefCats).length > 0 && (
+                        <p><span className="font-semibold text-foreground">Reference categories:</span> {Object.entries(filteredRefCats).map(([k,v]) => `${v} (${k})`).join(", ")}</p>
+                      )}
+                      <p><span className="font-semibold text-foreground">Dataset:</span> {lrResults.model_details.total_soldiers.toLocaleString()} soldiers ({lrResults.model_details.court_martialled_count} court-martialled, {(lrResults.model_details.court_martial_rate*100).toFixed(1)}% rate)</p>
+                      <p><span className="font-semibold text-foreground">Train/test split:</span> 80/20 ({lrResults.model_details.train_size.toLocaleString()} / {lrResults.model_details.test_size.toLocaleString()} soldiers)</p>
+                </>)}
               {method === "naive_bayes" && (
                 <>
                     <p><span className="font-semibold text-foreground">Task:</span> Multi-class classification (28 offence types, grouped to top 11)</p>
                     <p><span className="font-semibold text-foreground">Data source:</span> Court martial table (~10,000 records)</p>
-                  <p><span className="font-semibold text-foreground">Features:</span> Rank, Unit, Enlistment Year (+demographics for overlapping soldiers)</p>
+                  <p><span className="font-semibold text-foreground">Features:</span> Rank, Unit Type, Enlistment Year (+demographics for overlapping soldiers)</p>
                     <p><span className="font-semibold text-foreground">Algorithm:</span> CategoricalNB (optimized for categorical features)</p>
                     <p><span className="font-semibold text-foreground">Assumption:</span> Feature independence (naive assumption)</p>
                 </>
               )}
-              <p><span className="font-semibold text-foreground">Train/test split:</span> 80% / 20%</p>
+              {method !== "logistic_regression" && (
+                <p><span className="font-semibold text-foreground">Train/test split:</span> 80% / 20%</p>
+              )}
             </div>
           )}
       </div>
