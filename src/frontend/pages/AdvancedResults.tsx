@@ -1,5 +1,5 @@
 import { useSearchParams, useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton } from "@/components/wireframe";
 import { ChevronDown, ChevronUp, ArrowLeft, Maximize2, X, Download } from "lucide-react";
@@ -50,30 +50,6 @@ const methodInfo: Record<string, { label: string; subtitle: string; technical: s
   logistic_regression: { label: "Logistic Regression", subtitle: "Ranking Feature Importance", technical: "Logistic Regression" },
   naive_bayes: { label: "Naive Bayes", subtitle: "Predicting Offence Type", technical: "Naive Bayes Classification" },
 };
-
-const treeLines = [
-  "Rank <= Private?",
-  "├── Yes: Court martial rate = 2.8%",
-  "│   ├── Enlistment Year <= 1915?",
-  "│   │   ├── Yes: Court martial rate = 4.1%",
-  "│   │   │   ├── Occupation = Agriculture?",
-  "│   │   │   │   ├── Yes: Court martial rate = 5.2%",
-  "│   │   │   │   └── No: Court martial rate = 3.4%",
-  "│   │   └── No: Court martial rate = 1.9%",
-  "│   │       ├── Birthplace = Ontario?",
-  "│   │       │   ├── Yes: Court martial rate = 2.3%",
-  "│   │       │   └── No: Court martial rate = 1.6%",
-  "│   └── Marital Status = Single?",
-  "│       ├── Yes: Court martial rate = 3.1%",
-  "│       └── No: Court martial rate = 2.2%",
-  "└── No: Court martial rate = 0.4%",
-  "    ├── Rank = Corporal or Sergeant?",
-  "    │   ├── Yes: Court martial rate = 0.7%",
-  "    │   └── No: Court martial rate = 0.2%",
-  "    └── Occupation = Military & Government?",
-  "        ├── Yes: Court martial rate = 0.5%",
-  "        └── No: Court martial rate = 0.1%",
-];
 
 const treeFindings = [
   "Rank is the strongest predictor of court martial. Privates have a significantly higher court martial rate (2.8%) compared to all other ranks (0.4%).",
@@ -145,7 +121,26 @@ const AdvancedResults = () => {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [showDetails, setShowModelDetails] = useState(false);
+  const [fetchedTreeLines, setFetchedTreeLines] = useState<string[] | null>(null);
+  const [treeLoading, setTreeLoading] = useState(false);
+  const [treeError, setTreeError] = useState<string | null>(null);
   const method = params.get("method") || "decision_tree";
+
+  useEffect(() => {
+    if (method !== "decision_tree") return;
+    setTreeLoading(true);
+    setTreeError(null);
+    fetch("http://localhost:5001/api/decision-tree")
+      .then((res) => {
+        if (!res.ok) throw new Error(`Server error: ${res.status}`);
+        return res.json();
+      })
+      .then((data) => setFetchedTreeLines(data.tree_lines))
+      .catch((err) => setTreeError(err.message))
+      .finally(() => setTreeLoading(false));
+  }, [method]);
+
+  const displayTreeLines = fetchedTreeLines ?? [];
   const info = methodInfo[method] || methodInfo.decision_tree;
 
   return (
@@ -155,8 +150,10 @@ const AdvancedResults = () => {
         <>
           <ExpandableViz label="DECISION TREE" filterLabel="Features: Rank, Birthplace, Occupation, Marital Status, Enlistment Year, Birth Year">
             <div className="bg-secondary/50 rounded-sm p-6 font-mono text-xs sm:text-sm leading-relaxed whitespace-pre overflow-x-auto">
-              {treeLines.map((line, i) => (
-                <div key={i} className={line.includes("Court martial rate") ? "text-foreground" : "text-muted-foreground"}>
+              {treeLoading && <p className="text-muted-foreground text-sm font-body">Training model…</p>}
+              {treeError && <p className="text-red-500 text-sm font-body">Failed to load: {treeError}</p>}
+              {!treeLoading && !treeError && displayTreeLines.map((line, i) => (
+                <div key={i} className={line.includes("court_martial") || line.includes("Court martial") ? "text-foreground" : "text-muted-foreground"}>
                   {line}
                 </div>
               ))}

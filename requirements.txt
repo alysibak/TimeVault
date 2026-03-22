@@ -1,1 +1,8 @@
+psycopg2-binary
+werkzeug
+scikit-learn
+pandas
+numpy
+flask
+flask-cors
 
