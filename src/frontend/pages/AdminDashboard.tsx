@@ -18,6 +18,10 @@ const AdminDashboard = () => {
                 </div>
             </header>
 
+            <p className="text-sm text-muted-foreground font-body mb-6">
+             Monitor data pipeline health, system status, and data freshness to ensure the CEF disciplinary records are up to date  and accessible.
+              </p>
+
             <div className="grid grid-cols-2 gap-6">
                 <WireBox dashed={false} className="p-6">
                     <div className="flex items-center justify-between mb-4">
@@ -49,10 +53,30 @@ const AdminDashboard = () => {
                 <WireBox dashed={false} className="p-6">
                     <h2 className="font-serif font-bold text-sm mb-4">Quick Actions</h2>
                     <div className="grid grid-cols-2 gap-3">
-                        <WireButton className="text-xs py-3">Trigger Pipeline</WireButton>
-                        <WireButton className="text-xs py-3" onClick={() => navigate("/admin-export")}>Export Logs</WireButton>
-                        <WireButton className="text-xs py-3">Architecture</WireButton>
-                        <WireButton className="text-xs py-3" onClick={() => navigate("/admin-logs")}>View Logs</WireButton>
+                        <div className="text-center">
+                            <WireButton className="text-xs py-3 w-full">Trigger Pipeline</WireButton>
+                            <p className="text-[10px] text-muted-foreground font-body mt-1">
+                             Re-run the data ingestion pipeline
+                            </p>
+                        </div>
+                        <div className="text-center">
+                            <WireButton className="text-xs py-3 w-full" onClick={() => navigate("/admin-export")}>Export Logs</WireButton>
+                            <p className="text-[10px] text-muted-foreground font-body mt-1">
+                              Download system and pipeline  logs
+                             </p>
+                        </div>
+                        <div className="text-center">
+                            <WireButton className="text-xs py-3 w-full">Architecture</WireButton>
+                            <p className="text-[10px] text-muted-foreground font-body mt-1">
+                               View system architecture diagram
+                              </p>
+                        </div>
+                        <div className="text-center">
+                            <WireButton className="text-xs py-3 w-full" onClick={() => navigate("/admin-logs")}>View Logs</WireButton>
+                            <p className="text-[10px] text-muted-foreground font-body mt-1">
+                             Browse recent pipeline run logs
+                               </p>
+                        </div>
                     </div>
                 </WireBox>
             </div>

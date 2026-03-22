@@ -79,8 +79,9 @@ const Advanced = () => {
       subtitle="Use machine learning to find patterns in WWI courts martial data."
     >
         <p className="text-xs text-muted-foreground font-body text-center -mt-3 mb-2">
-          Each method answers a different question about the relationship between soldier demographics and disciplinary outcomes.
-        </p>
+            These algorithms analyze over 60,000 Canadian Expeditionary Force service records and courts martial proceedings from 1914-1918, searching for statistical patterns that connect soldier demographics to disciplinary outcomes.
+           Each method below answers a different question about these relationships,  producing a distinct visualization of its findings.
+          </p>
 
         <WireBox dashed={false} label="SELECT AN ANALYSIS METHOD">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -147,8 +148,12 @@ const Advanced = () => {
           </WireBox>
 
           <WireBox dashed={false} label="SELECT FEATURES">
-            <p className="text-xs text-muted-foreground font-body -mt-1 mb-4">
-              Choose which features to include. Click to toggle on/off. At least 1 required.
+            <p className="text-xs text-muted-foreground font-body -mt-1 mb-1">
+             Features are the soldier demographic attributes drawn from enlistment rolls and courts martial records - things like rank, occupation,  and birthplace.
+                Different combinations surface different insights: pairing Rank with Unit Type may reveal structural patterns, while adding Birthplace or Occupation highlights social and regional factors.
+              </p>
+            <p className="text-xs text-muted-foreground font-body mb-4">
+              Click to toggle on/off. At least 1 required.
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3">
               {allFeatures.map((f) => {
@@ -173,7 +178,11 @@ const Advanced = () => {
               })}
             </div>
             <p className="text-xs text-muted-foreground/60 font-body mt-3 text-center">
-              {activeFeatures.length} of {allFeatures.length} features selected</p>
+              {activeFeatures.length} of {allFeatures.length} features selected
+            </p>
+            <p className="text-[11px] text-muted-foreground/50 font-body mt-1 text-center max-w-lg mx-auto leading-relaxed">
+                More features give the model a broader view of each soldier but may dilute individual effects;  fewer features focus on specific relationships.
+             </p>
           </WireBox>
           </>
         )}

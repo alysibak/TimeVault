@@ -45,9 +45,9 @@ const demoReports: Report[] = [];
 const demoQueries: SavedQuery[] = [];
 
 const shortcuts = [
-    { label: "Offence Trends", path: "/overview", icon: Scale },
-    { label: "Comparison", path: "/compare", icon: GitCompare },
-    { label: "ML Analysis", path: "/advanced", icon: Search },
+    { label: "Offence Trends", path: "/overview", icon: Scale, desc: "Explore disciplinary patterns across the CEF over time" },
+    { label: "Comparison", path: "/compare", icon: GitCompare, desc: "Compare offence rates between unit types, ranks, or periods" },
+    { label: "ML Analysis", path: "/advanced", icon: Search, desc: "Run clustering and pattern-detection models on the dataset" },
 ];
 
 const UserDashboard = () => {
@@ -91,6 +91,10 @@ const UserDashboard = () => {
     return (
         <PageLayout code="P-17" title="Your Dashboard" subtitle="View your saved reports, recent activity, and quick-access analysis tools." showFooter={false} showBackToMenu={false}>
 
+          <p className="text-sm text-muted-foreground font-body text-center">
+            Your dashboard gives you quick access to analysis tools, saved reports, and previous queries so you can pick up where you left off.
+          </p>
+
           <div className="flex justify-center">
             <WireButton filled accent onClick={() => navigate("/guest-menu")} className="gap-2 text-sm py-2.5 px-6">
                 Explore Menu
@@ -117,6 +121,7 @@ const UserDashboard = () => {
                   <item.icon className="w-4 h-4 text-olive" />
                 </div>
                 <p className="text-xs font-body font-medium">{item.label}</p>
+                <p className="text-[10px] text-muted-foreground font-body mt-1">{item.desc}</p>
               </div>
             ))}
           </div>

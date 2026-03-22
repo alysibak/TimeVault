@@ -31,8 +31,8 @@ const COLOURS = [
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const makeSubtitle = (mode: string, cat1: string, cat2: string) => {
-  if (mode === "double" && cat1 && cat2) return `${cat1} × ${cat2} — side-by-side comparison`;
-  if (cat1) return `${cat1} — side-by-side comparison`;
+  if (mode === "double" && cat1 && cat2) return `${cat1} × ${cat2} - side-by-side comparison`;
+  if (cat1) return `${cat1} - side-by-side comparison`;
   return "Side-by-side Canadian CEF disciplinary patterns";
 };
 
@@ -46,6 +46,14 @@ const CHART_TYPES: { type: ChartType; label: string }[] = [
   { type: "table", label: "Table" },
 ];
 
+const CHART_DESCRIPTIONS: Record<ChartType, string> = {
+   bar: "Stacked bars show raw offence counts, making it easy to compare totals and see which offences dominate.",
+  line: "Lines trace offence counts across categories, highlighting trends and crossover points.",
+   pie: "Pie slices show the proportional share of each group, useful for comparing relative composition.",
+  scatter: "Scatter plots display total offence counts per category as individual points,  revealing outliers.",
+   table: "A tabular view listing every offence count for precise numeric comparison.",
+};
+
 const ChartTypeSelector = ({
   value,
   onChange,
@@ -53,23 +61,26 @@ const ChartTypeSelector = ({
   value: ChartType;
   onChange: (t: ChartType) => void;
 }) => (
-  <div className="flex gap-1 mb-3 flex-wrap">
-    <span className="text-xs font-body font-semibold uppercase tracking-wide text-muted-foreground pt-1 mr-1">
-      VIEW AS:
-    </span>
-    {CHART_TYPES.map(({ type, label }) => (
-      <button
-        key={type}
-        onClick={() => onChange(type)}
-        className={`px-3 py-1 text-xs border rounded font-body transition-all ${
-          value === type
-            ? "border-olive bg-olive/10 text-foreground"
-            : "border-border text-muted-foreground hover:border-olive/40"
-        }`}
-      >
-        {label}
-      </button>
-    ))}
+   <div className="mb-3">
+    <div className="flex gap-1 flex-wrap">
+      <span className="text-xs font-body font-semibold uppercase tracking-wide text-muted-foreground pt-1 mr-1">
+        VIEW AS:
+      </span>
+      {CHART_TYPES.map(({ type, label }) => (
+        <button
+          key={type}
+          onClick={() => onChange(type)}
+          className={`px-3 py-1 text-xs border rounded font-body transition-all ${
+            value === type
+              ? "border-olive bg-olive/10 text-foreground"
+              : "border-border text-muted-foreground hover:border-olive/40"
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+     <p className="text-xs font-body text-muted-foreground mt-1.5">{CHART_DESCRIPTIONS[value]}</p>
   </div>
 );
 
@@ -355,13 +366,13 @@ const CompareResults = () => {
         case "Enlistment Year": {
           const s = searchParams.get(`timeStart${group}`);
           const e = searchParams.get(`timeEnd${group}`);
-          if (s && e) parts.push(`Enlistment Year: ${s}–${e}`);
+          if (s && e) parts.push(`Enlistment Year: ${s}-${e}`);
           break;
         }
         case "Year of Birth": {
           const s = searchParams.get(`ageStart${group}`);
           const e = searchParams.get(`ageEnd${group}`);
-          if (s && e) parts.push(`Year of Birth: ${s}–${e}`);
+          if (s && e) parts.push(`Year of Birth: ${s}-${e}`);
           break;
         }
       }
@@ -393,7 +404,7 @@ const CompareResults = () => {
         base.end = parseInt(searchParams.get(`timeEnd${g}`) || "0");
       } else if (cat === "Year of Birth") {
         if (base.start !== undefined) {
-          // second year category — use start2/end2
+          // second year category - use start2/end2
           base.start2 = parseInt(searchParams.get(`ageStart${g}`) || "0");
           base.end2 = parseInt(searchParams.get(`ageEnd${g}`) || "0");
         } else {
@@ -452,14 +463,17 @@ const CompareResults = () => {
       <div className="p-4 bg-muted/20 border border-border rounded-md -mt-2">
         <div className="flex items-start gap-2 mb-2">
           <HelpCircle className="w-4 h-4 text-gold flex-shrink-0 mt-0.5" />
-          <span className="text-xs font-body font-semibold uppercase tracking-wide text-gold">
+           <span className="text-xs font-body font-semibold uppercase tracking-wide text-gold">
             How to read the results
           </span>
         </div>
+         <p className="text-sm font-body text-muted-foreground mb-2">
+          Look for differences in offence distributions, frequencies, and proportions between Group A and Group B - larger gaps suggest a meaningful difference in how each group was disciplined.
+        </p>
         <ul className="space-y-1 text-sm font-body text-muted-foreground">
-          <li className="flex items-start gap-2"><span className="text-gold">•</span> Bars represent offence frequency.</li>
+           <li className="flex items-start gap-2"><span className="text-gold">•</span> Bars represent offence frequency.</li>
           <li className="flex items-start gap-2"><span className="text-gold">•</span> Colors represent different offence categories.</li>
-          <li className="flex items-start gap-2"><span className="text-gold">•</span> Differences between the charts highlight how disciplinary patterns vary between the two groups.</li>
+           <li className="flex items-start gap-2"><span className="text-gold">•</span> Differences between the charts highlight how disciplinary patterns vary between the two groups.</li>
         </ul>
       </div>
 

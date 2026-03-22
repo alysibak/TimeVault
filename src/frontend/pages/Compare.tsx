@@ -146,12 +146,12 @@ const Compare = () => {
            case "Enlistment Year": {
               const s = group === "A" ? timeStartA : timeStartB;
               const e = group === "A" ? timeEndA : timeEndB;
-              return s && e ? `${s}–${e}` : s || e || "Not selected";
+              return s && e ? `${s}-${e}` : s || e || "Not selected";
            }
            case "Year of Birth": {
               const s = group === "A" ? ageStartA : ageStartB;
               const e = group === "A" ? ageEndA : ageEndB;
-              return s && e ? `${s}–${e}` : s || e || "Not selected";
+              return s && e ? `${s}-${e}` : s || e || "Not selected";
            }
            case "Place of Birth": return summarize(group === "A" ? provinceA : provinceB);
            case "Occupation": return summarize(group === "A" ? occupationA : occupationB);
@@ -169,24 +169,24 @@ const Compare = () => {
           subtitle="Compare disciplinary patterns across different groups in the Canadian Expeditionary Force during WWI."
       >
         <div className="p-4 bg-muted/30 border border-border rounded-md -mt-2">
-            <div className="flex items-start gap-3">
+           <div className="flex items-start gap-3">
               <Info className="w-5 h-5 text-olive flex-shrink-0 mt-0.5" />
-              <div className="space-y-2">
+                <div className="space-y-2">
                 <p className="text-sm font-body text-foreground">
                   Select two groups to compare how their courts martial records differ.
                 </p>
-                <p className="text-sm font-body text-muted-foreground">
-                  You can compare unit types, ranks, occupations, birthplaces, or other characteristics. The system will generate charts showing how disciplinary patterns vary between the two groups.
+                 <p className="text-sm font-body text-muted-foreground">
+                  This tool lets you examine whether courts martial patterns varied between soldier demographics - for example, comparing Infantry vs Artillery unit types, or single vs married soldiers,  can reveal whether certain groups faced higher disciplinary rates or different types of charges.
                 </p>
-              </div>
-            </div>
+               </div>
+          </div>
         </div>
 
       <div className="space-y-3">
         <div className="flex gap-2">
           {([
             { key: "single" as CompareMode, label: "Single Category", desc: "Compare two groups within one category" },
-            { key: "double" as CompareMode, label: "Double Category", desc: "Compare combinations of two categories" },
+             { key: "double" as CompareMode, label: "Double Category", desc: "Compare combinations of two categories" },
           ]).map(m => (
             <button
               key={m.key}
@@ -199,26 +199,26 @@ const Compare = () => {
               onClick={() => setCompareMode(m.key)}
             >
               <span className="text-sm font-medium block">{m.label}</span>
-              <span className="text-xs text-muted-foreground">{m.desc}</span>
+               <span className="text-xs text-muted-foreground">{m.desc}</span>
             </button>
           ))}
         </div>
 
         <div className="p-3 bg-muted/20 border border-border rounded-md">
-          <div className="flex items-start gap-2">
+           <div className="flex items-start gap-2">
             <HelpCircle className="w-4 h-4 text-gold flex-shrink-0 mt-0.5" />
-            <div className="space-y-1.5 text-xs font-body text-muted-foreground">
+             <div className="space-y-1.5 text-xs font-body text-muted-foreground">
               <p className="font-semibold text-foreground/80 text-[11px] uppercase tracking-wide">How comparisons work</p>
-              <p>
-                <span className="font-medium text-foreground/70">Single Category</span> — Compare two groups within the same category.
+               <p>
+                <span className="font-medium text-foreground/70">Single Category</span> - Compare two groups within the same category.
                 <span className="italic ml-1">Example: Rank Private vs Rank Corporal</span>
               </p>
               <p>
-                <span className="font-medium text-foreground/70">Double Category</span> — Compare combinations of two categories.
-                <span className="italic ml-1">Example: Unit Type Artillery + Rank Private vs Unit Type Medical + Rank Private</span>
+                <span className="font-medium text-foreground/70">Double Category</span> - Compare combinations of two categories, letting you control for one variable while examining another.
+                 <span className="italic ml-1">Example: Unit Type Artillery + Rank Private vs Unit Type Medical + Rank Private</span>
               </p>
-            </div>
-          </div>
+             </div>
+           </div>
         </div>
       </div>
 
@@ -261,6 +261,17 @@ const Compare = () => {
                 </button>
               ))}
             </div>
+            {activeSingle && (
+               <p className="text-xs font-body text-muted-foreground mt-2">
+                {activeSingle === "Unit Type" && "The branch or corps the soldier served in, such as Infantry, Artillery, or Medical."}
+                 {activeSingle === "Rank" && "The soldier's military rank at the time of their court martial, e.g. Private, Corporal, or Sergeant."}
+                {activeSingle === "Enlistment Year" && "The year the soldier enlisted in the CEF, ranging from 1914 to 1918."}
+                  {activeSingle === "Year of Birth" && "The soldier's birth year, useful for comparing disciplinary patterns across age groups."}
+                {activeSingle === "Place of Birth" && "The soldier's province or country of birth as recorded on enlistment."}
+                 {activeSingle === "Occupation" && "The soldier's civilian occupation prior to enlistment, grouped into broad categories."}
+                {activeSingle === "Marital Status" && "Whether the soldier was single, married, or widowed at the time of enlistment."}
+               </p>
+            )}
           )}
       </WireBox>
 
@@ -339,14 +350,14 @@ const Compare = () => {
       {activeSingle === "Occupation" && !isDouble && (
         <div className="p-3 rounded-md border border-border bg-muted/30 text-xs font-body text-muted-foreground space-y-1.5">
           <p className="font-semibold text-foreground/70 uppercase tracking-wide text-[10px] mb-1">Occupation Category Examples</p>
-          <p><span className="font-medium text-foreground/80">1. Agriculture</span> — Farmer, Farm Labourer, Farm Hand, Rancher</p>
-          <p><span className="font-medium text-foreground/80">2. Industrial / Skilled Trades</span> — Machinist, Carpenter, Electrician, Plumber, Boilermaker, Iron Worker, Mason, Cabinet Maker</p>
-          <p><span className="font-medium text-foreground/80">3. Transportation / Rail</span> — Teamster, Brakeman, Conductor, Switchman, Railroad Labourer, Locomotive Fireman</p>
-          <p><span className="font-medium text-foreground/80">4. Maritime</span> — Sailor, Seaman, Marine Engineer, Fisherman, Sea Farer</p>
-          <p><span className="font-medium text-foreground/80">5. Professional / White-Collar</span> — Lawyer, Civil Engineer, Surveyor, Actuary, Journalist, Clerk, Bank Clerk</p>
-          <p><span className="font-medium text-foreground/80">6. Service / Retail</span> — Waiter, Cook, Baker, Hotel Keeper, Salesman</p>
-          <p><span className="font-medium text-foreground/80">7. Students</span> — Student, Law Student, Medical Student</p>
-          <p><span className="font-medium text-foreground/80">8. Military / Government</span> — Soldier, R.N.W.M. Police, Civil Servant</p>
+          <p><span className="font-medium text-foreground/80">1. Agriculture</span> - Farmer, Farm Labourer, Farm Hand, Rancher</p>
+          <p><span className="font-medium text-foreground/80">2. Industrial / Skilled Trades</span> - Machinist, Carpenter, Electrician, Plumber, Boilermaker, Iron Worker, Mason, Cabinet Maker</p>
+          <p><span className="font-medium text-foreground/80">3. Transportation / Rail</span> - Teamster, Brakeman, Conductor, Switchman, Railroad Labourer, Locomotive Fireman</p>
+          <p><span className="font-medium text-foreground/80">4. Maritime</span> - Sailor, Seaman, Marine Engineer, Fisherman, Sea Farer</p>
+          <p><span className="font-medium text-foreground/80">5. Professional / White-Collar</span> - Lawyer, Civil Engineer, Surveyor, Actuary, Journalist, Clerk, Bank Clerk</p>
+          <p><span className="font-medium text-foreground/80">6. Service / Retail</span> - Waiter, Cook, Baker, Hotel Keeper, Salesman</p>
+          <p><span className="font-medium text-foreground/80">7. Students</span> - Student, Law Student, Medical Student</p>
+          <p><span className="font-medium text-foreground/80">8. Military / Government</span> - Soldier, R.N.W.M. Police, Civil Servant</p>
         </div>
       )}
 

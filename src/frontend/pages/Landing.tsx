@@ -26,8 +26,8 @@ export default function Landing() {
               </p>
               <div className="w-16 h-0.5 bg-gradient-to-r from-transparent via-gold to-transparent mx-auto mb-4" />
               <p className="text-sm text-muted-foreground font-body mb-10 leading-relaxed">
-                Explore aggregate courts martial and service record patterns from the World War 1 Canadian Expeditionary Force (1914–1918).
-              </p>
+               Explore aggregate courts martial and service record patterns from the World War 1 Canadian Expeditionary Force (1914-1918).  This application offers interactive visualizations and machine learning analysis of disciplinary patterns across approximately 60,000 service records and 11,000 courts martial records. No individual soldier data is displayed - only aggregate statistical patterns.
+                </p>
 
               <div className="flex flex-col gap-3">
                 <WireButton filled accent className="w-full py-3" onClick={guest}>
@@ -40,6 +40,10 @@ export default function Landing() {
                   Admin Login
                 </WireButton>
               </div>
+
+              <p className="text-xs text-muted-foreground font-body mt-6 leading-relaxed">
+                  Guests can browse all visualizations and analyses.  Signing in allows saving queries and generating reports. Admin access is for system maintenance.
+             </p>
             </div>
         </div>
       </PageLayout>

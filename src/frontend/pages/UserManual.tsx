@@ -48,7 +48,7 @@ const offenceCodes = [
 
 const UserManual = () => {
     return (
-        <PageLayout code="P-UM" title="User Manual" subtitle="Guide to using the TimeVault platform for exploring CEF disciplinary patterns (1914–1918)" maxWidth="max-w-4xl">
+        <PageLayout code="P-UM" title="User Manual" subtitle="Guide to using the TimeVault platform for exploring CEF disciplinary patterns (1914-1918)" maxWidth="max-w-4xl">
             <SectionNav sections={[
                 { id: "um-overview", label: "Overview" },
                 { id: "um-how-to", label: "How to Use" },
@@ -62,7 +62,7 @@ const UserManual = () => {
             <div id="um-overview" className="scroll-mt-4">
             <WireBox dashed={false} label="OVERVIEW">
                 <div className="space-y-3 text-sm font-body text-muted-foreground leading-relaxed">
-                    <p>This page explains how to use the TimeVault platform to explore disciplinary patterns within the Canadian Expeditionary Force (CEF) during the First World War (1914–1918).</p>
+                    <p>This page explains how to use the TimeVault platform to explore disciplinary patterns within the Canadian Expeditionary Force (CEF) during the First World War (1914-1918).</p>
                     <p>The system allows users to analyze courts martial records, compare disciplinary patterns across groups, and discover broader trends in military discipline.</p>
                     <p>All analysis is conducted using aggregated historical data to support responsible interpretation of archival records.</p>
                 </div>
@@ -180,7 +180,7 @@ const UserManual = () => {
             <WireBox dashed={false} label="OFFENCE CODE REFERENCE">
                 <div className="text-sm font-body text-muted-foreground mb-4 space-y-2 leading-relaxed">
                     <p>In total, there are 174 punishable offences in the Army Act for which soldiers were liable to be court-martialled.</p>
-                    <p>Listed below are the offences findable in the "Courts Martial—First World War" database. For a list of all 174 punishable offences in the Army Act, see the <a href="/documents/Punishable_Offences_Analysis.pdf" target="_blank" rel="noopener noreferrer" className="italic text-olive underline hover:text-olive-light transition-colors">Punishable Offences Analysis</a>.</p>
+                    <p>Listed below are the offences findable in the "Courts Martial-First World War" database. For a list of all 174 punishable offences in the Army Act, see the <a href="/documents/Punishable_Offences_Analysis.pdf" target="_blank" rel="noopener noreferrer" className="italic text-olive underline hover:text-olive-light transition-colors">Punishable Offences Analysis</a>.</p>
                 </div>
                 <div className="border border-border rounded-sm overflow-hidden">
                     <div className="grid grid-cols-12 gap-2 p-3 bg-olive/10 text-xs font-body font-semibold uppercase tracking-wide text-olive border-b border-border">

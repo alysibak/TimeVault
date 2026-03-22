@@ -501,6 +501,9 @@ const CourtsMartialAnalysis = () => {
             <p className="text-sm font-body text-muted-foreground">
               The charts below help you understand which offences were most common, how disciplinary activity changed over time, and how offences varied across different groups such as ranks or unit types.
             </p>
+            <p className="text-xs font-body text-muted-foreground">
+              This analysis draws from courts martial proceedings of the Canadian Expeditionary Force (CEF) and includes offence frequency distributions, demographic breakdowns by rank, unit type, occupation, and birthplace, as well as trend analysis across the war years (1914-1918).
+            </p>
             <Link
               to="/metadata"
               className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive/80 transition-colors underline underline-offset-2"
@@ -594,6 +597,9 @@ const CourtsMartialAnalysis = () => {
         </Overlay>
       )}
       <SectionBox title={topTitle} description={topDesc} accent="rust">
+         <p className="text-xs font-body text-muted-foreground -mt-2 mb-3">
+          The bar chart ranks offences by total count, revealing which violations most frequently led to courts martial proceedings. Switch to a table view for exact figures or a pie chart to see proportional  share.
+        </p>
         <div className="flex items-center justify-between mb-2">
           <WireChartTypeSelector defaultType="bar" onChange={setTopChartType} />
           <ExpandBtn section="top" />
@@ -613,6 +619,9 @@ const CourtsMartialAnalysis = () => {
         </Overlay>
       )}
       <SectionBox title={distTitle} description={distDesc} accent="navy">
+        <p className="text-xs font-body text-muted-foreground -mt-2 mb-3">
+           The pie chart shows each offence category as a share of all recorded cases, making it easy to identify which violations dominated the disciplinary record relative to others.
+        </p>
         <div className="flex items-center justify-between mb-2">
           <WireChartTypeSelector defaultType="pie" onChange={setDistChartType} />
           <ExpandBtn section="dist" />
@@ -632,6 +641,9 @@ const CourtsMartialAnalysis = () => {
         </Overlay>
       )}
       <SectionBox title={trendsTitle} description={trendsDesc} accent="olive">
+          <p className="text-xs font-body text-muted-foreground -mt-2 mb-3">
+          The line chart traces offence counts year by year, highlighting how disciplinary patterns shifted as the war progressed - from mobilization in 1914 through the major engagements of 1916-1917 to the armistice in 1918.  Use the toggles below to isolate specific offence types.
+        </p>
         <div className="flex items-center justify-between mb-2">
           <WireChartTypeSelector defaultType="line" onChange={setTrendsChartType} />
           <ExpandBtn section="trends" />
@@ -667,6 +679,9 @@ const CourtsMartialAnalysis = () => {
         </Overlay>
       )}
       <SectionBox title={bdTitle} description={bdDesc} accent="teal">
+        <p className="text-xs font-body text-muted-foreground -mt-2 mb-3">
+          The stacked bar chart compares offence distributions across demographic groups, revealing whether certain ranks, unit types, occupations, or birthplaces were disproportionately represented in courts martial records.
+         </p>
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-3">
             <WireChartTypeSelector defaultType="bar" onChange={setBreakdownChartType} />
@@ -696,13 +711,16 @@ const CourtsMartialAnalysis = () => {
       </SectionBox>
 
       <WireBox dashed={false} label="KEY INSIGHTS FROM THE DATA" accent="gold">
+        <p className="text-sm font-body text-muted-foreground mb-4">
+          These observations are drawn from aggregate patterns in the dataset. Results may vary when filtered to specific time periods, ranks, or unit types.
+        </p>
         <div className="space-y-3">
           {[
-            "Desertion is the most common offence recorded in the courts martial dataset.",
-            "Disciplinary activity appears to increase during the middle years of the war.",
-            "Lower-ranked soldiers appear more frequently in disciplinary records.",
-            "Certain unit types or occupations may show different offence patterns.",
-            "Drunkenness offences remain consistently high throughout the war, suggesting persistent issues with alcohol despite military prohibitions.",
+            "Desertion is the most common offence recorded in the courts martial dataset, reflecting the immense physical and psychological strain faced by soldiers on the Western Front.",
+            "Disciplinary activity appears to increase during the middle years of the war, coinciding with the escalation of major engagements such as the Somme (1916) and Passchendaele (1917).",
+            "Lower-ranked soldiers - privates and lance corporals - appear more frequently in disciplinary records, consistent with the military hierarchy's approach to maintaining order among enlisted men.",
+            "Certain unit types, particularly infantry battalions, may show different offence patterns due to their direct exposure to frontline conditions.",
+            "Drunkenness offences remain consistently high throughout the war, reflecting persistent issues with alcohol despite military prohibitions and the pressures of trench warfare.",
           ].map((insight, i) => (
             <div key={i} className="flex items-start gap-2.5 text-sm font-body text-foreground">
               <span className="flex-shrink-0 w-5 h-5 rounded-full bg-gold/15 text-gold text-xs font-semibold flex items-center justify-center mt-0.5">{i + 1}</span>

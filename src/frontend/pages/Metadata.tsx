@@ -32,6 +32,10 @@ const Metadata = () => {
                     <div className="w-16 h-0.5 bg-gradient-to-r from-transparent via-gold to-transparent mx-auto" />
                 </div>
 
+                <p className="text-sm text-muted-foreground font-body leading-relaxed mb-4">
+                  This page provides information about the underlying database structure and data quality. The database stores CEF enlistment records (soldier demographics and service details) and WWI courts martial records (disciplinary proceedings), along with supporting reference tables.
+                </p>
+
                 <div className="grid grid-cols-3 gap-4">
                   {[
                     { label: "Total Records", value: "1,247,893", icon: Database },
@@ -185,19 +189,19 @@ const Metadata = () => {
             <WireBox dashed={false} label="TEMPORAL COVERAGE">
               <div className="flex items-start gap-3 mb-4">
                 <Calendar className="w-5 h-5 text-olive mt-0.5 flex-shrink-0" />
-                <p className="text-sm font-body text-muted-foreground">The datasets focus on the period of the First World War (1914–1918). For analysis purposes, the system divides the war into three phases:</p>
+                <p className="text-sm font-body text-muted-foreground">The datasets focus on the period of the First World War (1914-1918). For analysis purposes, the system divides the war into three phases:</p>
               </div>
               <div className="space-y-4">
                 {[
                     {
-                        phase: "Early War (1914–1915)",
+                        phase: "Early War (1914-1915)",
                         lines: [
                             "The early phase of the war saw the rapid mobilization of Canadian forces and the deployment of the first CEF units to Europe.",
                             "Disciplinary records from this period reflect the initial adjustment to wartime conditions.",
                         ],
                     },
                     {
-                        phase: "Mid War (1916–1917)",
+                        phase: "Mid War (1916-1917)",
                         lines: [
                             "This period includes major battles such as the Somme and Vimy Ridge.",
                             "The size of the Canadian Expeditionary Force increased significantly during this phase, which may influence patterns in disciplinary activity.",
