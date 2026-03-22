@@ -6,6 +6,7 @@ import { ChevronDown, ChevronUp, ArrowLeft, Maximize2, X, Download } from "lucid
 import { cn } from "@/lib/utils";
 import lrResults from "@/data/logistic_regression_results.json";
 import dtResults from "@/data/decison_tree_results.json";
+import nbResults from "@/data/naive_bayes_results.json";
 
 const ExpandableViz = ({ label, filterLabel, children }: {
   label: string; filterLabel?: string; children: React.ReactNode
@@ -293,28 +294,81 @@ const offenceLabels = [
   "Disgraceful (18)", "Equipment (24)", "Other",
 ];
 
-const confusionMatrix = [
-  [142,  18,   8,   5,  12,   6,   4,   2,   1,   1,   3],
-  [ 15, 128,   6,   4,   3,   8,   5,   7,   3,   2,   4],
-  [  6,   5,  85,  22,   4,  10,   8,   3,   2,   1,   5],
-  [  4,   3,  19,  78,   2,   7,   6,   5,   3,   1,   4],
-  [ 14,   4,   3,   2,  68,   5,   3,   1,   2,   1,   6],
-  [  5,   7,   9,   6,   4,  62,   8,   3,   4,   2,   5],
-  [  3,   4,   7,   5,   3,   9,  55,   2,   3,   4,   3],
-  [  2,   6,   3,   4,   1,   3,   2,  42,   5,   1,   2],
-  [  1,   3,   2,   3,   2,   4,   3,   4,  38,   2,   3],
-  [  1,   2,   1,   1,   1,   2,   3,   1,   2,  35,   4],
-  [  3,   4,   4,   3,   5,   4,   2,   2,   3,   3,  28],
-];
+const confusionMatrix = nbResults.confusionMatrix
 const matrixMax = Math.max(...confusionMatrix.flat());
 
-const bayesFindings = [
-    "Absence without leave (AWOL) is the most accurately predicted offence, with the model correctly identifying 142 out of 202 actual AWOL cases.",
-    "Disobedience and Insubordination are frequently confused with each other (19 Insubordination cases predicted as Disobedience and 22 Disobedience cases predicted as Insubordination), suggesting these offences were applied to soldiers with very similar profiles.",
-    "Desertion cases are sometimes confused with AWOL (14 cases), which is historically consistent since both involve unauthorized absence.",
-    "Drunkenness is relatively distinctive and well-predicted, with few confusions with other offence types.",
-    "Rarer offences (Equipment deficiency, Disgraceful conduct) have lower prediction accuracy due to fewer training examples.",
-];
+function buildBayesFindings(matrix: number[][], labels: string[]): string[] {
+  const findings: string[] = [];
+  const n = matrix.length;
+
+  const rowTotals = matrix.map(row => row.reduce((s, v) => s + v, 0));
+  const diag = matrix.map((row, i) => row[i]);
+  const accuracy = diag.map((d, i) => rowTotals[i] > 0 ? d / rowTotals[i] : 0);
+
+  const cleanLabel = (l: string) => l.split(" (")[0].trim();
+
+  // ── Finding 1: Most accurately predicted offence ────────────────────────
+  const bestIdx = accuracy.reduce((best, acc, i) => acc > accuracy[best] ? i : best, 0);
+
+  findings.push(
+    `${cleanLabel(labels[bestIdx])} is the most accurately predicted offence. The model correctly classifies ${diag[bestIdx]} of ${rowTotals[bestIdx]} soldiers (${Math.round(accuracy[bestIdx] * 100)}% accuracy), suggesting a more distinct profile among those charged with this offence.`
+  );
+
+  // ── Finding 2: Least accurately predicted offence ───────────────────────
+  const worstIdx = accuracy.reduce((worst, acc, i) => acc < accuracy[worst] ? i : worst, 0);
+
+  findings.push(
+    `${cleanLabel(labels[worstIdx])} is the least accurately predicted offence, with only ${Math.round(accuracy[worstIdx] * 100)}% accuracy. Soldiers charged under this category are more frequently confused with other offences.`
+  );
+
+  // ── Finding 3: Most confused pair (one-directional) ─────────────────────
+  let maxConfusion = 0;
+  let pair: [number, number] = [0, 1];
+
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      if (i !== j && matrix[i][j] > maxConfusion) {
+        maxConfusion = matrix[i][j];
+        pair = [i, j];
+      }
+    }
+  }
+
+  findings.push(
+    `The most common misclassification occurs when soldiers charged with ${cleanLabel(labels[pair[0]])} are predicted as ${cleanLabel(labels[pair[1]])} (${maxConfusion} cases), indicating similar characteristics between these groups.`
+  );
+
+  // ── Finding 4: Strongest mutual confusion ───────────────────────────────
+  let maxSym = 0;
+  let symPair: [number, number] = [0, 1];
+
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      const sym = matrix[i][j] + matrix[j][i];
+      if (sym > maxSym) {
+        maxSym = sym;
+        symPair = [i, j];
+      }
+    }
+  }
+
+  findings.push(
+    `${cleanLabel(labels[symPair[0]])} and ${cleanLabel(labels[symPair[1]])} show the highest mutual confusion (${maxSym} combined cases), suggesting these offences may arise under similar conditions or be difficult to distinguish in records.`
+  );
+
+  // ── Finding 5: Class imbalance (distribution insight) ───────────────────
+  const totalSamples = rowTotals.reduce((a, b) => a + b, 0);
+  const proportions = rowTotals.map(r => r / totalSamples);
+
+  const maxClass = proportions.reduce((best, p, i) => p > proportions[best] ? i : best, 0);
+  const minClass = proportions.reduce((worst, p, i) => p < proportions[worst] ? i : worst, 0);
+
+  findings.push(
+    `${cleanLabel(labels[maxClass])} is the most common offence (${Math.round(proportions[maxClass] * 100)}% of soldiers), while ${cleanLabel(labels[minClass])} is the least common. This imbalance may influence the model’s predictions, as more frequent offences are easier to learn.`
+  );
+
+  return findings;
+}
 
 
 const AdvancedResults = () => {
@@ -336,6 +390,7 @@ const AdvancedResults = () => {
   const regressionFindings = buildRegressionFindings(
     filteredCoeffs, displayFeatures, excludedFeatures
   );
+  const bayesFindings = buildBayesFindings(confusionMatrix,offenceLabels);
   const filteredRefCats = Object.fromEntries(
     Object.entries(lrResults.model_details.reference_categories)
       .filter(([k]) => displayFeatures.some(f => f.toLowerCase() === k || k.startsWith(f.toLowerCase())))
