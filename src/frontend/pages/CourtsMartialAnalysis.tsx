@@ -12,6 +12,7 @@ import { RANKS } from "@/data/ranks";
 import { UNIT_TYPES } from "@/data/unitTypes";
 import {
   BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
+  ScatterChart, Scatter,
   XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Legend,
 } from "recharts";
 import {
@@ -56,6 +57,158 @@ const bdOptions = [
   { value: "occupation", label: "Occupation" },
   { value: "birthplace", label: "Birthplace" },
 ];
+
+// - RealChart component -
+
+const RealChart = ({
+  data,
+  chartType,
+  primaryKey,
+  visibleKeys,
+}: {
+  data: any[];
+  chartType: ChartType;
+  primaryKey: string;
+  visibleKeys?: string[];
+}) => {
+  if (!data.length) {
+    return (
+      <div className="flex items-center justify-center h-full text-sm text-muted-foreground font-body">
+        No data to display.
+      </div>
+    );
+  }
+
+  const allKeys = Array.from(
+    data.reduce((keys, row) => {
+      Object.keys(row).forEach(k => { if (k !== primaryKey) keys.add(k); });
+      return keys;
+    }, new Set<string>())
+  ) as string[];
+
+  const seriesKeys = visibleKeys ? allKeys.filter(k => visibleKeys.includes(k)) : allKeys;
+
+  // For simple {name, value} data (commonOffences, distribution)
+  const isSimple = primaryKey === "name" && allKeys.length === 1 && allKeys[0] === "value";
+
+  if (chartType === "table") {
+    return (
+      <div className="overflow-auto h-full">
+        <table className="w-full text-xs font-body border-collapse">
+          <thead>
+            <tr className="border-b border-border">
+              <th className="text-left p-2 text-muted-foreground uppercase tracking-wide">
+                {primaryKey.replace(/_/g, " ")}
+              </th>
+              {seriesKeys.map(k => (
+                <th key={k} className="text-right p-2 text-muted-foreground uppercase tracking-wide">{k}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((row, i) => (
+              <tr key={i} className="border-b border-border/50 hover:bg-muted/20">
+                <td className="p-2">{String(row[primaryKey])}</td>
+                {seriesKeys.map(k => (
+                  <td key={k} className="p-2 text-right">{row[k] ?? 0}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+
+  if (chartType === "pie") {
+    const pieData = isSimple
+      ? data
+      : seriesKeys.map(k => ({
+          name: k,
+          value: data.reduce((sum, row) => sum + Number(row[k] || 0), 0),
+        }));
+    return (
+      <ResponsiveContainer width="100%" height="100%">
+        <PieChart>
+          <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius="70%">
+            {pieData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+          </Pie>
+          <RechartsTooltip contentStyle={{ fontSize: 11, borderRadius: 4, borderColor: "hsl(var(--border))" }} />
+          <Legend wrapperStyle={{ fontSize: 11 }} formatter={(v) => v.length > 30 ? v.slice(0, 30) + "..." : v} />
+        </PieChart>
+      </ResponsiveContainer>
+    );
+  }
+
+  if (chartType === "scatter") {
+    const scatterData = data.map(row => ({
+      [primaryKey]: row[primaryKey],
+      count: seriesKeys.reduce((sum, k) => sum + Number(row[k] || 0), 0),
+    }));
+    return (
+      <ResponsiveContainer width="100%" height="100%">
+        <ScatterChart>
+          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+          <XAxis dataKey={primaryKey} tick={{ fontSize: 11 }} />
+          <YAxis dataKey="count" tick={{ fontSize: 11 }} />
+          <RechartsTooltip contentStyle={{ fontSize: 11, borderRadius: 4, borderColor: "hsl(var(--border))" }} />
+          <Scatter data={scatterData} fill={COLORS[0]} />
+        </ScatterChart>
+      </ResponsiveContainer>
+    );
+  }
+
+  if (chartType === "line") {
+    return (
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={data}>
+          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+          <XAxis dataKey={primaryKey} tick={{ fontSize: 11 }} />
+          <YAxis tick={{ fontSize: 11 }} />
+          <RechartsTooltip contentStyle={{ fontSize: 11, borderRadius: 4, borderColor: "hsl(var(--border))" }} />
+          <Legend wrapperStyle={{ fontSize: 11 }} formatter={(v) => v.length > 25 ? v.slice(0, 25) + "..." : v} />
+          {seriesKeys.map((k, i) => (
+            <Line key={k} type="monotone" dataKey={k} stroke={COLORS[i % COLORS.length]}
+              strokeWidth={2} dot={{ fill: COLORS[i % COLORS.length], r: 3 }} />
+          ))}
+        </LineChart>
+      </ResponsiveContainer>
+    );
+  }
+
+  // Default: bar (horizontal for simple name/value, stacked vertical for multi-series)
+  if (isSimple) {
+    return (
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data} layout="vertical" margin={{ left: 20 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+          <XAxis type="number" tick={{ fontSize: 10 }} />
+          <YAxis type="category" dataKey="name" tick={{ fontSize: 10 }} width={150} />
+          <RechartsTooltip contentStyle={{ fontSize: 11, borderRadius: 4, borderColor: "hsl(var(--border))" }} />
+          <Bar dataKey="value" radius={[0, 3, 3, 0]}>
+            {data.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    );
+  }
+
+  return (
+    <ResponsiveContainer width="100%" height="100%">
+      <BarChart data={data}>
+        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+        <XAxis dataKey={primaryKey} tick={{ fontSize: 10 }} interval={0} angle={-15} textAnchor="end" height={50} />
+        <YAxis tick={{ fontSize: 10 }} />
+        <RechartsTooltip contentStyle={{ fontSize: 11, borderRadius: 4, borderColor: "hsl(var(--border))" }} />
+        <Legend wrapperStyle={{ fontSize: 11 }} formatter={(v) => v.length > 25 ? v.slice(0, 25) + "..." : v} />
+        {seriesKeys.map((k, i) => (
+          <Bar key={k} dataKey={k} stackId="a" fill={COLORS[i % COLORS.length]}
+            radius={i === seriesKeys.length - 1 ? [3, 3, 0, 0] : undefined} />
+        ))}
+      </BarChart>
+    </ResponsiveContainer>
+  );
+};
 
 // - Sub-components -
 
@@ -197,13 +350,13 @@ const CourtsMartialAnalysis = () => {
         return;
       }
       const result: TrendsData = await response.json();
-      console.log("BY GROUP RANK:", result.byGroup.rank)
       setData(result);
-      // Set all offences from trends data as visible by default
-      const offenceKeys = result.trendsOverTime.length > 0
-        ? Object.keys(result.trendsOverTime[0]).filter(k => k !== "year")
-        : [];
-      setVisibleOffences(new Set(offenceKeys));
+      // Collect all offence keys across all years
+      const keys = new Set<string>();
+      result.trendsOverTime.forEach(row => {
+        Object.keys(row).forEach(k => { if (k !== "year") keys.add(k); });
+      });
+      setVisibleOffences(keys);
     } catch (e) {
       setError("Failed to connect to the server.");
     } finally {
@@ -245,29 +398,14 @@ const CourtsMartialAnalysis = () => {
   const trendsOverTime = data?.trendsOverTime ?? [];
   const byGroupData = data?.byGroup[groupBy as keyof TrendsData["byGroup"]] ?? [];
 
-  // Get unique offence keys from breakdown data
-const breakdownOffences = useMemo(() => {
-    if (!byGroupData.length) return [];
-    const keys = new Set<string>();
-    byGroupData.forEach(row => {
-        Object.keys(row).forEach(k => {
-            if (k !== "group") keys.add(k);
-        });
-    });
-    return Array.from(keys);
-}, [byGroupData]);
-
   // Get unique offence keys from trends data for toggle buttons
-const trendOffences = useMemo(() => {
-    if (!trendsOverTime.length) return [];
+  const trendOffences = useMemo(() => {
     const keys = new Set<string>();
     trendsOverTime.forEach(row => {
-        Object.keys(row).forEach(k => {
-            if (k !== "year") keys.add(k);
-        });
+      Object.keys(row).forEach(k => { if (k !== "year") keys.add(k); });
     });
     return Array.from(keys);
-}, [trendsOverTime]);
+  }, [trendsOverTime]);
 
   const toggleOffence = (offence: string) => {
     setVisibleOffences(prev => {
@@ -336,76 +474,6 @@ const trendOffences = useMemo(() => {
       `${byGroupData.length} ${bdLabel.toLowerCase()} groups are compared.`,
     ];
   }, [byGroupData, bdLabel]);
-
-  // Chart renderers
-  const drawTop = () => (
-    <ResponsiveContainer width="100%" height="100%">
-      <BarChart data={commonOffences} layout="vertical" margin={{ left: 20 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-        <XAxis type="number" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} />
-        <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} width={150} />
-        <RechartsTooltip contentStyle={{ fontSize: 11, borderRadius: 4, borderColor: "hsl(var(--border))" }} />
-        <Bar dataKey="value" radius={[0, 3, 3, 0]}>
-          {commonOffences.map((_, i) => (
-            <Cell key={i} fill={COLORS[i % COLORS.length]} />
-          ))}
-        </Bar>
-      </BarChart>
-    </ResponsiveContainer>
-  );
-
-  const drawDist = () => (
-    <ResponsiveContainer width="100%" height="100%">
-      <PieChart>
-        <RechartsTooltip contentStyle={{ fontSize: 11, borderRadius: 4, borderColor: "hsl(var(--border))" }} />
-        <Pie data={distribution} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius="70%"
-          label={({ name, value }) => `${name} (${value}%)`} labelLine={{ strokeWidth: 1 }}>
-          {distribution.map((_, i) => (
-            <Cell key={i} fill={COLORS[i % COLORS.length]} />
-          ))}
-        </Pie>
-        <Legend wrapperStyle={{ fontSize: 11 }} />
-      </PieChart>
-    </ResponsiveContainer>
-  );
-
-  const drawTrends = () => (
-    <ResponsiveContainer width="100%" height="100%">
-      <LineChart data={trendsOverTime}>
-        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-        <XAxis dataKey="year" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} />
-        <YAxis tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} />
-        <RechartsTooltip contentStyle={{ fontSize: 11, borderRadius: 4, borderColor: "hsl(var(--border))" }} />
-        <Legend wrapperStyle={{ fontSize: 11 }} />
-        {trendOffences.filter(k => visibleOffences.has(k)).map((offence, i) => (
-          <Line
-            key={offence}
-            type="monotone"
-            dataKey={offence}
-            stroke={COLORS[i % COLORS.length]}
-            strokeWidth={2}
-            dot={{ fill: COLORS[i % COLORS.length], r: 3 }}
-          />
-        ))}
-      </LineChart>
-    </ResponsiveContainer>
-  );
-
-  const drawBreakdown = () => (
-    <ResponsiveContainer width="100%" height="100%">
-      <BarChart data={byGroupData}>
-        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-        <XAxis dataKey="group" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} interval={0} angle={-15} textAnchor="end" height={50} />
-        <YAxis tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} />
-        <RechartsTooltip contentStyle={{ fontSize: 11, borderRadius: 4, borderColor: "hsl(var(--border))" }} />
-        <Legend wrapperStyle={{ fontSize: 11 }} />
-        {breakdownOffences.map((offence, i) => (
-          <Bar key={offence} dataKey={offence} stackId="a" fill={COLORS[i % COLORS.length]}
-            radius={i === breakdownOffences.length - 1 ? [3, 3, 0, 0] : undefined} />
-        ))}
-      </BarChart>
-    </ResponsiveContainer>
-  );
 
   const ExpandBtn = ({ section }: { section: string }) => (
     <button
@@ -519,7 +587,9 @@ const trendOffences = useMemo(() => {
 
       {fullscreen === "top" && (
         <Overlay title={topTitle} onClose={() => setFullscreen(null)}>
-          <div className="h-[70vh]">{loading ? <LoadingChart /> : drawTop()}</div>
+          <div className="h-[70vh]">
+            {loading ? <LoadingChart /> : <RealChart data={commonOffences} chartType={topChartType} primaryKey="name" />}
+          </div>
           <InsightBox items={topInsight} />
         </Overlay>
       )}
@@ -529,14 +599,16 @@ const trendOffences = useMemo(() => {
           <ExpandBtn section="top" />
         </div>
         <div className="h-80">
-          {loading ? <LoadingChart /> : drawTop()}
+          {loading ? <LoadingChart /> : <RealChart data={commonOffences} chartType={topChartType} primaryKey="name" />}
         </div>
         <InsightBox items={topInsight} />
       </SectionBox>
 
       {fullscreen === "dist" && (
         <Overlay title={distTitle} onClose={() => setFullscreen(null)}>
-          <div className="h-[70vh]">{loading ? <LoadingChart /> : drawDist()}</div>
+          <div className="h-[70vh]">
+            {loading ? <LoadingChart /> : <RealChart data={distribution} chartType={distChartType} primaryKey="name" />}
+          </div>
           <InsightBox items={distInsight} />
         </Overlay>
       )}
@@ -546,14 +618,16 @@ const trendOffences = useMemo(() => {
           <ExpandBtn section="dist" />
         </div>
         <div className="h-72">
-          {loading ? <LoadingChart /> : drawDist()}
+          {loading ? <LoadingChart /> : <RealChart data={distribution} chartType={distChartType} primaryKey="name" />}
         </div>
         <InsightBox items={distInsight} />
       </SectionBox>
 
       {fullscreen === "trends" && (
         <Overlay title={trendsTitle} onClose={() => setFullscreen(null)}>
-          <div className="h-[70vh]">{loading ? <LoadingChart /> : drawTrends()}</div>
+          <div className="h-[70vh]">
+            {loading ? <LoadingChart /> : <RealChart data={trendsOverTime} chartType={trendsChartType} primaryKey="year" visibleKeys={Array.from(visibleOffences)} />}
+          </div>
           <InsightBox items={trendsInsight} />
         </Overlay>
       )}
@@ -579,14 +653,16 @@ const trendOffences = useMemo(() => {
           ))}
         </div>
         <div className="h-64">
-          {loading ? <LoadingChart /> : drawTrends()}
+          {loading ? <LoadingChart /> : <RealChart data={trendsOverTime} chartType={trendsChartType} primaryKey="year" visibleKeys={Array.from(visibleOffences)} />}
         </div>
         <InsightBox items={trendsInsight} />
       </SectionBox>
 
       {fullscreen === "breakdown" && (
         <Overlay title={bdTitle} onClose={() => setFullscreen(null)}>
-          <div className="h-[70vh]">{loading ? <LoadingChart /> : drawBreakdown()}</div>
+          <div className="h-[70vh]">
+            {loading ? <LoadingChart /> : <RealChart data={byGroupData} chartType={breakdownChartType} primaryKey="group" />}
+          </div>
           <InsightBox items={bdInsight} />
         </Overlay>
       )}
@@ -614,7 +690,7 @@ const trendOffences = useMemo(() => {
           ))}
         </div>
         <div className="h-64">
-          {loading ? <LoadingChart /> : drawBreakdown()}
+          {loading ? <LoadingChart /> : <RealChart data={byGroupData} chartType={breakdownChartType} primaryKey="group" />}
         </div>
         <InsightBox items={bdInsight} />
       </SectionBox>
