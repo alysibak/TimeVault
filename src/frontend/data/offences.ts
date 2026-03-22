@@ -47,5 +47,5 @@ export const OFFENCES: Offence[] = [
 
 export const OFFENCE_CODE_OPTIONS = OFFENCES.map(o => ({
     id: o.code,
-    label: `${o.code} – ${o.description}`,
+    label: `${o.code} - ${o.description}`,
 }));

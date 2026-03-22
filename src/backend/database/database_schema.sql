@@ -3,7 +3,7 @@ CREATE TABLE ww1_enlistment(
     FName VARCHAR(22) NOT NULL,
     Minit CHAR(1),
     LName VARCHAR(27) NOT NULL,
-    Regiment_number INT,
+    Regiment_number BIGINT,
     Rank VARCHAR(23),
     Enlistment_Year INT, 
     Year_of_Birth INT, 
@@ -14,12 +14,12 @@ CREATE TABLE ww1_enlistment(
 
 --This table will be for storing information from the court martials dataset--
 CREATE TABLE ww1_court_martial(
-    FName VARCHAR(22) NOT NULL,
+    FName VARCHAR(22),
     Minit CHAR(1),
     LName VARCHAR(27) NOT NULL,
-    Regiment_number INT,
+    Regiment_number BIGINT,
     Rank VARCHAR(23),
-    Unit VARCHAR(81),
+    Unit_Type VARCHAR(38),
     Enlistment_Year INT,
     Offence VARCHAR(55)
 );
