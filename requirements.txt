@@ -1,8 +1,8 @@
 psycopg2-binary
+python-dotenv
+flask
+flask-cors
 werkzeug
 scikit-learn
 pandas
 numpy
-flask
-flask-cors
-
