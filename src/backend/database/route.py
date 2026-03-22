@@ -10,6 +10,8 @@ from compare_page_database import (
     double_compare_birthplace_and_marital
 )
 
+from offence_trends_page_database import get_common_offences, get_offence_distribution, get_trends_over_time, get_breakdown_by_group
+
 app = Flask(__name__)
 CORS(app)
 
@@ -22,6 +24,29 @@ COL_MAP = {
     'Enlistment Year': 'Enlistment_Year',
     'Year of Birth': 'Year_of_Birth',
 }
+
+
+@app.route('/api/trends', methods=['POST'])
+def offence_trends():
+    data = request.json
+
+    year_start = int(data.get('yearStart', 1914))
+    year_end = int(data.get('yearEnd', 1918))
+    ranks = data.get('ranks', [])
+    units = data.get('units', [])
+    offence_codes = data.get('offenceCodes', [])
+
+    return jsonify({
+        'commonOffences': get_common_offences(year_start, year_end, ranks, units, offence_codes),
+        'distribution': get_offence_distribution(year_start, year_end, ranks, units, offence_codes),
+        'trendsOverTime': get_trends_over_time(year_start, year_end, ranks, units, offence_codes),
+        'byGroup': {
+            'rank': get_breakdown_by_group(year_start, year_end, ranks, units, offence_codes, 'rank'),
+            'unit': get_breakdown_by_group(year_start, year_end, ranks, units, offence_codes, 'unit'),
+            'occupation': get_breakdown_by_group(year_start, year_end, ranks, units, offence_codes, 'occupation'),
+            'birthplace': get_breakdown_by_group(year_start, year_end, ranks, units, offence_codes, 'birthplace'),
+        }
+    })
 
 @app.route('/api/compare', methods=['POST'])
 def offence_compare():
