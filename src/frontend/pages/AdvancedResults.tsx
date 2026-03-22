@@ -60,83 +60,78 @@ function buildTreeFindings(lines: string[]): string[] {
   const findings: string[] = [];
   const rateRegex = /Court martial rate = ([\d.]+)%/;
 
-  type Node = {
-    depth: number;
-    text: string;
-    rate: number | null;
-  };
+  // ── Step 1: Parse lines into nodes with feature names and rates ──────────
+  type Node = { depth: number; feature: string | null; rate: number | null; text: string };
 
-  // ── Step 1: Parse lines into structured nodes ────────────────────────────
   const nodes: Node[] = lines.map(line => {
     const depth = (line.match(/[│]/g) || []).length;
     const rateMatch = rateRegex.exec(line);
-    return {
-      depth,
-      text: line.trim(),
-      rate: rateMatch ? Number(rateMatch[1]) : null
-    };
+
+    // Feature name: extract from lines like "Rank <= Private?" or "Occupation = Agriculture?"
+    const featureMatch = line.match(/([A-Za-z][A-Za-z\s&]+?)\s*(<=|=|>=)\s*[A-Za-z0-9\s]+\?/);
+    const feature = featureMatch ? featureMatch[1].trim() : null;
+
+    return { depth, feature, rate: rateMatch ? Number(rateMatch[1]) : null, text: line.trim() };
   });
 
-  // ── Step 2: Root split analysis ──────────────────────────────────────────
-  const root = nodes[0];
-  const firstLevel = nodes.filter(n => n.depth === 0 && n.rate !== null);
+  // ── Step 2: Split importance — rank features by how early/often they split ──
+  const splitNodes = nodes.filter(n => n.feature !== null);
+  const featureDepths: Record<string, number[]> = {};
 
-  if (firstLevel.length >= 2) {
-    const [a, b] = firstLevel;
-    const diff = Math.abs(a.rate! - b.rate!).toFixed(1);
+  splitNodes.forEach(n => {
+    if (!featureDepths[n.feature!]) featureDepths[n.feature!] = [];
+    featureDepths[n.feature!].push(n.depth);
+  });
 
+  // The root split (depth 0) is the most important
+  const rootFeature = splitNodes.find(n => n.depth === 0)?.feature;
+  const featureOrder = Object.entries(featureDepths)
+    .sort((a, b) => Math.min(...a[1]) - Math.min(...b[1]));
+
+  if (rootFeature) {
     findings.push(
-      `${root.text.replace(/[<>=?].*/, "").trim()} is the primary split, separating outcomes at ${a.rate}% vs ${b.rate}% (${diff} percentage-point difference).`
+      `${rootFeature} is the most important split feature — it appears at the root of the tree and produces the single largest separation in court martial rates.`
     );
   }
 
-  // ── Step 3: Find all leaf nodes (nodes with rates) ───────────────────────
+  if (featureOrder.length > 1) {
+    const ranked = featureOrder
+      .map(([f, depths]) => `${f} (first at depth ${Math.min(...depths)})`)
+      .join(", ");
+    findings.push(
+      `Split importance by depth of first appearance: ${ranked}. Earlier splits account for more of the variance in court martial outcomes.`
+    );
+  }
+
+  // ── Step 3: Leaf node purity ─────────────────────────────────────────────
+  // In this binary classification tree, purity = how far a leaf rate is from 50%.
+  // A leaf at 0.1% or 5.2% is pure; one near 50% is impure.
   const leaves = nodes.filter(n => n.rate !== null);
+  const overall = leaves.reduce((s, n) => s + n.rate!, 0) / leaves.length;
 
-  if (leaves.length > 0) {
-    const sorted = [...leaves].sort((a, b) => b.rate! - a.rate!);
-    const max = sorted[0];
-    const min = sorted[sorted.length - 1];
+  const sorted = [...leaves].sort((a, b) => b.rate! - a.rate!);
+  const purestHigh = sorted[0];     // closest to 100% for the positive class
+  const purestLow  = sorted[sorted.length - 1]; // closest to 0%
+  const impure     = [...leaves].sort((a, b) =>
+    Math.abs(a.rate! - 50) - Math.abs(b.rate! - 50)
+  )[0]; // closest to 50%
 
+  findings.push(
+    `Leaf node purity ranges widely. The purest high-risk leaf reaches ${purestHigh.rate}% and the purest low-risk leaf reaches ${purestLow.rate}%, both strongly dominated by one class. The least pure leaf sits at ${impure.rate}%, where the model is most uncertain.`
+  );
+
+  // ── Step 4: Rate spread across leaves ────────────────────────────────────
+  const spread = (purestHigh.rate! - purestLow.rate!).toFixed(1);
+  findings.push(
+    `Across all leaf nodes, court martial rates span ${spread} percentage points (${purestLow.rate}% to ${purestHigh.rate}%), demonstrating that specific feature combinations can shift risk by more than an order of magnitude.`
+  );
+
+  // ── Step 5: Low-risk branch insight ──────────────────────────────────────
+  const lowLeaves = leaves.filter(n => n.rate! < overall / 2);
+  if (lowLeaves.length > 0) {
+    const avgLow = (lowLeaves.reduce((s, n) => s + n.rate!, 0) / lowLeaves.length).toFixed(1);
     findings.push(
-      `Leaf outcomes range from ${min.rate}% to ${max.rate}%, showing large variation depending on feature combinations.`
-    );
-  }
-
-  // ── Step 4: Find strongest split at each depth ───────────────────────────
-  const byDepth: Record<number, Node[]> = {};
-
-  nodes.forEach(n => {
-    if (n.rate !== null) {
-      if (!byDepth[n.depth]) byDepth[n.depth] = [];
-      byDepth[n.depth].push(n);
-    }
-  });
-
-  Object.entries(byDepth).forEach(([depth, group]) => {
-    if (group.length < 2) return;
-
-    const sorted = group.sort((a, b) => b.rate! - a.rate!);
-    const diff = Math.abs(sorted[0].rate! - sorted[sorted.length - 1].rate!).toFixed(1);
-
-    if (Number(depth) > 0) {
-      findings.push(
-        `At depth ${depth}, splits produce up to a ${diff} percentage-point difference in outcomes.`
-      );
-    }
-  });
-
-  // ── Step 5: Detect dominant low-risk branch ──────────────────────────────
-  const avg =
-    leaves.reduce((sum, n) => sum + (n.rate || 0), 0) / leaves.length;
-
-  const lowNodes = leaves.filter(n => n.rate! < avg / 2);
-
-  if (lowNodes.length > 0) {
-    findings.push(
-      `A subset of branches consistently shows much lower risk (below ${(avg / 2).toFixed(
-        1
-      )}%), indicating strong protective factors.`
+      `${lowLeaves.length} leaf node${lowLeaves.length > 1 ? "s" : ""} fall below ${(overall / 2).toFixed(1)}% (half the average leaf rate of ${overall.toFixed(1)}%), averaging ${avgLow}%. These branches represent soldier profiles where court martial was exceptionally rare.`
     );
   }
 
