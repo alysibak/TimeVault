@@ -11,5 +11,10 @@
         [  1,   3,   2,   3,   2,   4,   3,   4,  38,   2,   3],
         [  1,   2,   1,   1,   1,   2,   3,   1,   2,  35,   4],
         [  3,   4,   4,   3,   5,   4,   2,   2,   3,   3,  28]
+    ],
+    "offenceLabels" : [
+        "AWOL (15)", "Drunkenness (19)", "Disobedience (9)", "Insubordination (10)",
+        "Desertion (12)", "Conduct (40)", "Neglect (11)", "Striking (8)",
+        "Disgraceful (18)", "Equipment (24)", "Other"
     ]
 }

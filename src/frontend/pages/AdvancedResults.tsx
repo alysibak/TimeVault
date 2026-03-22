@@ -288,12 +288,7 @@ function buildRegressionFindings(
   return findings;
 }
 
-const offenceLabels = [
-  "AWOL (15)", "Drunkenness (19)", "Disobedience (9)", "Insubordination (10)",
-  "Desertion (12)", "Conduct (40)", "Neglect (11)", "Striking (8)",
-  "Disgraceful (18)", "Equipment (24)", "Other",
-];
-
+const offenceLabels = nbResults.offenceLabels
 const confusionMatrix = nbResults.confusionMatrix
 const matrixMax = Math.max(...confusionMatrix.flat());
 
