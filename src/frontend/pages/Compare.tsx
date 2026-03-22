@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton, WireDropdown } from "@/components/wireframe";
 import { MultiSelectDropdown } from "@/components/MultiSelectDropdown";
-import { ArrowLeftRight, Info, Lightbulb, HelpCircle } from "lucide-react";
+import { ArrowLeftRight, Info, Lightbulb, HelpCircle, BookOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { UNIT_TYPES } from "@/data/unitTypes";
 import { RANKS } from "@/data/ranks";
@@ -25,13 +25,13 @@ const occOpts = OCCUPATIONS.map((o) => ({ id: o, label: o }));
 type CompareMode = "single" | "double";
 
 const singleModes = [
-  { label: "Unit Type", color: "hover:border-navy hover:bg-navy/5", activeColor: "border-navy bg-navy/10" },
-  { label: "Rank", color: "hover:border-olive hover:bg-olive/5", activeColor: "border-olive bg-olive/10" },
-  { label: "Enlistment Year", color: "hover:border-rust hover:bg-rust/5", activeColor: "border-rust bg-rust/10" },
-  { label: "Year of Birth", color: "hover:border-gold hover:bg-gold/5", activeColor: "border-gold bg-gold/10" },
-  { label: "Place of Birth", color: "hover:border-navy hover:bg-navy/5", activeColor: "border-navy bg-navy/10" },
-  { label: "Occupation", color: "hover:border-olive hover:bg-olive/5", activeColor: "border-olive bg-olive/10" },
-  { label: "Marital Status", color: "hover:border-rust hover:bg-rust/5", activeColor: "border-rust bg-rust/10" },
+  { label: "Unit Type", color: "hover:border-navy hover:bg-navy/10 hover:shadow-sm hover:text-navy", activeColor: "border-navy bg-navy/10" },
+  { label: "Rank", color: "hover:border-olive hover:bg-olive/10 hover:shadow-sm hover:text-olive", activeColor: "border-olive bg-olive/10" },
+  { label: "Enlistment Year", color: "hover:border-rust hover:bg-rust/10 hover:shadow-sm hover:text-rust", activeColor: "border-rust bg-rust/10" },
+  { label: "Year of Birth", color: "hover:border-gold hover:bg-gold/10 hover:shadow-sm hover:text-gold", activeColor: "border-gold bg-gold/10" },
+  { label: "Place of Birth", color: "hover:border-navy hover:bg-navy/10 hover:shadow-sm hover:text-navy", activeColor: "border-navy bg-navy/10" },
+  { label: "Occupation", color: "hover:border-olive hover:bg-olive/10 hover:shadow-sm hover:text-olive", activeColor: "border-olive bg-olive/10" },
+  { label: "Marital Status", color: "hover:border-rust hover:bg-rust/10 hover:shadow-sm hover:text-rust", activeColor: "border-rust bg-rust/10" },
 ];
 
 const categories = ["Unit Type", "Rank", "Enlistment Year", "Year of Birth", "Place of Birth", "Occupation", "Marital Status"];
@@ -178,6 +178,22 @@ const Compare = () => {
                  <p className="text-sm font-body text-muted-foreground">
                   This tool lets you examine whether courts martial patterns varied between soldier demographics - for example, comparing Infantry vs Artillery unit types, or single vs married soldiers,  can reveal whether certain groups faced higher disciplinary rates or different types of charges.
                 </p>
+                <div className="flex items-center gap-4">
+                    <Link
+                      to="/metadata"
+                      className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+                    >
+                      <BookOpen className="w-3.5 h-3.5" />
+                        View dataset information
+                    </Link>
+                  <Link
+                      to="/user-manual#um-compare"
+                    className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+                  >
+                      <BookOpen className="w-3.5 h-3.5" />
+                    View in User Manual
+                  </Link>
+                </div>
                </div>
           </div>
         </div>
@@ -194,7 +210,7 @@ const Compare = () => {
                 "flex-1 px-4 py-3 text-left border rounded-md font-body transition-all",
                 compareMode === m.key
                   ? "border-olive bg-olive/10 shadow-sm"
-                  : "border-border text-muted-foreground hover:border-olive/40 hover:bg-olive/5"
+                  : "border-border text-muted-foreground hover:border-olive/60 hover:bg-olive/10 hover:shadow-sm"
               )}
               onClick={() => setCompareMode(m.key)}
             >
@@ -245,6 +261,7 @@ const Compare = () => {
                 />
             </div>
           ) : (
+            <>
             <div className="flex gap-2 flex-wrap">
               {singleModes.map((opt) => (
                 <button
@@ -272,6 +289,7 @@ const Compare = () => {
                 {activeSingle === "Marital Status" && "Whether the soldier was single, married, or widowed at the time of enlistment."}
                </p>
             )}
+            </>
           )}
       </WireBox>
 
@@ -336,7 +354,7 @@ const Compare = () => {
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <button onClick={handleSwap} className="flex items-center gap-2 px-4 py-2 text-sm border border-border rounded-md font-body hover:border-gold/60 hover:bg-gold/5 transition-all hover:shadow-sm">
+              <button onClick={handleSwap} className="flex items-center gap-2 px-4 py-2 text-sm border border-border rounded-md font-body hover:border-gold hover:bg-gold/10 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
                 <ArrowLeftRight className="w-4 h-4 text-gold" /> Swap A / B
               </button>
             </TooltipTrigger>

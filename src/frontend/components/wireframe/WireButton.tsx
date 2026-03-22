@@ -9,21 +9,21 @@ interface WireButtonProps {
 }
 
 export function WireButton({ children, filled = false, accent = false, className, onClick }: WireButtonProps) {
-    return (
-        <button
-          type="button"
+  return (
+      <button
+        type="button"
           className={cn(
-              "px-4 py-2 text-sm font-body font-medium border rounded-md transition-all inline-flex items-center justify-center gap-1.5",
+            "px-4 py-2 text-sm font-body font-medium border rounded-md transition-all duration-200 inline-flex items-center justify-center gap-1.5",
               filled
-                ? "bg-gradient-to-r from-olive to-olive-light text-parchment border-olive hover:shadow-md hover:brightness-110"
-                : "bg-card text-foreground border-border hover:bg-secondary hover:shadow-sm",
-              accent && !filled && "border-olive text-olive hover:bg-olive/5",
-              filled && accent && "bg-gradient-to-r from-olive to-olive-light border-olive text-parchment hover:shadow-md hover:brightness-110",
-              className
+              ? "bg-gradient-to-r from-olive to-olive-light text-parchment border-olive hover:shadow-lg hover:brightness-110 hover:-translate-y-0.5"
+                : "bg-card text-foreground border-border hover:bg-secondary hover:shadow-md hover:border-olive/40 hover:-translate-y-0.5",
+            accent && !filled && "border-olive text-olive hover:bg-olive/10 hover:shadow-md",
+              filled && accent && "bg-gradient-to-r from-olive to-olive-light border-olive text-parchment hover:shadow-lg hover:brightness-110 hover:-translate-y-0.5",
+            className
           )}
-          onClick={onClick}
-        >
-          {children}
-        </button>
-    );
+        onClick={onClick}
+      >
+        {children}
+      </button>
+  );
 }

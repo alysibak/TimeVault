@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton } from "@/components/wireframe";
 import { SaveToDashboard } from "@/components/SaveToDashboard";
-import { ChevronDown, ChevronUp, Maximize2, X, HelpCircle, Lightbulb, Info, Download } from "lucide-react";
+import { ChevronDown, ChevronUp, Maximize2, X, HelpCircle, Lightbulb, Info, Download, BookOpen } from "lucide-react";
 import {
   ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Cell,
@@ -140,7 +140,7 @@ const FullscreenPanel = ({ children, title }: { children: React.ReactNode; title
       <div className={full ? "p-6" : ""}>
          <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-mono text-muted-foreground uppercase">{title}</span>
-            <button onClick={() => setFull(!full)} className="p-1.5 rounded-md border border-border hover:bg-muted transition-colors" title={full ? "Minimize" : "Expand"}>
+            <button onClick={() => setFull(!full)} className="p-1.5 rounded-md border border-border hover:bg-olive/10 hover:border-olive/40 hover:shadow-sm transition-all duration-200" title={full ? "Minimize" : "Expand"}>
                {full ? <X className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
             </button>
          </div>
@@ -209,6 +209,13 @@ const AnalysisResults = () => {
          <p className="text-sm text-muted-foreground font-body">
           These results summarize patterns identified in Canadian Expeditionary Force courts martial records. Look for groupings of similar unit types, concentrations of specific offences, and how rank structure relates to disciplinary outcomes.
         </p>
+        <Link
+            to="/user-manual#um-offence-trends"
+          className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+        >
+            <BookOpen className="w-3.5 h-3.5" />
+          View in User Manual
+        </Link>
 
         {method === "clustering" && (
             <WireBox dashed={false} className="bg-navy/5 border-navy/20">
@@ -286,7 +293,7 @@ const AnalysisResults = () => {
                             </thead>
                             <tbody>
                               {rankRows.map(row => (
-                                <tr key={row.rank} className="border-b border-border/30 hover:bg-muted/20 transition-colors">
+                                <tr key={row.rank} className="border-b border-border/30 hover:bg-olive/8 transition-colors">
                                     <td className="py-2.5 px-3 font-semibold text-foreground whitespace-nowrap">{row.rank}</td>
                                     {row.values.map((val, i) => (
                                       <td key={i} className="py-1.5 px-2 text-center">

@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton } from "@/components/wireframe";
-import { GitBranch, BarChart3, Grid3X3, Check } from "lucide-react";
+import { GitBranch, BarChart3, Grid3X3, Check, BookOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const methods = [
@@ -63,7 +63,7 @@ const Advanced = () => {
   const handleRun = () => {
       if (!canRun) return;
       const featParam = encodeURIComponent(activeFeatures.join(","));
-      navigate(`/advanced-results?method=${selected}&features=${featParam}`);
+      navigate(`/analysis-processing?method=${selected}&features=${featParam}`);
   };
 
   const summary = canRun
@@ -82,6 +82,22 @@ const Advanced = () => {
             These algorithms analyze over 60,000 Canadian Expeditionary Force service records and courts martial proceedings from 1914-1918, searching for statistical patterns that connect soldier demographics to disciplinary outcomes.
            Each method below answers a different question about these relationships,  producing a distinct visualization of its findings.
           </p>
+          <div className="flex items-center gap-4">
+              <Link
+                to="/metadata"
+              className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+              View dataset information
+              </Link>
+            <Link
+                to="/user-manual#um-ml"
+              className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+            >
+                <BookOpen className="w-3.5 h-3.5" />
+              View in User Manual
+            </Link>
+          </div>
 
         <WireBox dashed={false} label="SELECT AN ANALYSIS METHOD">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -92,7 +108,7 @@ const Advanced = () => {
                   "panel cursor-pointer transition-all relative",
                   selected === m.id
                     ? "border-olive bg-olive/5 shadow-md"
-                    : "hover:border-olive/40 hover:shadow-sm"
+                    : "hover:border-olive/60 hover:shadow-md hover:bg-olive/[0.03]"
                 )}
                 onClick={() => handleSelectMethod(m.id)}
               >
@@ -148,11 +164,7 @@ const Advanced = () => {
           </WireBox>
 
           <WireBox dashed={false} label="SELECT FEATURES">
-            <p className="text-xs text-muted-foreground font-body -mt-1 mb-1">
-             Features are the soldier demographic attributes drawn from enlistment rolls and courts martial records - things like rank, occupation,  and birthplace.
-                Different combinations surface different insights: pairing Rank with Unit Type may reveal structural patterns, while adding Birthplace or Occupation highlights social and regional factors.
-              </p>
-            <p className="text-xs text-muted-foreground font-body mb-4">
+            <p className="text-xs text-muted-foreground font-body -mt-1 mb-4">
               Click to toggle on/off. At least 1 required.
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3">

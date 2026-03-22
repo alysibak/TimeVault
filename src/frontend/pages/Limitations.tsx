@@ -1,4 +1,5 @@
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, BookOpen } from "lucide-react";
+import { Link } from "react-router-dom";
 import { PageLayout } from "@/components/PageLayout";
 import { WireBox } from "@/components/wireframe";
 
@@ -24,6 +25,13 @@ const sections = [
 export default function Limitations() {
     return (
       <PageLayout code="P-13" title="Known Limitations" subtitle="Important constraints on Canadian data completeness, coverage gaps, and analytical methods to consider when interpreting results" maxWidth="max-w-2xl">
+        <Link
+            to="/user-manual#um-notes"
+          className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+        >
+            <BookOpen className="w-3.5 h-3.5" />
+          View in User Manual
+        </Link>
         {sections.map((s) => (
             <WireBox key={s.label} dashed={false} label={s.label}>
               <ul className="space-y-3 text-sm mt-1">

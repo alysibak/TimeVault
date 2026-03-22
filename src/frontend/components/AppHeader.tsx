@@ -44,28 +44,28 @@ export const AppHeader = () => {
         <div className="flex items-center justify-between">
             <div className="flex items-center gap-8">
               <span
-                  className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity"
+                className="flex items-center gap-2 cursor-pointer hover:opacity-80 hover:scale-105 transition-all duration-200"
                   onClick={() => navigate("/")}
               >
-                <img src={logo} alt="TimeVault logo" className="w-7 h-7" />
+                  <img src={logo} alt="TimeVault logo" className="w-7 h-7" />
                 <span className="font-serif font-bold text-sm text-gold tracking-widest">TIMEVAULT</span>
               </span>
 
               <nav className="hidden md:flex items-center gap-1">
-                {[...(isAuthenticated ? userNav : []), ...nav].map((item) => (
+                  {[...(isAuthenticated ? userNav : []), ...nav].map((item) => (
                     <span
-                      key={item.path}
+                        key={item.path}
                       className={cn(
-                          "text-xs cursor-pointer transition-all font-body px-3 py-1.5 rounded-sm",
-                          isActive(item)
-                            ? "bg-gold/15 text-gold font-medium"
-                            : "text-parchment/70 hover:text-parchment hover:bg-parchment/5"
+                          "text-xs cursor-pointer transition-all duration-200 font-body px-3 py-1.5 rounded-sm",
+                        isActive(item)
+                              ? "bg-gold/15 text-gold font-medium"
+                            : "text-parchment/70 hover:text-parchment hover:bg-parchment/10"
                       )}
-                      onClick={() => navigate(item.path)}
+                        onClick={() => navigate(item.path)}
                     >
-                      {item.label}
+                        {item.label}
                     </span>
-                ))}
+                  ))}
               </nav>
             </div>
 
@@ -96,20 +96,20 @@ export const AppHeader = () => {
 
         {menuOpen && (
             <nav className="md:hidden mt-3 pt-3 border-t border-parchment/10 flex flex-col gap-1">
-              {[...(isAuthenticated ? userNav : []), ...nav].map((item) => (
-                <span
+                {[...(isAuthenticated ? userNav : []), ...nav].map((item) => (
+                  <span
                     key={item.path}
-                    className={cn(
-                      "text-xs cursor-pointer transition-all font-body px-3 py-2 rounded-sm",
+                      className={cn(
+                        "text-xs cursor-pointer transition-all duration-200 font-body px-3 py-2 rounded-sm",
                       isActive(item)
-                          ? "bg-gold/15 text-gold font-medium"
-                          : "text-parchment/70 hover:text-parchment hover:bg-parchment/5"
-                    )}
+                            ? "bg-gold/15 text-gold font-medium"
+                          : "text-parchment/70 hover:text-parchment hover:bg-parchment/10"
+                      )}
                     onClick={() => { navigate(item.path); setMenuOpen(false); }}
-                >
-                    {item.label}
-                </span>
-              ))}
+                  >
+                      {item.label}
+                  </span>
+                ))}
             </nav>
         )}
       </header>

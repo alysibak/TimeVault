@@ -107,7 +107,7 @@ const RealChart = ({
           </thead>
           <tbody>
             {data.map((row, i) => (
-              <tr key={i} className="border-b border-border/50 hover:bg-muted/20">
+              <tr key={i} className="border-b border-border/50 hover:bg-olive/8">
                 <td className="p-2">{String(row[primaryKey])}</td>
                 {seriesKeys.map(k => (
                   <td key={k} className="p-2 text-right">{row[k] ?? 0}</td>
@@ -254,7 +254,7 @@ const Overlay = ({ title, onClose, children }: { title: string; onClose: () => v
   <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex flex-col overflow-auto" onClick={onClose}>
     <div className="flex items-center justify-between px-6 py-4 border-b border-border" onClick={(e) => e.stopPropagation()}>
       <span className="text-sm font-body font-semibold uppercase tracking-widest text-olive">{title}</span>
-      <button onClick={onClose} className="p-2 rounded-sm hover:bg-muted transition-colors">
+      <button onClick={onClose} className="p-2 rounded-sm hover:bg-olive/10 hover:shadow-sm transition-all duration-200">
         <X className="w-5 h-5 text-muted-foreground" />
       </button>
     </div>
@@ -478,7 +478,7 @@ const CourtsMartialAnalysis = () => {
   const ExpandBtn = ({ section }: { section: string }) => (
     <button
       onClick={() => setFullscreen(section)}
-      className="p-1 rounded-sm hover:bg-olive/10 transition-colors"
+      className="p-1 rounded-sm hover:bg-olive/15 hover:shadow-sm transition-all duration-200"
       title="Expand to fullscreen"
     >
       <Maximize2 className="w-3.5 h-3.5 text-muted-foreground" />
@@ -504,13 +504,22 @@ const CourtsMartialAnalysis = () => {
             <p className="text-xs font-body text-muted-foreground">
               This analysis draws from courts martial proceedings of the Canadian Expeditionary Force (CEF) and includes offence frequency distributions, demographic breakdowns by rank, unit type, occupation, and birthplace, as well as trend analysis across the war years (1914-1918).
             </p>
-            <Link
-              to="/metadata"
-              className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive/80 transition-colors underline underline-offset-2"
-            >
-              <BookOpen className="w-3.5 h-3.5" />
-              View dataset information
-            </Link>
+            <div className="flex items-center gap-4">
+                <Link
+                  to="/metadata"
+                className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+                >
+                  <BookOpen className="w-3.5 h-3.5" />
+                View dataset information
+                </Link>
+              <Link
+                  to="/user-manual#um-offence-trends"
+                className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+              >
+                  <BookOpen className="w-3.5 h-3.5" />
+                View in User Manual
+              </Link>
+            </div>
           </div>
         </div>
       </div>
@@ -697,7 +706,7 @@ const CourtsMartialAnalysis = () => {
               className={`px-3 py-1.5 text-xs font-body rounded-sm border transition-colors ${
                 groupBy === opt.value
                   ? "border-olive bg-olive/10 text-foreground font-semibold"
-                  : "border-border text-muted-foreground hover:border-olive/40 hover:bg-olive/5"
+                  : "border-border text-muted-foreground hover:border-olive/60 hover:bg-olive/10 hover:shadow-sm"
               }`}
             >
               {opt.label}

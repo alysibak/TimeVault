@@ -1,8 +1,8 @@
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { useSearchParams, useNavigate, Link } from "react-router-dom";
 import { useState } from "react";
 import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton } from "@/components/wireframe";
-import { ChevronDown, ChevronUp, ArrowLeft, Maximize2, X, Download } from "lucide-react";
+import { ChevronDown, ChevronUp, ArrowLeft, Maximize2, X, Download, BookOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import lrResults from "@/data/logistic_regression_results.json";
 
@@ -21,7 +21,7 @@ const ExpandableViz = ({ label, filterLabel, children }: {
                 {filterLabel && <span className="text-xs font-body text-muted-foreground mt-0.5 normal-case tracking-normal">{filterLabel}</span>}
               </div>
               <button onClick={() => setExpanded(false)}
-                className="flex items-center gap-2 px-4 py-2 text-sm font-body border border-border rounded-md hover:bg-secondary transition-colors">
+                className="flex items-center gap-2 px-4 py-2 text-sm font-body border border-border rounded-md hover:bg-secondary hover:border-olive/40 hover:shadow-sm transition-all duration-200">
                 <X className="w-4 h-4" /> Close
               </button>
             </div>
@@ -366,13 +366,29 @@ const AdvancedResults = () => {
   return (
     <PageLayout code="P-07R" title={info.label} subtitle={info.subtitle}>
 
-      {selectedFeatures && (<div className="flex items-center gap-2 flex-wrap mb-4 text-xs font-body">
+      {selectedFeatures && (<div className="flex items-center gap-2 flex-wrap mb-2 text-xs font-body">
           <span className="text-muted-foreground font-semibold">Features used:</span>
           {selectedFeatures.map(f =>
             <span key={f} className="px-2 py-0.5 rounded-full bg-gold/15 border border-gold/30 text-foreground text-[11px]">{f}</span>
           )}
         </div>
       )}
+      <div className="flex items-center gap-4 mb-4">
+          <Link
+            to="/metadata"
+          className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+          View dataset information
+          </Link>
+        <Link
+            to="/user-manual#um-ml"
+          className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+        >
+            <BookOpen className="w-3.5 h-3.5" />
+          View in User Manual
+        </Link>
+      </div>
 
       {method === "decision_tree" && (
         <>
@@ -381,11 +397,11 @@ const AdvancedResults = () => {
                 <span className="text-[10px] text-muted-foreground/60 font-body mr-1">Layout:</span>
                 <button onClick={() => setTreeLayout("vertical")}
                   className={cn( "text-[11px] px-3 py-1 rounded border font-body transition-colors",
-                    treeLayout === "vertical" ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground"
+                    treeLayout === "vertical" ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground hover:bg-olive/5 hover:border-olive/30"
                   )}>Vertical</button>
                 <button onClick={() => setTreeLayout("horizontal")}
                     className={cn("text-[11px] px-3 py-1 rounded border font-body transition-colors",
-                      treeLayout === "horizontal" ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground"
+                      treeLayout === "horizontal" ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground hover:bg-olive/5 hover:border-olive/30"
                     )}>Horizontal</button>
             </div>
             {treeLayout === "vertical" ? (
@@ -480,24 +496,24 @@ const AdvancedResults = () => {
               <div className="flex items-center gap-2 mb-4 flex-wrap">
                   <span className="text-[10px] text-muted-foreground/60 font-body mr-1">Labels:</span>
                   <button onClick={() => setCoeffLabelSide("left")} className={cn("text-[11px] px-3 py-1 rounded border font-body transition-colors",
-                      coeffLabelSide === "left" ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground"
+                      coeffLabelSide === "left" ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground hover:bg-olive/5 hover:border-olive/30"
                     )}>Left</button>
                   <button onClick={() => setCoeffLabelSide("right")} className={cn(
                     "text-[11px] px-3 py-1 rounded border font-body transition-colors",
-                    coeffLabelSide === "right" ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground"
+                    coeffLabelSide === "right" ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground hover:bg-olive/5 hover:border-olive/30"
                   )}>Right</button>
                   <span className="w-px h-4 bg-border/50 mx-1" />
                   <span className="text-[10px] text-muted-foreground/60 font-body mr-1">Sort:</span>
                 <button onClick={() => setCoeffSort("magnitude")} className={cn("text-[11px] px-3 py-1 rounded border font-body transition-colors",
-                  coeffSort === "magnitude" ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground"
+                  coeffSort === "magnitude" ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground hover:bg-olive/5 hover:border-olive/30"
                 )}>Magnitude</button>
                   <button onClick={() => setCoeffSort("positive")} className={cn(
                       "text-[11px] px-3 py-1 rounded border font-body transition-colors",
-                      coeffSort === "positive" ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground"
+                      coeffSort === "positive" ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground hover:bg-olive/5 hover:border-olive/30"
                     )}>Positive → Negative</button>
                   <button onClick={() => setCoeffSort("negative")}
                     className={cn("text-[11px] px-3 py-1 rounded border font-body transition-colors",
-                      coeffSort === "negative" ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground"
+                      coeffSort === "negative" ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground hover:bg-olive/5 hover:border-olive/30"
                   )}>Negative → Positive</button>
               </div>
               <div className="space-y-1.5 py-2">
@@ -616,11 +632,11 @@ const AdvancedResults = () => {
                     <span className="text-[10px] text-muted-foreground/60 font-body mr-1">Axes:</span>
                     <button onClick={() => setMatrixTransposed(false)} className={cn(
                         "text-[11px] px-3 py-1 rounded border font-body transition-colors",
-                        !matrixTransposed ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground"
+                        !matrixTransposed ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground hover:bg-olive/5 hover:border-olive/30"
                       )}>Actual × Predicted</button>
                     <button onClick={() => setMatrixTransposed(true)}
                       className={cn("text-[11px] px-3 py-1 rounded border font-body transition-colors",
-                        matrixTransposed ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground"
+                        matrixTransposed ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground hover:bg-olive/5 hover:border-olive/30"
                     )}>Predicted × Actual</button>
                 </div>
                 <div className="overflow-x-auto">

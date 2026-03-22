@@ -29,7 +29,7 @@ export const MultiSelectDropdown = ({
         </label>
         <div className="relative">
             <button
-              className="w-full text-left text-sm bg-card border border-border rounded-sm px-3 py-2 text-muted-foreground outline-none hover:border-olive/40 transition-colors flex items-center justify-between"
+                className="w-full text-left text-sm bg-card border border-border rounded-sm px-3 py-2 text-muted-foreground outline-none hover:border-olive/50 hover:shadow-sm transition-all duration-200 flex items-center justify-between"
               onClick={() => setOpen(!open)}
             >
               <span>{selected.size > 0 ? `${selected.size} selected` : placeholder || `All ${label.toLowerCase()}`}</span>

@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton } from "@/components/wireframe";
-import { Maximize2, X, HelpCircle, Loader2 } from "lucide-react";
+import { Maximize2, X, HelpCircle, Loader2, BookOpen } from "lucide-react";
 import { SaveToDashboard } from "@/components/SaveToDashboard";
 import {
   BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
@@ -73,7 +73,7 @@ const ChartTypeSelector = ({
           className={`px-3 py-1 text-xs border rounded font-body transition-all ${
             value === type
               ? "border-olive bg-olive/10 text-foreground"
-              : "border-border text-muted-foreground hover:border-olive/40"
+              : "border-border text-muted-foreground hover:border-olive/60 hover:bg-olive/5 hover:shadow-sm"
           }`}
         >
           {label}
@@ -154,7 +154,7 @@ const RealChart = ({
           </thead>
           <tbody>
             {tableRows.map((row, i) => (
-              <tr key={i} className="border-b border-border/50 hover:bg-muted/20">
+              <tr key={i} className="border-b border-border/50 hover:bg-olive/8">
                 <td className="p-2">{String(row[primaryKey])}</td>
                 <td className="p-2">{row.offence}</td>
                 <td className="p-2 text-right">{row.count}</td>
@@ -291,7 +291,7 @@ const Panel = ({
           <div className="flex-1 flex justify-end">
             <button
               onClick={() => setFullscreen(!fullscreen)}
-              className="p-1.5 rounded-sm border border-border text-muted-foreground hover:text-foreground hover:border-olive/40 transition-colors"
+              className="p-1.5 rounded-sm border border-border text-muted-foreground hover:text-foreground hover:border-olive/60 hover:bg-olive/5 hover:shadow-sm transition-all duration-200"
               title={fullscreen ? "Exit fullscreen" : "Expand"}
             >
               {fullscreen ? <X className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -475,6 +475,22 @@ const CompareResults = () => {
           <li className="flex items-start gap-2"><span className="text-gold">•</span> Colors represent different offence categories.</li>
            <li className="flex items-start gap-2"><span className="text-gold">•</span> Differences between the charts highlight how disciplinary patterns vary between the two groups.</li>
         </ul>
+        <div className="flex items-center gap-4 mt-2">
+            <Link
+              to="/metadata"
+            className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+            View dataset information
+            </Link>
+          <Link
+              to="/user-manual#um-compare"
+            className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+          >
+              <BookOpen className="w-3.5 h-3.5" />
+            View in User Manual
+          </Link>
+        </div>
       </div>
 
       {error && (

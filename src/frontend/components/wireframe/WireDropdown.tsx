@@ -33,9 +33,9 @@ export const WireDropdown = ({ label, value = "Select option...", className, opt
           {label && <label className="text-xs font-body font-semibold uppercase tracking-wide text-muted-foreground">{label}</label>}
           <div className="relative">
               <button
-                type="button"
+                  type="button"
                 onClick={() => setOpen(!open)}
-                className="w-full text-left flex items-center justify-between px-3 py-2 text-sm bg-card border border-border rounded-sm text-foreground focus:outline-none focus:ring-1 focus:ring-olive/40"
+                  className="w-full text-left flex items-center justify-between px-3 py-2 text-sm bg-card border border-border rounded-sm text-foreground hover:border-olive/50 hover:shadow-sm transition-all duration-200 focus:outline-none focus:ring-1 focus:ring-olive/40"
               >
                 <span className={cn(displayValue === "Select..." && "text-muted-foreground")}>{displayValue}</span>
                 <div className="flex items-center gap-1">
@@ -69,17 +69,17 @@ export const WireDropdown = ({ label, value = "Select option...", className, opt
                         <p className="text-xs text-muted-foreground p-3 text-center">No results found</p>
                     ) : (
                         filtered.map((opt) => (
-                          <button
+                            <button
                               key={opt.value}
-                              type="button"
+                                type="button"
                               onClick={() => { onChange(opt.value); setOpen(false); setSearch(""); }}
-                              className={cn(
-                                "w-full text-left px-3 py-2 text-sm hover:bg-olive/10 transition-colors",
+                                className={cn(
+                                  "w-full text-left px-3 py-2 text-sm hover:bg-olive/15 hover:text-olive transition-all duration-150",
                                 (value === opt.value || value === opt.label) && "bg-olive/10 text-olive font-medium"
-                              )}
-                          >
+                                )}
+                            >
                               {opt.label}
-                          </button>
+                            </button>
                         ))
                     )}
                   </div>
