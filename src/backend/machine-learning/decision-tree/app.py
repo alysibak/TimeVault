@@ -11,7 +11,7 @@ import os
 
 sys.path.insert(0, os.path.dirname(__file__))
 
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 app = Flask(__name__)
@@ -24,7 +24,11 @@ def get_decision_tree():
     import importlib
     decision_tree = importlib.import_module("decision-tree")
 
-    result = decision_tree.run_decision_tree()
+    # Accept optional ?features= param (comma-separated feature names)
+    features_param = request.args.get("features")
+    selected_features = features_param.split(",") if features_param else None
+
+    result = decision_tree.run_decision_tree(selected_features=selected_features)
     return jsonify(result)
 
 

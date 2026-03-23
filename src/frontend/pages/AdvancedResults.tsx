@@ -1,10 +1,12 @@
 import { useSearchParams, useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton } from "@/components/wireframe";
-import { ChevronDown, ChevronUp, ArrowLeft, Maximize2, X, Download } from "lucide-react";
+import { ChevronDown, ChevronUp, ArrowLeft, Maximize2, X, Download, AlignVerticalSpaceAround, AlignHorizontalSpaceAround, Code } from "lucide-react";
+import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import lrResults from "@/data/logistic_regression_results.json";
+import { VerticalTree, HorizontalTree, ExpandedContext, type TreeNode } from "@/components/DecisionTreeViz";
 
 const ExpandableViz = ({ label, filterLabel, children }: {
   label: string; filterLabel?: string; children: React.ReactNode
@@ -13,6 +15,7 @@ const ExpandableViz = ({ label, filterLabel, children }: {
 
   if (expanded) {
     return (
+      <ExpandedContext.Provider value={true}>
       <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm overflow-auto p-8 md:p-12">
         <div className="max-w-7xl mx-auto">
             <div className="flex items-center justify-between mb-6">
@@ -28,6 +31,7 @@ const ExpandableViz = ({ label, filterLabel, children }: {
             {children}
         </div>
       </div>
+      </ExpandedContext.Provider>
     );
   }
 
@@ -232,13 +236,48 @@ const AdvancedResults = () => {
   const navigate = useNavigate();
   const [showDetails, setShowModelDetails] = useState(false);
   const [fetchedTreeLines, setFetchedTreeLines] = useState<string[] | null>(null);
+  const [fetchedTreeStructure, setFetchedTreeStructure] = useState<TreeNode | null>(null);
+  const [fetchedFindings, setFetchedFindings] = useState<string[] | null>(null);
+  const [fetchedMetrics, setFetchedMetrics] = useState<{precision: number; recall: number; accuracy: number} | null>(null);
+  const [fetchedModelInfo, setFetchedModelInfo] = useState<{train_size: number; test_size: number; max_depth: number; min_samples_leaf: number; features: string[]} | null>(null);
+  const [encodingGuide, setEncodingGuide] = useState<Record<string, Record<string, number>> | null>(null);
   const [treeLoading, setTreeLoading] = useState(false);
   const [treeError, setTreeError] = useState<string | null>(null);
+  const [treeView, setTreeView] = useState<"vertical" | "horizontal" | "text">("vertical");
   const method = params.get("method") || "decision_tree";
   const featuresParam = params.get("features");
   const selectedFeatures = featuresParam
     ? decodeURIComponent(featuresParam).split(",") : null;
   const info = methodInfo[method] || methodInfo.decision_tree;
+
+  // Fetch decision tree results from the Flask API
+  useEffect(() => {
+    if (method !== "decision_tree") return;
+    setTreeLoading(true);
+    setTreeError(null);
+    const featParam = selectedFeatures ? `?features=${encodeURIComponent(selectedFeatures.join(","))}` : "";
+    fetch(`http://localhost:5001/api/decision-tree${featParam}`)
+      .then((res) => {
+        if (!res.ok) throw new Error(`Server returned ${res.status}`);
+        return res.json();
+      })
+      .then((data) => {
+        setFetchedTreeLines(data.tree_lines);
+        setFetchedTreeStructure(data.tree_structure ?? null);
+        setFetchedFindings(data.findings);
+        setFetchedMetrics(data.metrics);
+        setFetchedModelInfo(data.model_info);
+        setEncodingGuide(data.encoding_guide ?? null);
+      })
+      .catch((err) => setTreeError(err.message))
+      .finally(() => setTreeLoading(false));
+  }, [method]);
+
+  // Use fetched data when available, otherwise fall back to hardcoded defaults
+  const displayTreeLines = fetchedTreeLines ?? treeFindings;
+  const displayFindings = fetchedFindings ?? treeFindings;
+  const displayMetrics = fetchedMetrics ?? { precision: 78, recall: 72, accuracy: 85 };
+  const displayModelInfo = fetchedModelInfo ?? { train_size: 48000, test_size: 12000, max_depth: 5, min_samples_leaf: 50, features: [] };
 
   const displayFeatures  = selectedFeatures ?? lrResults.features_used ?? allAvailableFeatures;
   const excludedFeatures = allAvailableFeatures.filter(f => !displayFeatures.includes(f));
@@ -254,7 +293,7 @@ const AdvancedResults = () => {
   );
 
   return (
-    <PageLayout code="P-07R" title={info.label} subtitle={info.subtitle}>
+    <PageLayout code="P-07R" title={info.label} subtitle={info.subtitle} maxWidth="max-w-7xl">
 
       {selectedFeatures && (<div className="flex items-center gap-2 flex-wrap mb-4 text-xs font-body">
           <span className="text-muted-foreground font-semibold">Features used:</span>
@@ -266,25 +305,65 @@ const AdvancedResults = () => {
 
       {method === "decision_tree" && (
         <>
-          <ExpandableViz label="DECISION TREE" filterLabel="Features: Rank, Birthplace, Occupation, Marital Status, Enlistment Year, Birth Year">
-            <div className="bg-secondary/50 rounded-sm p-6 font-mono text-xs sm:text-sm leading-relaxed whitespace-pre overflow-x-auto">
-              {treeLoading && <p className="text-muted-foreground text-sm font-body">Training model…</p>}
-              {treeError && <p className="text-red-500 text-sm font-body">Failed to load: {treeError}</p>}
-              {!treeLoading && !treeError && displayTreeLines.map((line, i) => (
-                <div key={i} className={line.includes("court_martial") || line.includes("Court martial") ? "text-foreground" : "text-muted-foreground"}>
-                  {line}
-                </div>
+          <ExpandableViz label="DECISION TREE" filterLabel={`Features: ${(selectedFeatures ?? ["Rank","Birthplace","Occupation","Marital Status","Enlistment Year","Birth Year"]).join(", ")}`}>
+            {/* ── View toggle buttons ── */}
+            <div className="flex items-center gap-1.5 mb-4">
+              <span className="text-xs text-muted-foreground font-body mr-1">Display:</span>
+              {([
+                { id: "vertical" as const, icon: AlignVerticalSpaceAround, tip: "Vertical" },
+                { id: "horizontal" as const, icon: AlignHorizontalSpaceAround, tip: "Horizontal" },
+                { id: "text" as const, icon: Code, tip: "Text" },
+              ]).map(({ id, icon: Icon, tip }) => (
+                <button
+                  key={id}
+                  onClick={() => setTreeView(id)}
+                  title={tip}
+                  className={cn(
+                    "p-1.5 rounded-md border text-xs font-body transition-colors flex items-center gap-1",
+                    treeView === id
+                      ? "bg-olive text-parchment border-olive shadow-sm"
+                      : "bg-card border-border text-muted-foreground hover:bg-secondary"
+                  )}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">{tip}</span>
+                </button>
               ))}
             </div>
+
+            {treeLoading && <p className="text-muted-foreground text-sm font-body py-8 text-center">Training model…</p>}
+            {treeError && <p className="text-red-500 text-sm font-body py-4">Failed to load: {treeError}</p>}
+
+            {/* ── Graphical views ── */}
+            {!treeLoading && !treeError && fetchedTreeStructure && treeView === "vertical" && (
+              <VerticalTree root={fetchedTreeStructure} />
+            )}
+            {!treeLoading && !treeError && fetchedTreeStructure && treeView === "horizontal" && (
+              <HorizontalTree root={fetchedTreeStructure} />
+            )}
+
+            {/* ── Text fallback ── */}
+            {!treeLoading && !treeError && (treeView === "text" || !fetchedTreeStructure) && (
+              <div className="bg-secondary/50 rounded-sm p-6 font-mono text-xs sm:text-sm leading-relaxed whitespace-pre overflow-x-auto">
+                {displayTreeLines.map((line, i) => (
+                  <div key={i} className={line.includes("court_martial") || line.includes("Court martial") ? "text-foreground" : "text-muted-foreground"}>
+                    {line}
+                  </div>
+                ))}
+              </div>
+            )}
+
             <p className="text-xs text-muted-foreground font-body mt-3 italic">
-                Read top to bottom. Each branch splits soldiers into subgroups based on the feature that best separates court-martialled from non-court-martialled soldiers.
+              {treeView === "text"
+                ? "Read top to bottom. Each branch splits soldiers into subgroups based on the feature that best separates court-martialled from non-court-martialled soldiers."
+                : "Follow each branch from top to bottom. Percentages show the court martial rate at each node. Scroll to explore the full tree."}
             </p>
           </ExpandableViz>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
             <WireBox dashed={false} accent="olive" label="KEY FINDINGS">
                 <ul className="space-y-4 text-sm font-body text-muted-foreground">
-                  {treeFindings.map((f, i) => (
+                  {displayFindings.map((f, i) => (
                     <li key={i} className="flex items-start gap-3">
                         <span className="text-olive mt-0.5 font-bold">{i + 1}.</span>
                         <span className="leading-relaxed">{f}</span>
@@ -296,32 +375,73 @@ const AdvancedResults = () => {
                 <div className="space-y-4 text-sm font-body">
                     <div className="grid grid-cols-3 gap-4">
                       <div className="text-center p-3 bg-secondary/50 rounded-sm">
-                        <p className="text-2xl font-mono font-bold text-olive">78%</p>
+                        <p className="text-2xl font-mono font-bold text-olive">{displayMetrics.precision}%</p>
                         <p className="text-xs text-muted-foreground mt-1">Precision</p>
                       </div>
                       <div className="text-center p-3 bg-secondary/50 rounded-sm">
-                          <p className="text-2xl font-mono font-bold text-olive">72%</p>
+                          <p className="text-2xl font-mono font-bold text-olive">{displayMetrics.recall}%</p>
                           <p className="text-xs text-muted-foreground mt-1">Recall</p>
                       </div>
                       <div className="text-center p-3 bg-secondary/50 rounded-sm">
-                        <p className="text-2xl font-mono font-bold text-olive">85%</p>
+                        <p className="text-2xl font-mono font-bold text-olive">{displayMetrics.accuracy}%</p>
                         <p className="text-xs text-muted-foreground mt-1">Accuracy</p>
                       </div>
                     </div>
                   <p className="text-muted-foreground leading-relaxed mt-3">
-                    The model correctly identifies 72% of court-martialled soldiers (recall), with 78% of flagged soldiers being true positives (precision). Class weighting is applied to handle the 1.7% court martial rate.
+                    The model correctly identifies {displayMetrics.recall}% of court-martialled soldiers (recall), with {displayMetrics.precision}% of flagged soldiers being true positives (precision). Class weighting is applied to handle the class imbalance.
                   </p>
                     <div className="pt-2 border-t border-border/50 mt-3">
                       <p className="text-xs text-muted-foreground">
-                        <span className="font-semibold text-foreground">Train/test split:</span> 80% / 20% (48,000 / 12,000 soldiers)
+                        <span className="font-semibold text-foreground">Train/test split:</span> 80% / 20% ({displayModelInfo.train_size.toLocaleString()} / {displayModelInfo.test_size.toLocaleString()} soldiers)
                       </p>
                       <p className="text-xs text-muted-foreground mt-1">
-                          <span className="font-semibold text-foreground">Max depth:</span> 5 levels
+                          <span className="font-semibold text-foreground">Max depth:</span> {displayModelInfo.max_depth} levels
                       </p>
                     </div>
                 </div>
               </WireBox>
           </div>
+
+          {/* ── How to Read the Tree ── */}
+          {encodingGuide && Object.keys(encodingGuide).length > 0 && (
+            <div className="mt-8">
+            <WireBox dashed={false} accent="teal" label="HOW TO READ THE TREE">
+              <div className="space-y-4 text-sm font-body">
+                <p className="text-muted-foreground leading-relaxed">
+                  Each split in the tree asks <span className="font-semibold text-foreground">&ldquo;Is feature &le; value?&rdquo;</span> Categorical features like Rank or Birthplace are converted to numbers in alphabetical order. The <span className="text-olive font-semibold">Yes</span> branch includes all categories with a code <strong>at or below</strong> the threshold; the <span className="text-rust font-semibold">No</span> branch includes everything above it.
+                </p>
+
+                <p className="text-muted-foreground leading-relaxed">
+                  <span className="font-semibold text-foreground">Numerical features</span> like Enlistment Year and Birth Year are already numbers, so their splits are straightforward. For example, <span className="font-semibold text-foreground">&ldquo;Enlistment Year &le; 1916&rdquo;</span> means soldiers who enlisted in 1916 or earlier go to the <span className="text-olive font-semibold">Yes</span> branch, and those who enlisted after 1916 go to the <span className="text-rust font-semibold">No</span> branch.
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {Object.entries(encodingGuide).map(([feature, mapping]) => (
+                    <div key={feature} className="bg-secondary/40 rounded-md p-3">
+                      <p className="font-semibold text-foreground mb-2">{feature}</p>
+                      <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
+                        <span className="text-muted-foreground font-mono font-bold">Code</span>
+                        <span className="text-muted-foreground font-bold">Value</span>
+                        {Object.entries(mapping)
+                          .sort(([,a], [,b]) => a - b)
+                          .map(([label, code]) => (
+                            <React.Fragment key={label}>
+                              <span className="font-mono text-teal">{code}</span>
+                              <span className="text-foreground">{label}</span>
+                            </React.Fragment>
+                          ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <p className="text-xs text-muted-foreground italic">
+                  Example: &ldquo;Rank &le; 0&rdquo; means the Yes branch contains only the category coded 0. Check the tables above to see which category that is. For a full explanation, see the User Manual.
+                </p>
+              </div>
+            </WireBox>
+            </div>
+          )}
         </>
       )}
 
@@ -555,6 +675,12 @@ const AdvancedResults = () => {
               <Download className="w-4 h-4" /> Export Results
             </WireButton>
         </div>
+
+      <Link to="/user-manual#um-ml" title="View Machine Learning section in User Manual"
+        className="fixed bottom-6 right-6 z-50 w-16 h-16 rounded-full bg-white border border-border shadow-lg hover:shadow-xl flex items-center justify-center transition-all">
+        <span className="text-3xl font-bold text-navy select-none leading-none">?</span>
+      </Link>
+
     </PageLayout>
   );
 };
