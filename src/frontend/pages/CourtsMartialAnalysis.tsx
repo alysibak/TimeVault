@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import html2canvas from "html2canvas"
+import { setExportPayload } from "@/lib/exportStore";
 import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton } from "@/components/wireframe";
 import { WireChartTypeSelector } from "@/components/wireframe/WireChartTypeSelector";
@@ -605,7 +607,8 @@ const CourtsMartialAnalysis = () => {
           <InsightBox items={topInsight} />
         </Overlay>
       )}
-      <SectionBox title={topTitle} description={topDesc} accent="rust">
+      <div id="export-capture">
+        <SectionBox title={topTitle} description={topDesc} accent="rust">
          <p className="text-xs font-body text-muted-foreground -mt-2 mb-3">
           The bar chart ranks offences by total count, revealing which violations most frequently led to courts martial proceedings. Switch to a table view for exact figures or a pie chart to see proportional  share.
         </p>
@@ -719,6 +722,7 @@ const CourtsMartialAnalysis = () => {
         <InsightBox items={bdInsight} />
       </SectionBox>
 
+      </div>
       <WireBox dashed={false} label="KEY INSIGHTS FROM THE DATA" accent="gold">
         <p className="text-sm font-body text-muted-foreground mb-4">
           These observations are drawn from aggregate patterns in the dataset. Results may vary when filtered to specific time periods, ranks, or unit types.
@@ -757,7 +761,23 @@ const CourtsMartialAnalysis = () => {
       </WireBox>
 
       <div className="flex justify-center gap-4">
-        <WireButton filled accent onClick={() => navigate("/export")} className="gap-2 text-sm py-2.5 px-6">
+        <WireButton filled accent onClick={async() => {
+          const el = document.getElementById("export-capture")
+          let imageData: string | undefined
+          if(el) {
+            try {
+              const canvas = await html2canvas(el, {backgroundColor: "#ffffff", scale: 2, useCORS: true, logging: false})
+              imageData = canvas.toDataURL("image/png")
+            } catch(e) { console.warn("Chart capture failed:", e) }
+          }
+          setExportPayload({
+            title: "Offence Trends - WWI Courts Martial Records",
+            subtitle: `${appliedFilters.yearStart}-${appliedFilters.yearEnd}`,
+            insights: [...topInsight, ...distInsight],
+            imageData
+          })
+          navigate("/export?from=offence_trends")
+        }} className="gap-2 text-sm py-2.5 px-6">
           <Download className="w-4 h-4" /> Export Results
         </WireButton>
         <SaveToDashboard reportName="Offence Trends Analysis" reportType="Overview" />
