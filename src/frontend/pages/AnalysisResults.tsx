@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton } from "@/components/wireframe";
 import { SaveToDashboard } from "@/components/SaveToDashboard";
-import { ChevronDown, ChevronUp, Maximize2, X, HelpCircle, Lightbulb, Info, Download } from "lucide-react";
+import { ChevronDown, ChevronUp, Maximize2, X, HelpCircle, Lightbulb, Info, Download, BookOpen } from "lucide-react";
 import {
   ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Cell,
@@ -33,7 +33,6 @@ const rankRows = [
     { rank: "Captain", values: [5, 7, 9, 4, 3] },
     { rank: "Major", values: [3, 4, 5, 2, 1] },
     { rank: "Colonel", values: [1, 2, 2, 1, 1] },
-    { rank: "General", values: [0, 1, 1, 0, 0] },
 ];
 
 const maxVal = Math.max(...rankRows.flatMap(r => r.values));
@@ -72,37 +71,37 @@ const clusterColors = [
 ];
 const patternGroups: Record<string, { label: string; desc: string; unitTypes: string }[]> = {
     clustering: [
-        { label: "Group A — Combat unit types", desc: "Mostly absence-related offences like AWOL and desertion", unitTypes: "Artillery, Cavalry & Mounted, Machine Gun Corps, Engineers & Signals" },
-        { label: "Group B — Support & logistics", desc: "Mostly alcohol-related offences", unitTypes: "Service, Forestry Corps, Reserves & Training" },
-        { label: "Group C — Administrative & specialist", desc: "Insubordination, disobedience, and other offences", unitTypes: "Medical, Headquarters, Police" },
+        { label: "Group A - Combat unit types", desc: "Mostly absence-related offences like AWOL and desertion", unitTypes: "Artillery, Cavalry & Mounted, Machine Gun Corps, Engineers & Signals" },
+        { label: "Group B - Support & logistics", desc: "Mostly alcohol-related offences", unitTypes: "Service, Forestry Corps, Reserves & Training" },
+        { label: "Group C - Administrative & specialist", desc: "Insubordination, disobedience, and other offences", unitTypes: "Medical, Headquarters, Police" },
     ],
   heatmap: [
-    { label: "Lower ranks — High frequency", desc: "Privates and Corporals account for the majority of cases across all offence types", unitTypes: "Private, Corporal" },
-    { label: "NCOs — Moderate frequency", desc: "Sergeants and Sergeant-Majors show moderate but consistent offence patterns", unitTypes: "Sergeant, Sergeant-Major" },
-    { label: "Officers — Lower frequency", desc: "Lieutenants and Captains have fewer cases overall but drunkenness remains notable", unitTypes: "Lieutenant, Captain" },
+    { label: "Lower ranks - High frequency", desc: "Privates and Corporals account for the majority of cases across all offence types", unitTypes: "Private, Corporal" },
+    { label: "NCOs - Moderate frequency", desc: "Sergeants and Sergeant-Majors show moderate but consistent offence patterns", unitTypes: "Sergeant, Sergeant-Major" },
+    { label: "Officers - Lower frequency", desc: "Lieutenants and Captains have fewer cases overall but drunkenness remains notable", unitTypes: "Lieutenant, Captain" },
   ],
     hierarchical: [
-        { label: "Group A — AWOL & Neglect", desc: "Privates in combat unit types show highest concentrations of AWOL and neglect of duty", unitTypes: "Private, Artillery, Cavalry & Mounted" },
-        { label: "Group B — Drunkenness", desc: "Corporals and sergeants are most associated with drunkenness offences", unitTypes: "Corporal, Sergeant" },
-        { label: "Group C — Conduct Prejudicial", desc: "Support unit type personnel show more conduct prejudicial cases", unitTypes: "Service, Medical, Headquarters" },
+        { label: "Group A - AWOL & Neglect", desc: "Privates in combat unit types show highest concentrations of AWOL and neglect of duty", unitTypes: "Private, Artillery, Cavalry & Mounted" },
+        { label: "Group B - Drunkenness", desc: "Corporals and sergeants are most associated with drunkenness offences", unitTypes: "Corporal, Sergeant" },
+        { label: "Group C - Conduct Prejudicial", desc: "Support unit type personnel show more conduct prejudicial cases", unitTypes: "Service, Medical, Headquarters" },
     ],
 };
 
 const keyFindings: Record<string, string[]> = {
     clustering: [
         "Lower ranks appear more frequently in offences across all unit type groups.",
-        "Combat unit types show very similar disciplinary patterns — particularly Artillery and Cavalry & Mounted.",
+        "Combat unit types show very similar disciplinary patterns - particularly Artillery and Cavalry & Mounted.",
         "Age group differences appear in some offence types, especially insubordination.",
     ],
   heatmap: [
     "AWOL appears most frequently among lower ranks.",
     "Drunkenness cases occur across multiple ranks but are concentrated among Privates.",
-    "Some offences are concentrated in specific ranks — Neglect of Duty drops sharply above Corporal.",
+    "Some offences are concentrated in specific ranks - Neglect of Duty drops sharply above Corporal.",
   ],
     hierarchical: [
         "Rank appears to be the strongest factor associated with disciplinary outcomes.",
         "Lower ranks show higher concentrations of AWOL cases.",
-        "Certain unit types show different offence patterns — combat vs. support unit types.",
+        "Certain unit types show different offence patterns - combat vs. support unit types.",
     ],
 };
 
@@ -140,7 +139,7 @@ const FullscreenPanel = ({ children, title }: { children: React.ReactNode; title
       <div className={full ? "p-6" : ""}>
          <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-mono text-muted-foreground uppercase">{title}</span>
-            <button onClick={() => setFull(!full)} className="p-1.5 rounded-md border border-border hover:bg-muted transition-colors" title={full ? "Minimize" : "Expand"}>
+            <button onClick={() => setFull(!full)} className="p-1.5 rounded-md border border-border hover:bg-olive/10 hover:border-olive/40 hover:shadow-sm transition-all duration-200" title={full ? "Minimize" : "Expand"}>
                {full ? <X className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
             </button>
          </div>
@@ -206,13 +205,36 @@ const AnalysisResults = () => {
   return (
       <PageLayout code="P-09" title="Pattern Insights from Courts Martial Records" subtitle="What the analysis found in the CEF disciplinary data">
 
+         <p className="text-sm text-muted-foreground font-body">
+          These results summarize patterns identified in Canadian Expeditionary Force courts martial records. Look for groupings of similar unit types, concentrations of specific offences, and how rank structure relates to disciplinary outcomes.
+        </p>
+        <Link
+            to="/user-manual#um-offence-trends"
+          className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+        >
+            <BookOpen className="w-3.5 h-3.5" />
+          View in User Manual
+        </Link>
+
+        {method === "clustering" && (
+            <WireBox dashed={false} className="bg-navy/5 border-navy/20">
+              <div className="flex items-start gap-3">
+                  <Info className="w-4 h-4 text-navy flex-shrink-0 mt-0.5" />
+                   <div className="text-xs font-body text-muted-foreground space-y-1.5">
+                    <p className="font-semibold text-foreground text-sm">Pattern Map - Courts Martial Records</p>
+                    <p>This scatter plot groups CEF unit types by similarity in their disciplinary profiles. Unit types that appear close together share similar offence patterns, frequencies, and personnel characteristics.</p>
+                  </div>
+              </div>
+            </WireBox>
+        )}
+
         {method === "heatmap" && (
             <WireBox dashed={false} className="bg-navy/5 border-navy/20">
               <div className="flex items-start gap-3">
                   <Info className="w-4 h-4 text-navy flex-shrink-0 mt-0.5" />
-                  <div className="text-xs font-body text-muted-foreground space-y-1.5">
-                    <p className="font-semibold text-foreground text-sm">Offence Pattern Heatmap — Courts Martial Records</p>
-                    <p>This heatmap shows how frequently different offences appear across selected groups in the dataset.</p>
+                <div className="text-xs font-body text-muted-foreground space-y-1.5">
+                    <p className="font-semibold text-foreground text-sm">Offence Pattern Heatmap - Courts Martial Records</p>
+                     <p>This heatmap shows how frequently different offences appear across selected groups in the dataset.</p>
                     <p>Rows represent military ranks, and columns represent offence types.</p>
                     <p>Darker colours indicate higher concentrations of disciplinary cases.</p>
                   </div>
@@ -223,10 +245,10 @@ const AnalysisResults = () => {
           <WireBox dashed={false} className="bg-navy/5 border-navy/20">
             <div className="flex items-start gap-3">
               <Info className="w-4 h-4 text-navy flex-shrink-0 mt-0.5" />
-              <div className="text-xs font-body text-muted-foreground space-y-1.5">
-                <p className="font-semibold text-foreground text-sm">Disciplinary Pattern Tree — Courts Martial Records</p>
+               <div className="text-xs font-body text-muted-foreground space-y-1.5">
+                <p className="font-semibold text-foreground text-sm">Disciplinary Pattern Tree - Courts Martial Records</p>
                 <p>This tree diagram shows how different characteristics of court-martialed soldiers relate to disciplinary patterns in the dataset.</p>
-                <p>The system divides the data into groups based on the characteristics that best explain differences in offence patterns.</p>
+                 <p>The system divides the data into groups based on the characteristics that best explain differences in offence patterns.</p>
               </div>
             </div>
           </WireBox>
@@ -270,7 +292,7 @@ const AnalysisResults = () => {
                             </thead>
                             <tbody>
                               {rankRows.map(row => (
-                                <tr key={row.rank} className="border-b border-border/30 hover:bg-muted/20 transition-colors">
+                                <tr key={row.rank} className="border-b border-border/30 hover:bg-olive/8 transition-colors">
                                     <td className="py-2.5 px-3 font-semibold text-foreground whitespace-nowrap">{row.rank}</td>
                                     {row.values.map((val, i) => (
                                       <td key={i} className="py-1.5 px-2 text-center">
@@ -280,7 +302,7 @@ const AnalysisResults = () => {
                                               backgroundColor: warmColor(val),
                                               color: textColor(val),
                                             }}
-                                            title={`${row.rank} — ${offenceHeaders[i]}: ${val} cases`}
+                                            title={`${row.rank} - ${offenceHeaders[i]}: ${val} cases`}
                                         >
                                             {val}
                                         </div>
@@ -350,7 +372,7 @@ const AnalysisResults = () => {
                 {groups.map((g, i) => (
                     <div key={g.label} className="flex items-center gap-2">
                       <div className="w-3 h-3 rounded-full" style={{ backgroundColor: clusterColors[i] }} />
-                      <span className="text-foreground font-medium">{g.label.split(" — ")[0]}</span>
+                      <span className="text-foreground font-medium">{g.label.split(" - ")[0]}</span>
                     </div>
                 ))}
               </div>

@@ -26,7 +26,7 @@ export default function Landing() {
               </p>
               <div className="w-16 h-0.5 bg-gradient-to-r from-transparent via-gold to-transparent mx-auto mb-4" />
               <p className="text-sm text-muted-foreground font-body mb-10 leading-relaxed">
-                Explore aggregate courts martial and service record patterns from the World War 1 Canadian Expeditionary Force (1914–1918).
+                Explore aggregate courts martial and service record patterns from the World War 1 Canadian Expeditionary Force (1914-1918).
               </p>
 
               <div className="flex flex-col gap-3">

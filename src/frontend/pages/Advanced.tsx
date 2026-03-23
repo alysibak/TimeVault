@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton } from "@/components/wireframe";
-import { GitBranch, BarChart3, Grid3X3, Check } from "lucide-react";
+import { GitBranch, BarChart3, Grid3X3, Check, BookOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const methods = [
@@ -15,7 +15,7 @@ const methods = [
     technical: "Decision Tree Classification",
     explanation:
       "Combines both tables and labels each soldier as court-martialled or not. The algorithm finds the best feature splits to separate the two groups, producing a readable flowchart of rules.",
-    features: "Rank, Birthplace, Occupation, Marital Status, Enlistment Year, Birth Year",
+    features:  "Rank, Unit Type, Birthplace, Occupation, Marital Status, Enlistment Year, Birth Year",
     visualization: "Tree diagram (flowchart)",
   },
   {
@@ -37,8 +37,8 @@ const methods = [
     desc: "Predict which offence a court-martialled soldier was charged with based on their profile.",
     technical: "Naive Bayes Classification",
     explanation: "Focuses only on court martial records and builds probability tables to predict the offence type. The confusion matrix reveals which offences share similar demographic profiles.",
-    features: "Rank, Unit Type, Enlistment Year, Birthplace, Occupation, Marital Status",
-    visualization: "Confusion matrix heatmap",
+    features:  "Rank, Unit Type, Birthplace, Occupation, Marital Status, Enlistment Year, Birth Year",
+    visualization:  "Confusion matrix heatmap",
   },
 ];
 
@@ -63,7 +63,7 @@ const Advanced = () => {
   const handleRun = () => {
       if (!canRun) return;
       const featParam = encodeURIComponent(activeFeatures.join(","));
-      navigate(`/advanced-results?method=${selected}&features=${featParam}`);
+      navigate(`/analysis-processing?method=${selected}&features=${featParam}`);
   };
 
   const summary = canRun
@@ -79,8 +79,25 @@ const Advanced = () => {
       subtitle="Use machine learning to find patterns in WWI courts martial data."
     >
         <p className="text-xs text-muted-foreground font-body text-center -mt-3 mb-2">
-          Each method answers a different question about the relationship between soldier demographics and disciplinary outcomes.
-        </p>
+            These algorithms analyze over 60,000 Canadian Expeditionary Force service records and courts martial proceedings from 1914-1918, searching for statistical patterns that connect soldier demographics to disciplinary outcomes.
+           Each method below answers a different question about these relationships,  producing a distinct visualization of its findings.
+          </p>
+          <div className="flex items-center gap-4">
+              <Link
+                to="/metadata"
+              className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+              View dataset information
+              </Link>
+            <Link
+                to="/user-manual#um-ml"
+              className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+            >
+                <BookOpen className="w-3.5 h-3.5" />
+              View in User Manual
+            </Link>
+          </div>
 
         <WireBox dashed={false} label="SELECT AN ANALYSIS METHOD">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -91,7 +108,7 @@ const Advanced = () => {
                   "panel cursor-pointer transition-all relative",
                   selected === m.id
                     ? "border-olive bg-olive/5 shadow-md"
-                    : "hover:border-olive/40 hover:shadow-sm"
+                    : "hover:border-olive/60 hover:shadow-md hover:bg-olive/[0.03]"
                 )}
                 onClick={() => handleSelectMethod(m.id)}
               >
@@ -148,7 +165,7 @@ const Advanced = () => {
 
           <WireBox dashed={false} label="SELECT FEATURES">
             <p className="text-xs text-muted-foreground font-body -mt-1 mb-4">
-              Choose which features to include. Click to toggle on/off. At least 1 required.
+              Click to toggle on/off. At least 1 required.
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3">
               {allFeatures.map((f) => {
@@ -173,7 +190,11 @@ const Advanced = () => {
               })}
             </div>
             <p className="text-xs text-muted-foreground/60 font-body mt-3 text-center">
-              {activeFeatures.length} of {allFeatures.length} features selected</p>
+              {activeFeatures.length} of {allFeatures.length} features selected
+            </p>
+            <p className="text-[11px] text-muted-foreground/50 font-body mt-1 text-center max-w-lg mx-auto leading-relaxed">
+                More features give the model a broader view of each soldier but may dilute individual effects;  fewer features focus on specific relationships.
+             </p>
           </WireBox>
           </>
         )}

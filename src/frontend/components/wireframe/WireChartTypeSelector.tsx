@@ -37,10 +37,10 @@ export const WireChartTypeSelector = ({
             key={id}
             onClick={() => pick(id)}
             className={cn(
-              "flex items-center gap-1 px-2 py-1 text-[10px] border rounded-sm transition-colors font-body",
+              "flex items-center gap-1 px-2 py-1 text-[10px] border rounded-sm transition-all duration-200 font-body",
               selected === id
-                ? "border-olive bg-olive/10 text-olive font-semibold"
-                : "border-border text-muted-foreground hover:border-olive/40 hover:bg-olive/5"
+                ? "border-olive bg-olive/10 text-olive font-semibold shadow-sm"
+                : "border-border text-muted-foreground hover:border-olive/50 hover:bg-olive/10 hover:text-olive hover:shadow-sm"
             )}
             title={label}
          >

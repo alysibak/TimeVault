@@ -57,7 +57,7 @@ export const PageLayout = ({
             {showFooter && (
               <div className="panel text-center py-3 bg-gradient-to-r from-olive/5 via-gold/5 to-olive/5 border-olive/20">
                   <span className="text-xs text-muted-foreground font-body">
-                    Aggregate data only · CEF 1914–1918 · Source: Statistics Canada
+                    Aggregate data only · CEF 1914-1918 · Source: Statistics Canada
                   </span>
               </div>
             )}

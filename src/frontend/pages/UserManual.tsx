@@ -1,7 +1,8 @@
 import { PageLayout } from "@/components/PageLayout";
 import { WireBox } from "@/components/wireframe";
 import { SectionNav } from "@/components/SectionNav";
-import { BarChart3, GitCompare, Brain, Database, AlertTriangle, Info } from "lucide-react";
+import { BarChart3, GitCompare, Brain, Database, AlertTriangle, Info, ExternalLink } from "lucide-react";
+import { Link } from "react-router-dom";
 
 const offenceCodes = [
   { code: "4", label: "Offences in relation to the enemy punishable with death" },
@@ -31,24 +32,18 @@ const offenceCodes = [
   { code: "28", label: "Offences in relation to courts martial" },
   { code: "29", label: "False evidence" },
   { code: "30", label: "Offences in relation to billeting (the practice of soldiers lodging in private homes while on active service)" },
-  { code: "31", label: "Offences in relation to the impressment of carriages and their attendants" },
   { code: "32", label: "Enlistment of soldier or sailor discharged with ignominy or disgrace" },
   { code: "33", label: "False answers or declarations on enlistment" },
-  { code: "34", label: "General offences in relation to enlistment" },
-  { code: "35", label: "Traitorous words" },
-  { code: "36", label: "Injurious disclosures" },
   { code: "37", label: "Ill-treating soldier" },
   { code: "38", label: "Duelling and attempting to commit suicide" },
-  { code: "39", label: "Refusal to deliver to civil power officers and soldiers accused of civil offences" },
   { code: "40", label: "Conduct to prejudice of military discipline" },
   { code: "41", label: "Offences punishable by ordinary law of England (or the Canadian civil court)" },
-  { code: "155", label: "Penalty on trafficking in commissions" },
 ];
 
 
 const UserManual = () => {
     return (
-        <PageLayout code="P-UM" title="User Manual" subtitle="Guide to using the TimeVault platform for exploring CEF disciplinary patterns (1914–1918)" maxWidth="max-w-4xl">
+        <PageLayout code="P-UM" title="User Manual" subtitle="Guide to using the TimeVault platform for exploring CEF disciplinary patterns (1914-1918)" maxWidth="max-w-4xl">
             <SectionNav sections={[
                 { id: "um-overview", label: "Overview" },
                 { id: "um-how-to", label: "How to Use" },
@@ -62,7 +57,7 @@ const UserManual = () => {
             <div id="um-overview" className="scroll-mt-4">
             <WireBox dashed={false} label="OVERVIEW">
                 <div className="space-y-3 text-sm font-body text-muted-foreground leading-relaxed">
-                    <p>This page explains how to use the TimeVault platform to explore disciplinary patterns within the Canadian Expeditionary Force (CEF) during the First World War (1914–1918).</p>
+                    <p>This page explains how to use the TimeVault platform to explore disciplinary patterns within the Canadian Expeditionary Force (CEF) during the First World War (1914-1918).</p>
                     <p>The system allows users to analyze courts martial records, compare disciplinary patterns across groups, and discover broader trends in military discipline.</p>
                     <p>All analysis is conducted using aggregated historical data to support responsible interpretation of archival records.</p>
                 </div>
@@ -82,98 +77,100 @@ const UserManual = () => {
             <WireBox dashed={false} label="SYSTEM MODULES">
                 <div className="space-y-6">
 
-                    <div className="border border-border rounded-sm p-4 space-y-3">
-                        <div className="flex items-start gap-3">
-                            <BarChart3 className="w-5 h-5 text-olive mt-0.5 flex-shrink-0" />
-                            <p className="font-serif font-semibold text-sm">Offence Trends</p>
+                    <Link to="/overview" id="um-offence-trends" className="block border border-border rounded-sm p-4 space-y-3 scroll-mt-4 group hover:border-olive/50 hover:shadow-md hover:bg-olive/[0.03] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer">
+                      <div className="flex items-start gap-3">
+                          <BarChart3 className="w-5 h-5 text-olive mt-0.5 flex-shrink-0" />
+                            <p className="font-serif font-semibold text-sm group-hover:text-olive transition-colors">Offence Trends</p>
+                          <ExternalLink className="w-3.5 h-3.5 text-muted-foreground/50 group-hover:text-olive mt-0.5 transition-colors ml-auto" />
                         </div>
                         <div className="text-sm font-body text-muted-foreground space-y-2 leading-relaxed pl-8">
-                            <p>The Offence Trends module provides an overview of the most common disciplinary offences recorded in WWI courts martial records.</p>
+                          <p>The Offence Trends module provides an overview of the most common disciplinary offences recorded in WWI courts martial records.</p>
                             <p>This module allows users to:</p>
                             <ul className="list-disc list-inside space-y-1 text-xs pl-2">
-                                <li>Identify the most frequently recorded offences</li>
+                              <li>Identify the most frequently recorded offences</li>
                                 <li>Examine how offence patterns changed between 1914 and 1918</li>
-                                <li>Explore demographic characteristics such as: age groups, birthplace, residence, marital status</li>
+                              <li>Explore demographic characteristics such as: age groups, birthplace, residence, marital status</li>
                             </ul>
                             <p>Charts in this module show aggregate patterns, helping users understand how disciplinary activity evolved during the war.</p>
-                            <p className="italic text-xs">This module is best used for broad exploratory analysis.</p>
+                          <p className="italic text-xs">This module is best used for broad exploratory analysis.</p>
                         </div>
-                    </div>
+                    </Link>
 
-                    <div className="border border-border rounded-sm p-4 space-y-3">
-                        <div className="flex items-start gap-3">
+                    <Link to="/compare" id="um-compare" className="block border border-border rounded-sm p-4 space-y-3 scroll-mt-4 group hover:border-olive/50 hover:shadow-md hover:bg-olive/[0.03] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer">
+                      <div className="flex items-start gap-3">
                             <GitCompare className="w-5 h-5 text-olive mt-0.5 flex-shrink-0" />
-                            <p className="font-serif font-semibold text-sm">Comparative Analysis</p>
-                        </div>
+                          <p className="font-serif font-semibold text-sm group-hover:text-olive transition-colors">Comparative Analysis</p>
+                            <ExternalLink className="w-3.5 h-3.5 text-muted-foreground/50 group-hover:text-olive mt-0.5 transition-colors ml-auto" />
+                      </div>
                         <div className="text-sm font-body text-muted-foreground space-y-2 leading-relaxed pl-8">
                             <p>The Comparative Analysis module allows users to compare disciplinary patterns between two groups.</p>
 
-                            <p className="font-medium text-foreground text-xs uppercase tracking-wide mt-3">Single Category Comparisons</p>
+                          <p className="font-medium text-foreground text-xs uppercase tracking-wide mt-3">Single Category Comparisons</p>
                             <p className="text-xs">Example comparisons:</p>
                             <ul className="list-disc list-inside space-y-1 text-xs pl-2">
                                 <li>Rank: Private vs Corporal</li>
-                                <li>Occupation: Farmer vs Labourer</li>
+                              <li>Occupation: Farmer vs Labourer</li>
                                 <li>Birthplace: Ontario vs Quebec</li>
                             </ul>
 
                             <p className="font-medium text-foreground text-xs uppercase tracking-wide mt-3">Double Category Comparisons</p>
-                            <p className="text-xs">This allows more specific comparisons by combining two categories.</p>
+                          <p className="text-xs">This allows more specific comparisons by combining two categories.</p>
                             <ul className="list-disc list-inside space-y-1 text-xs pl-2">
-                                <li>Unit A + Private rank vs Unit B + Private rank</li>
+                              <li>Unit A + Private rank vs Unit B + Private rank</li>
                                 <li>Birthplace Ontario + Married vs Quebec + Married</li>
                             </ul>
 
-                            <p>This module displays charts that highlight differences in offence patterns between the selected groups.</p>
+                          <p>This module displays charts that highlight differences in offence patterns between the selected groups.</p>
                         </div>
-                    </div>
+                    </Link>
 
-                    <div className="border border-border rounded-sm p-4 space-y-3">
+                    <Link to="/advanced" id="um-ml" className="block border border-border rounded-sm p-4 space-y-3 scroll-mt-4 group hover:border-olive/50 hover:shadow-md hover:bg-olive/[0.03] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer">
                         <div className="flex items-start gap-3">
-                            <Brain className="w-5 h-5 text-olive mt-0.5 flex-shrink-0" />
-                            <p className="font-serif font-semibold text-sm">Machine Learning Analysis</p>
+                          <Brain className="w-5 h-5 text-olive mt-0.5 flex-shrink-0" />
+                            <p className="font-serif font-semibold text-sm group-hover:text-olive transition-colors">Machine Learning Analysis</p>
+                          <ExternalLink className="w-3.5 h-3.5 text-muted-foreground/50 group-hover:text-olive mt-0.5 transition-colors ml-auto" />
                         </div>
-                        <div className="text-sm font-body text-muted-foreground space-y-2 leading-relaxed pl-8">
-                            <p>The Machine Learning Analysis module applies machine learning techniques to identify patterns in disciplinary records.</p>
-                            <p>The system analyzes multiple characteristics at once, including:</p>
-                            <ul className="list-disc list-inside space-y-1 text-xs pl-2">
-                                <li>Offence distributions and frequency</li>
-                                <li>Rank composition</li>
-                                <li>Marital status, occupation, birthplace</li>
-                                <li>Enlistment year</li>
-                            </ul>
-                            <p>Using these features, the system can perform several types of analysis:</p>
+                      <div className="text-sm font-body text-muted-foreground space-y-2 leading-relaxed pl-8">
+                          <p>The Machine Learning Analysis module applies three machine learning methods to find patterns in courts martial records using soldier demographic data.</p>
+                            <p>The user selects which features to include in the analysis. Available features are:</p>
+                              <ul className="list-disc list-inside space-y-1 text-xs pl-2">
+                                <li>Rank, Unit Type, Birthplace</li>
+                                  <li>Occupation, Marital Status</li>
+                                <li>Enlistment Year, Birth Year</li>
+                              </ul>
+                          <p>Three analysis methods are available, each answering a different question:</p>
                             <div className="space-y-2 mt-2">
-                                {[
-                                    { title: "Cluster Similar Groups", desc: "Groups units, ranks, or other categories that share similar disciplinary patterns." },
-                                    { title: "Show Group Relationships", desc: "Builds a hierarchical structure showing which groups are most similar." },
-                                    { title: "Detect Outlier Groups", desc: "Identifies groups whose disciplinary patterns differ significantly from the rest of the dataset." },
+                                {[{title: "Decision Tree", desc: "Discovers the rules and conditions that predict whether a soldier was court-martialled. Results are displayed as a tree diagram that can be viewed in vertical or horizontal layout."},
+                                    {title: "Logistic Regression", desc: "Ranks how strongly each feature value increases or decreases court martial likelihood. Results are shown as a horizontal bar chart of coefficients, sortable by magnitude or direction."},
+                                  {title: "Naive Bayes", desc: "Predicts which offence a court-martialled soldier was charged with based on their profile. Results appear as a confusion matrix heatmap with switchable axes."},
                                 ].map((item) => (
-                                    <div key={item.title} className="border-l-2 border-olive/30 pl-3">
+                                  <div key={item.title} className="border-l-2 border-olive/30 pl-3">
                                         <p className="font-serif font-medium text-xs text-foreground">{item.title}</p>
-                                        <p className="text-xs">{item.desc}</p>
-                                    </div>
+                                      <p className="text-xs">{item.desc}</p>
+                                  </div>
                                 ))}
                             </div>
-                            <p className="italic text-xs mt-2">Machine learning results are exploratory tools for research, not predictive models.</p>
-                        </div>
-                    </div>
+                          <p className="italic text-xs mt-2">Machine learning results are exploratory tools for research, not predictive models.</p>
+                      </div>
+                    </Link>
 
-                    <div className="border border-border rounded-sm p-4 space-y-3">
-                        <div className="flex items-start gap-3">
-                            <Database className="w-5 h-5 text-olive mt-0.5 flex-shrink-0" />
-                            <p className="font-serif font-semibold text-sm">Dataset Information</p>
-                        </div>
+                    <Link to="/metadata" id="um-dataset" className="block border border-border rounded-sm p-4 space-y-3 scroll-mt-4 group hover:border-olive/50 hover:shadow-md hover:bg-olive/[0.03] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer">
+                      <div className="flex items-start gap-3">
+                          <Database className="w-5 h-5 text-olive mt-0.5 flex-shrink-0" />
+                            <p className="font-serif font-semibold text-sm group-hover:text-olive transition-colors">Dataset Information</p>
+                          <ExternalLink className="w-3.5 h-3.5 text-muted-foreground/50 group-hover:text-olive mt-0.5 transition-colors ml-auto" />
+                      </div>
                         <div className="text-sm font-body text-muted-foreground space-y-2 leading-relaxed pl-8">
-                            <p>The Dataset Information module provides transparency about the historical records used in this system. It includes:</p>
+                          <p>The Dataset Information module provides transparency about the historical records used in this system. It includes:</p>
                             <ul className="list-disc list-inside space-y-1 text-xs pl-2">
-                                <li>Descriptions of the original Canadian archival sources</li>
+                              <li>Descriptions of the original Canadian archival sources</li>
                                 <li>Temporal and geographic coverage of the datasets</li>
-                                <li>Explanations of known data limitations</li>
+                              <li>Explanations of known data limitations</li>
                                 <li>Metadata and documentation about the data structure</li>
                             </ul>
-                            <p className="italic text-xs">Users are encouraged to review this section before interpreting analysis results.</p>
+                          <p className="italic text-xs">Users are encouraged to review this section before interpreting analysis results.</p>
                         </div>
-                    </div>
+                    </Link>
                 </div>
             </WireBox>
             </div>
@@ -182,7 +179,7 @@ const UserManual = () => {
             <WireBox dashed={false} label="OFFENCE CODE REFERENCE">
                 <div className="text-sm font-body text-muted-foreground mb-4 space-y-2 leading-relaxed">
                     <p>In total, there are 174 punishable offences in the Army Act for which soldiers were liable to be court-martialled.</p>
-                    <p>Listed below are the offences findable in the "Courts Martial—First World War" database. For a list of all 174 punishable offences in the Army Act, see the <a href="/documents/Punishable_Offences_Analysis.pdf" target="_blank" rel="noopener noreferrer" className="italic text-olive underline hover:text-olive-light transition-colors">Punishable Offences Analysis</a>.</p>
+                    <p>Listed below are the offences findable in the "Courts Martial-First World War" database. For a list of all 174 punishable offences in the Army Act, see the <a href="/documents/Punishable_Offences_Analysis.pdf" target="_blank" rel="noopener noreferrer" className="italic text-olive underline hover:text-olive-light transition-colors">Punishable Offences Analysis</a>.</p>
                 </div>
                 <div className="border border-border rounded-sm overflow-hidden">
                     <div className="grid grid-cols-12 gap-2 p-3 bg-olive/10 text-xs font-body font-semibold uppercase tracking-wide text-olive border-b border-border">
