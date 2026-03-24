@@ -17,7 +17,7 @@ import subprocess
 import platform
 from pathlib import Path
 
-# ─── Paths ────────────────────────────────────────────────────────────────────
+# Paths 
 
 SCRIPT_DIR = Path(__file__).parent.resolve()
 SCHEMA_PATH = SCRIPT_DIR / "src" / "backend" / "database" / "database_schema.sql"
@@ -29,7 +29,7 @@ ENV_FILE = SCRIPT_DIR / ".env"
 
 DB_NAME = "ww1_db"
 
-# ─── Helpers ──────────────────────────────────────────────────────────────────
+# Helpers
 
 def print_step(msg: str):
     print(f"\n{'='*60}")
@@ -247,7 +247,7 @@ def setup_env(conn_args: dict):
 
     if not ENV_EXAMPLE.exists():
         print_err(f".env.example not found at {ENV_EXAMPLE}")
-        print("  Skipping .env setup — please create it manually.")
+        print("  Skipping .env setup - please create it manually.")
         return
 
     if ENV_FILE.exists():
@@ -269,6 +269,7 @@ def setup_env(conn_args: dict):
         "DB_USER": conn_args["user"],
         "DB_PASSWORD": conn_args["password"],
         "DB_NAME": DB_NAME,
+        "JWT_SECRET": "ww1-timevault-jwt-secret-2026-g6",
     }
 
     for key, value in substitutions.items():
@@ -278,6 +279,33 @@ def setup_env(conn_args: dict):
         f.write(env_content)
 
     print_ok(".env file created and filled in.")
+
+def create_admin(conn_args: dict):
+    """Create the default admin account if it does not already exist."""
+    import psycopg2
+    from werkzeug.security import generate_password_hash
+
+    print_step("Creating admin account")
+
+    db_conn_args = {**conn_args, "dbname": DB_NAME}
+    conn = psycopg2.connect(**db_conn_args)
+    conn.autocommit = True
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT id FROM app_user WHERE username = %s", ("TimeVaultAdmin",))
+    if cursor.fetchone():
+        print_ok("Admin account already exists, skipping.")
+    else:
+        password_hash = generate_password_hash("REDACTED")
+        cursor.execute(
+            "INSERT INTO app_user (username, password_hash, role) VALUES (%s, %s, %s)",
+            ("TimeVaultAdmin", password_hash, "admin")
+        )
+        print_ok("Admin account created (username: TimeVaultAdmin).")
+
+    cursor.close()
+    conn.close()
+
 
 def main():
     print("\nWW1 Courts Martial — Database Setup")
@@ -294,6 +322,7 @@ def main():
         run_schema(conn_args)
         generate_data()
         populate_database(conn_args)
+        create_admin(conn_args)
         setup_env(conn_args)
     except Exception as e:
         print_err(f"Setup failed: {e}")
@@ -302,7 +331,7 @@ def main():
     print("\n" + "="*60)
     print("  Setup complete!")
     print("  You can now start the backend with:")
-    print("    python route.py   (or python3 route.py on Mac/Linux)")
+    print("    python src/backend/route.py   (or python3 src/backend/route.py on Mac/Linux)")
     print("="*60 + "\n")
 
 if __name__ == "__main__":

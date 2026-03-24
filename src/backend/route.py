@@ -1,6 +1,15 @@
 # This file will be for connecting the backend database operations to the frontend. 
+import os
+import sys
 from flask import Flask, request, jsonify
 from flask_cors import CORS
+
+script_dir = os.path.dirname(os.path.realpath(__file__))
+subdirectory_path = os.path.join(script_dir, 'database')
+subdirectory_second_path = os.path.join(script_dir, 'signin')
+sys.path.append(subdirectory_path)
+sys.path.append(subdirectory_second_path)
+
 from compare_page_database import (
     single_compare_list, single_compare_year,
     single_compare_place_of_birth, single_compare_marital_status,
@@ -9,11 +18,12 @@ from compare_page_database import (
     double_compare_marital, double_compare_marital_and_year,
     double_compare_birthplace_and_marital
 )
-
+from signin import auth_bp 
 from offence_trends_page_database import get_common_offences, get_offence_distribution, get_trends_over_time, get_breakdown_by_group
 
 app = Flask(__name__)
 CORS(app)
+app.register_blueprint(auth_bp)
 
 COL_MAP = {
     'Rank': 'Rank',
@@ -24,7 +34,6 @@ COL_MAP = {
     'Enlistment Year': 'Enlistment_Year',
     'Year of Birth': 'Year_of_Birth',
 }
-
 
 @app.route('/api/trends', methods=['POST'])
 def offence_trends():

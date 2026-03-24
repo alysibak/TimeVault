@@ -1,73 +1,169 @@
-import { createContext, useContext, useState, ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 
-interface DemoUser {
-    id: string;
-    email: string;
-    user_metadata: { display_name: string };
+interface AuthUser {
+    id: number;
+    username: string;
+    role: "viewer" | "admin";
 }
+
 interface AuthContextType {
-  user: DemoUser | null;
-  session: null;
-  loading: boolean;
-  isAuthenticated: boolean;
-  isDemoMode: boolean;
-  signUp: (email: string, password: string, displayName?: string) => Promise<any>;
-  signIn: (email: string, password: string) => Promise<any>;
-  signOut: () => Promise<any>;
-  enterDemoMode: () => void;
+    user: AuthUser | null;
+    session: null;
+    loading: boolean;
+    isAuthenticated: boolean;
+    isDemoMode: boolean;
+    signUp: (username: string, password: string) => Promise<{ error: string | null }>;
+    signIn: (username: string, password: string) => Promise<{ error: string | null }>;
+    adminSignIn: (username: string, password: string) => Promise<{ error: string | null }>;
+    signOut: () => Promise<{ error: null }>;
+    enterDemoMode: () => void;
 }
 
-const demoUser: DemoUser = {
-    id: "demo-user-001",
-    email: "demo@timevault.app",
-    user_metadata: { display_name: "Demo User" },
-};
 const AuthContext = createContext<AuthContextType | null>(null);
 
-export const AuthProvider = ({ children }: { children: ReactNode }) => {
-    const [isDemoMode, setIsDemoMode] = useState(
-        () => sessionStorage.getItem("demo_mode") === "true"
-    );
-    const user = isDemoMode ? demoUser : null;
+const TOKEN_KEY = "auth_token";
+const USER_KEY = "auth_user";
 
-    const signUp = async (_email: string, _password: string, _displayName?: string) => {
-      return { data: null, error: { message: "Sign-up is disabled in demo mode." } };
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
+    const [user, setUser] = useState<AuthUser | null>(() => {
+        const stored = localStorage.getItem(USER_KEY);
+        return stored ? JSON.parse(stored) : null;
+    });
+    const [loading, setLoading] = useState(true);
+    const [isDemoMode, setIsDemoMode] = useState(false);
+
+    // Verify token on mount to make sure it's still valid
+    useEffect(() => {
+        const verifyToken = async () => {
+            const token = localStorage.getItem(TOKEN_KEY);
+            if (!token) {
+                setLoading(false);
+                return;
+            }
+            try {
+                const response = await fetch("/api/auth/verify", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ token }),
+                });
+                if (response.ok) {
+                    const data = await response.json();
+                    setUser(data.user);
+                    localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+                } else {
+                    // Token expired or invalid - clear it
+                    localStorage.removeItem(TOKEN_KEY);
+                    localStorage.removeItem(USER_KEY);
+                    setUser(null);
+                }
+            } catch {
+                // Server unreachable - keep existing user state
+            } finally {
+                setLoading(false);
+            }
+        };
+        verifyToken();
+    }, []);
+
+    const signUp = async (username: string, password: string) => {
+        try {
+            const response = await fetch("/api/auth/register", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username, password }),
+            });
+            const data = await response.json();
+            if (!response.ok) return { error: data.error || "Registration failed." };
+
+            localStorage.setItem(TOKEN_KEY, data.token);
+            localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+            setUser(data.user);
+            return { error: null };
+        } catch {
+            return { error: "Failed to connect to the server." };
+        }
     };
-    const signIn = async (_email: string, _password: string) => {
-      enterDemoMode();
-      return { data: { user: demoUser }, error: null };
+
+    const signIn = async (username: string, password: string) => {
+        try {
+            const response = await fetch("/api/auth/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username, password }),
+            });
+            const data = await response.json();
+            if (!response.ok) return { error: data.error || "Login failed." };
+
+            localStorage.setItem(TOKEN_KEY, data.token);
+            localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+            setUser(data.user);
+            return { error: null };
+        } catch {
+            return { error: "Failed to connect to the server." };
+        }
+    };
+
+    const adminSignIn = async (username: string, password: string) => {
+        try {
+            const response = await fetch("/api/auth/admin/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username, password }),
+            });
+            const data = await response.json();
+            if (!response.ok) return { error: data.error || "Admin login failed." };
+
+            localStorage.setItem(TOKEN_KEY, data.token);
+            localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+            setUser(data.user);
+            return { error: null };
+        } catch {
+            return { error: "Failed to connect to the server." };
+        }
     };
 
     const signOut = async () => {
-       sessionStorage.removeItem("demo_mode");
-       setIsDemoMode(false);
-       return { error: null };
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(USER_KEY);
+        sessionStorage.removeItem("demo_mode");
+        setUser(null);
+        setIsDemoMode(false);
+        return { error: null };
     };
 
+    // Keep demo mode for development/testing
     const enterDemoMode = () => {
         sessionStorage.setItem("demo_mode", "true");
         setIsDemoMode(true);
+        setUser({ id: 0, username: "Demo User", role: "viewer" });
     };
 
-    const isAuthenticated = isDemoMode;
+    const isAuthenticated = !!user || isDemoMode;
 
     return (
         <AuthContext.Provider
-          value={{
-            user, session: null,
-            loading: false, isAuthenticated, isDemoMode,
-            signUp, signIn, signOut, enterDemoMode,
-          }}
+            value={{
+                user,
+                session: null,
+                loading,
+                isAuthenticated,
+                isDemoMode,
+                signUp,
+                signIn,
+                adminSignIn,
+                signOut,
+                enterDemoMode,
+            }}
         >
-          {children}
+            {children}
         </AuthContext.Provider>
     );
 };
 
 export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
-  return context;
+    const context = useContext(AuthContext);
+    if (!context) {
+        throw new Error("useAuth must be used within an AuthProvider");
+    }
+    return context;
 };
