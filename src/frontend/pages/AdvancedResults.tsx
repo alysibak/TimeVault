@@ -6,6 +6,7 @@ import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton } from "@/components/wireframe";
 import { ChevronDown, ChevronUp, ArrowLeft, Maximize2, X, Download, BookOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { HelpFloatMenu } from "@/components/HelpFloatMenu";
 import lrResults from "@/data/logistic_regression_results.json";
 
 const ExpandableViz = ({ label, filterLabel, children }: {
@@ -396,18 +397,6 @@ const AdvancedResults = () => {
         <>
         <div id="export-capture">
           <ExpandableViz label="DECISION TREE" filterLabel={`Features: ${displayFeatures.join(", ")}`}>
-            <div className="flex items-center gap-2 mb-4">
-                <span className="text-[10px] text-muted-foreground/60 font-body mr-1">Layout:</span>
-                <button onClick={() => setTreeLayout("vertical")}
-                  className={cn( "text-[11px] px-3 py-1 rounded border font-body transition-colors",
-                    treeLayout === "vertical" ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground hover:bg-olive/5 hover:border-olive/30"
-                  )}>Vertical</button>
-                <button onClick={() => setTreeLayout("horizontal")}
-                    className={cn("text-[11px] px-3 py-1 rounded border font-body transition-colors",
-                      treeLayout === "horizontal" ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground hover:bg-olive/5 hover:border-olive/30"
-                    )}>Horizontal</button>
-            </div>
-            {treeLayout === "vertical" ? (
               <div className="bg-secondary/50 rounded-sm p-6 font-mono text-xs sm:text-sm leading-relaxed whitespace-pre overflow-x-auto">
                 {treeLines.map((line, i) => (
                   <div key={i} className={line.includes("Court martial rate") ? "text-foreground" : "text-muted-foreground"}>
@@ -415,15 +404,8 @@ const AdvancedResults = () => {
                   </div>
                 ))}
               </div>
-            ) : (
-              <div className="bg-secondary/50 rounded-sm p-6 overflow-x-auto">
-                <HTreeNode node={treeStructure} />
-              </div>
-            )}
             <p className="text-xs text-muted-foreground font-body mt-3 italic">
-                {treeLayout === "vertical"
-                  ? "Read top to bottom. Each branch splits soldiers into subgroups based on the feature that best separates court-martialled from non-court-martialled soldiers."
-                  : "Read left to right. Each node branches into subgroups based on the feature that best separates court-martialled from non-court-martialled soldiers."}
+                Read top to bottom. Each branch splits soldiers into subgroups based on the feature that best separates court-martialled from non-court-martialled soldiers.
             </p>
           </ExpandableViz>
           </div>
@@ -854,6 +836,8 @@ const AdvancedResults = () => {
               <Download className="w-4 h-4" /> Export Results
             </WireButton>
         </div>
+
+        <HelpFloatMenu manualSectionId="um-ml" />
     </PageLayout>
   );
 };

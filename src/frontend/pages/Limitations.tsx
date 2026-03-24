@@ -2,6 +2,7 @@ import { AlertTriangle, BookOpen } from "lucide-react";
 import { Link } from "react-router-dom";
 import { PageLayout } from "@/components/PageLayout";
 import { WireBox } from "@/components/wireframe";
+import { HelpFloatMenu } from "@/components/HelpFloatMenu";
 
 const sections = [
   {
@@ -47,6 +48,7 @@ export default function Limitations() {
               </ul>
             </WireBox>
         ))}
+        <HelpFloatMenu manualSectionId="um-notes" />
       </PageLayout>
     );
 }

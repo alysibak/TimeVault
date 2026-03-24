@@ -5,6 +5,7 @@ import { setExportPayload } from "@/lib/exportStore"
 import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton } from "@/components/wireframe";
 import { SaveToDashboard } from "@/components/SaveToDashboard";
+import { HelpFloatMenu } from "@/components/HelpFloatMenu";
 import { ChevronDown, ChevronUp, Maximize2, X, HelpCircle, Lightbulb, Info, Download, BookOpen } from "lucide-react";
 import {
   ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -210,13 +211,22 @@ const AnalysisResults = () => {
          <p className="text-sm text-muted-foreground font-body">
           These results summarize patterns identified in Canadian Expeditionary Force courts martial records. Look for groupings of similar unit types, concentrations of specific offences, and how rank structure relates to disciplinary outcomes.
         </p>
-        <Link
-            to="/user-manual#um-offence-trends"
-          className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
-        >
+        <div className="flex items-center gap-4">
+          <Link
+            to="/metadata"
+            className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+          >
             <BookOpen className="w-3.5 h-3.5" />
-          View in User Manual
-        </Link>
+            View dataset information
+          </Link>
+          <Link
+              to="/user-manual#um-offence-trends"
+            className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+          >
+              <BookOpen className="w-3.5 h-3.5" />
+            View in User Manual
+          </Link>
+        </div>
 
         {method === "clustering" && (
             <WireBox dashed={false} className="bg-navy/5 border-navy/20">
@@ -539,6 +549,8 @@ const AnalysisResults = () => {
           </WireButton>
           <SaveToDashboard reportName={method === "clustering" ? "K-Means Clustering" : method === "hierarchical" ? "Hierarchical Clustering" : "Anomaly Detection"} reportType="Pattern Analysis" />
         </div>
+
+        <HelpFloatMenu manualSectionId="um-offence-trends" />
       </PageLayout>
   );
 };

@@ -5,6 +5,7 @@ import { FileText, Image, Download, BookOpen, Check } from "lucide-react";
 import { jsPDF } from "jspdf";
 import { getExportPayload, type ExportPayload } from "@/lib/exportStore";
 import logo from "@/assets/timevault-logo.png";
+import { HelpFloatMenu } from "@/components/HelpFloatMenu";
 
 const isMLSource = (source: string) =>
   source === "decision_tree" || source === "logistic_regression" || source === "naive_bayes";
@@ -315,6 +316,7 @@ function Export() {
                 </div>
             </div>
           </WireBox>
+        <HelpFloatMenu manualSectionId="um-how-to" />
       </PageLayout>
     );
 }

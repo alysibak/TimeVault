@@ -5,6 +5,7 @@ import { WireBox, WireButton, WireDropdown } from "@/components/wireframe";
 import { MultiSelectDropdown } from "@/components/MultiSelectDropdown";
 import { ArrowLeftRight, Info, Lightbulb, HelpCircle, BookOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { HelpFloatMenu } from "@/components/HelpFloatMenu";
 import { UNIT_TYPES } from "@/data/unitTypes";
 import { RANKS } from "@/data/ranks";
 import { PROVINCES } from "@/data/provinces";
@@ -457,6 +458,7 @@ const Compare = () => {
           </p>
       </div>
 
+      <HelpFloatMenu manualSectionId="um-compare" />
     </PageLayout>
   );
 };
