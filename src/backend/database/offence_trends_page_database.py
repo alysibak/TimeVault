@@ -55,10 +55,20 @@ def get_common_offences(year_start: int, year_end: int, ranks: list[str], units:
 # Returns offences as a percentage of total, sorted descending
 def get_offence_distribution(year_start: int, year_end: int, ranks: list[str], units: list[str], offence_codes: list[str]):
     rows = get_common_offences(year_start, year_end, ranks, units, offence_codes)
-    total = sum(r["value"] for r in rows)
+    if not rows:
+        return []
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT COUNT(*) FROM ww1_court_martial")
+    total = cursor.fetchone()[0]
+    cursor.close()
+    conn.close()
+
     if total == 0:
         return []
-    return [{"name": r["name"], "value": round(r["value"] / total * 100, 1)} for r in rows]
+
+    return [{"name": r["name"], "value": round(r["value"] / total * 100, 3)} for r in rows]
  
 # Returns offence counts grouped by enlistment year for trend analysis
 def get_trends_over_time(year_start: int, year_end: int, ranks: list[str], units: list[str], offence_codes: list[str]):

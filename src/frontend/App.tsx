@@ -1,8 +1,24 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { useEffect } from "react";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { ThemeProvider } from "@/hooks/useTheme";
 import { AuthProvider } from "@/hooks/useAuth";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+
+function ScrollToHash() {
+  const { pathname, hash } = useLocation();
+    useEffect(() => {
+      if (hash) {
+          setTimeout(() => {
+            const el = document.getElementById(hash.slice(1));
+              el?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }, 100);
+        } else {
+          window.scrollTo(0, 0);
+      }
+    }, [pathname, hash]);
+  return null;
+}
 
 import Landing from "./pages/Landing";
 import GuestMenu from "./pages/GuestMenu";
@@ -34,6 +50,7 @@ function App() {
             <TooltipProvider>
               <Toaster />
               <BrowserRouter>
+                <ScrollToHash />
                 <Routes>
                   <Route path="/" element={<Landing />} />
                   <Route path="/guest-menu" element={<GuestMenu />} />

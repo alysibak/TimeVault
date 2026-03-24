@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import html2canvas from "html2canvas"
+import { setExportPayload } from "@/lib/exportStore";
 import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton } from "@/components/wireframe";
 import { WireChartTypeSelector } from "@/components/wireframe/WireChartTypeSelector";
@@ -7,6 +9,7 @@ import { MultiSelectDropdown } from "@/components/MultiSelectDropdown";
 import type { ChartType } from "@/components/wireframe/WireChartTypeSelector";
 import { Maximize2, X, Download, Info, HelpCircle, BookOpen, Lightbulb, History, Loader2 } from "lucide-react";
 import { SaveToDashboard } from "@/components/SaveToDashboard";
+import { HelpFloatMenu } from "@/components/HelpFloatMenu";
 import { OFFENCES } from "@/data/offences";
 import { RANKS } from "@/data/ranks";
 import { UNIT_TYPES } from "@/data/unitTypes";
@@ -107,7 +110,7 @@ const RealChart = ({
           </thead>
           <tbody>
             {data.map((row, i) => (
-              <tr key={i} className="border-b border-border/50 hover:bg-muted/20">
+              <tr key={i} className="border-b border-border/50 hover:bg-olive/8">
                 <td className="p-2">{String(row[primaryKey])}</td>
                 {seriesKeys.map(k => (
                   <td key={k} className="p-2 text-right">{row[k] ?? 0}</td>
@@ -254,7 +257,7 @@ const Overlay = ({ title, onClose, children }: { title: string; onClose: () => v
   <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex flex-col overflow-auto" onClick={onClose}>
     <div className="flex items-center justify-between px-6 py-4 border-b border-border" onClick={(e) => e.stopPropagation()}>
       <span className="text-sm font-body font-semibold uppercase tracking-widest text-olive">{title}</span>
-      <button onClick={onClose} className="p-2 rounded-sm hover:bg-muted transition-colors">
+      <button onClick={onClose} className="p-2 rounded-sm hover:bg-olive/10 hover:shadow-sm transition-all duration-200">
         <X className="w-5 h-5 text-muted-foreground" />
       </button>
     </div>
@@ -478,7 +481,7 @@ const CourtsMartialAnalysis = () => {
   const ExpandBtn = ({ section }: { section: string }) => (
     <button
       onClick={() => setFullscreen(section)}
-      className="p-1 rounded-sm hover:bg-olive/10 transition-colors"
+      className="p-1 rounded-sm hover:bg-olive/15 hover:shadow-sm transition-all duration-200"
       title="Expand to fullscreen"
     >
       <Maximize2 className="w-3.5 h-3.5 text-muted-foreground" />
@@ -501,13 +504,25 @@ const CourtsMartialAnalysis = () => {
             <p className="text-sm font-body text-muted-foreground">
               The charts below help you understand which offences were most common, how disciplinary activity changed over time, and how offences varied across different groups such as ranks or unit types.
             </p>
-            <Link
-              to="/metadata"
-              className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive/80 transition-colors underline underline-offset-2"
-            >
-              <BookOpen className="w-3.5 h-3.5" />
-              View dataset information
-            </Link>
+            <p className="text-xs font-body text-muted-foreground">
+              This analysis draws from courts martial proceedings of the Canadian Expeditionary Force (CEF) and includes offence frequency distributions, demographic breakdowns by rank, unit type, occupation, and birthplace, as well as trend analysis across the war years (1914-1918).
+            </p>
+            <div className="flex items-center gap-4">
+                <Link
+                  to="/metadata"
+                className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+                >
+                  <BookOpen className="w-3.5 h-3.5" />
+                View dataset information
+                </Link>
+              <Link
+                  to="/user-manual#um-offence-trends"
+                className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+              >
+                  <BookOpen className="w-3.5 h-3.5" />
+                View in User Manual
+              </Link>
+            </div>
           </div>
         </div>
       </div>
@@ -587,18 +602,22 @@ const CourtsMartialAnalysis = () => {
 
       {fullscreen === "top" && (
         <Overlay title={topTitle} onClose={() => setFullscreen(null)}>
-          <div className="h-[70vh]">
+          <div style={{ height: topChartType === "bar" && commonOffences.length > 8 ? `${Math.max(70 * window.innerHeight / 100, commonOffences.length * 36)}px` : "70vh" }}>
             {loading ? <LoadingChart /> : <RealChart data={commonOffences} chartType={topChartType} primaryKey="name" />}
           </div>
           <InsightBox items={topInsight} />
         </Overlay>
       )}
-      <SectionBox title={topTitle} description={topDesc} accent="rust">
+      <div id="export-capture">
+        <SectionBox title={topTitle} description={topDesc} accent="rust">
+         <p className="text-xs font-body text-muted-foreground -mt-2 mb-3">
+          The bar chart ranks offences by total count, revealing which violations most frequently led to courts martial proceedings. Switch to a table view for exact figures or a pie chart to see proportional  share.
+        </p>
         <div className="flex items-center justify-between mb-2">
           <WireChartTypeSelector defaultType="bar" onChange={setTopChartType} />
           <ExpandBtn section="top" />
         </div>
-        <div className="h-80">
+        <div style={{ height: topChartType === "bar" && commonOffences.length > 8 ? `${Math.max(320, commonOffences.length * 36)}px` : "20rem" }}>
           {loading ? <LoadingChart /> : <RealChart data={commonOffences} chartType={topChartType} primaryKey="name" />}
         </div>
         <InsightBox items={topInsight} />
@@ -606,18 +625,21 @@ const CourtsMartialAnalysis = () => {
 
       {fullscreen === "dist" && (
         <Overlay title={distTitle} onClose={() => setFullscreen(null)}>
-          <div className="h-[70vh]">
+          <div style={{ height: distChartType === "bar" && distribution.length > 8 ? `${Math.max(70 * window.innerHeight / 100, distribution.length * 36)}px` : "70vh" }}>
             {loading ? <LoadingChart /> : <RealChart data={distribution} chartType={distChartType} primaryKey="name" />}
           </div>
           <InsightBox items={distInsight} />
         </Overlay>
       )}
       <SectionBox title={distTitle} description={distDesc} accent="navy">
+        <p className="text-xs font-body text-muted-foreground -mt-2 mb-3">
+           The pie chart shows each offence category as a share of all recorded cases, making it easy to identify which violations dominated the disciplinary record relative to others.
+        </p>
         <div className="flex items-center justify-between mb-2">
           <WireChartTypeSelector defaultType="pie" onChange={setDistChartType} />
           <ExpandBtn section="dist" />
         </div>
-        <div className="h-72">
+        <div style={{ height: distChartType === "bar" && distribution.length > 8 ? `${Math.max(288, distribution.length * 36)}px` : "18rem" }}>
           {loading ? <LoadingChart /> : <RealChart data={distribution} chartType={distChartType} primaryKey="name" />}
         </div>
         <InsightBox items={distInsight} />
@@ -625,13 +647,16 @@ const CourtsMartialAnalysis = () => {
 
       {fullscreen === "trends" && (
         <Overlay title={trendsTitle} onClose={() => setFullscreen(null)}>
-          <div className="h-[70vh]">
+          <div style={{ height: trendsChartType === "bar" && trendsOverTime.length > 8 ? `${Math.max(70 * window.innerHeight / 100, trendsOverTime.length * 36)}px` : "70vh" }}>
             {loading ? <LoadingChart /> : <RealChart data={trendsOverTime} chartType={trendsChartType} primaryKey="year" visibleKeys={Array.from(visibleOffences)} />}
           </div>
           <InsightBox items={trendsInsight} />
         </Overlay>
       )}
       <SectionBox title={trendsTitle} description={trendsDesc} accent="olive">
+          <p className="text-xs font-body text-muted-foreground -mt-2 mb-3">
+          The line chart traces offence counts year by year, highlighting how disciplinary patterns shifted as the war progressed - from mobilization in 1914 through the major engagements of 1916-1917 to the armistice in 1918.  Use the toggles below to isolate specific offence types.
+        </p>
         <div className="flex items-center justify-between mb-2">
           <WireChartTypeSelector defaultType="line" onChange={setTrendsChartType} />
           <ExpandBtn section="trends" />
@@ -652,7 +677,7 @@ const CourtsMartialAnalysis = () => {
             </button>
           ))}
         </div>
-        <div className="h-64">
+        <div style={{ height: trendsChartType === "bar" && trendsOverTime.length > 8 ? `${Math.max(256, trendsOverTime.length * 36)}px` : "16rem" }}>
           {loading ? <LoadingChart /> : <RealChart data={trendsOverTime} chartType={trendsChartType} primaryKey="year" visibleKeys={Array.from(visibleOffences)} />}
         </div>
         <InsightBox items={trendsInsight} />
@@ -660,13 +685,16 @@ const CourtsMartialAnalysis = () => {
 
       {fullscreen === "breakdown" && (
         <Overlay title={bdTitle} onClose={() => setFullscreen(null)}>
-          <div className="h-[70vh]">
+          <div style={{ height: breakdownChartType === "bar" && byGroupData.length > 8 ? `${Math.max(70 * window.innerHeight / 100, byGroupData.length * 36)}px` : "70vh" }}>
             {loading ? <LoadingChart /> : <RealChart data={byGroupData} chartType={breakdownChartType} primaryKey="group" />}
           </div>
           <InsightBox items={bdInsight} />
         </Overlay>
       )}
       <SectionBox title={bdTitle} description={bdDesc} accent="teal">
+        <p className="text-xs font-body text-muted-foreground -mt-2 mb-3">
+          The stacked bar chart compares offence distributions across demographic groups, revealing whether certain ranks, unit types, occupations, or birthplaces were disproportionately represented in courts martial records.
+         </p>
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-3">
             <WireChartTypeSelector defaultType="bar" onChange={setBreakdownChartType} />
@@ -682,27 +710,31 @@ const CourtsMartialAnalysis = () => {
               className={`px-3 py-1.5 text-xs font-body rounded-sm border transition-colors ${
                 groupBy === opt.value
                   ? "border-olive bg-olive/10 text-foreground font-semibold"
-                  : "border-border text-muted-foreground hover:border-olive/40 hover:bg-olive/5"
+                  : "border-border text-muted-foreground hover:border-olive/60 hover:bg-olive/10 hover:shadow-sm"
               }`}
             >
               {opt.label}
             </button>
           ))}
         </div>
-        <div className="h-64">
+        <div style={{ height: breakdownChartType === "bar" && byGroupData.length > 8 ? `${Math.max(256, byGroupData.length * 36)}px` : "16rem" }}>
           {loading ? <LoadingChart /> : <RealChart data={byGroupData} chartType={breakdownChartType} primaryKey="group" />}
         </div>
         <InsightBox items={bdInsight} />
       </SectionBox>
 
+      </div>
       <WireBox dashed={false} label="KEY INSIGHTS FROM THE DATA" accent="gold">
+        <p className="text-sm font-body text-muted-foreground mb-4">
+          These observations are drawn from aggregate patterns in the dataset. Results may vary when filtered to specific time periods, ranks, or unit types.
+        </p>
         <div className="space-y-3">
           {[
-            "Desertion is the most common offence recorded in the courts martial dataset.",
-            "Disciplinary activity appears to increase during the middle years of the war.",
-            "Lower-ranked soldiers appear more frequently in disciplinary records.",
-            "Certain unit types or occupations may show different offence patterns.",
-            "Drunkenness offences remain consistently high throughout the war, suggesting persistent issues with alcohol despite military prohibitions.",
+            "Desertion is the most common offence recorded in the courts martial dataset, reflecting the immense physical and psychological strain faced by soldiers on the Western Front.",
+            "Disciplinary activity appears to increase during the middle years of the war, coinciding with the escalation of major engagements such as the Somme (1916) and Passchendaele (1917).",
+            "Lower-ranked soldiers - privates and lance corporals - appear more frequently in disciplinary records, consistent with the military hierarchy's approach to maintaining order among enlisted men.",
+            "Certain unit types, particularly infantry battalions, may show different offence patterns due to their direct exposure to frontline conditions.",
+            "Drunkenness offences remain consistently high throughout the war, reflecting persistent issues with alcohol despite military prohibitions and the pressures of trench warfare.",
           ].map((insight, i) => (
             <div key={i} className="flex items-start gap-2.5 text-sm font-body text-foreground">
               <span className="flex-shrink-0 w-5 h-5 rounded-full bg-gold/15 text-gold text-xs font-semibold flex items-center justify-center mt-0.5">{i + 1}</span>
@@ -730,11 +762,29 @@ const CourtsMartialAnalysis = () => {
       </WireBox>
 
       <div className="flex justify-center gap-4">
-        <WireButton filled accent onClick={() => navigate("/export")} className="gap-2 text-sm py-2.5 px-6">
+        <WireButton filled accent onClick={async() => {
+          const el = document.getElementById("export-capture")
+          let imageData: string | undefined
+          if(el) {
+            try {
+              const canvas = await html2canvas(el, {backgroundColor: "#ffffff", scale: 2, useCORS: true, logging: false})
+              imageData = canvas.toDataURL("image/png")
+            } catch(e) { console.warn("Chart capture failed:", e) }
+          }
+          setExportPayload({
+            title: "Offence Trends - WWI Courts Martial Records",
+            subtitle: `${appliedFilters.yearStart}-${appliedFilters.yearEnd}`,
+            insights: [...topInsight, ...distInsight],
+            imageData
+          })
+          navigate("/export?from=offence_trends")
+        }} className="gap-2 text-sm py-2.5 px-6">
           <Download className="w-4 h-4" /> Export Results
         </WireButton>
         <SaveToDashboard reportName="Offence Trends Analysis" reportType="Overview" />
       </div>
+
+      <HelpFloatMenu manualSectionId="um-offence-trends" />
     </PageLayout>
   );
 };

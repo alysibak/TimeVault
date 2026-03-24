@@ -2,3 +2,7 @@ psycopg2-binary
 python-dotenv
 flask
 flask-cors
+PyJWT
+numpy
+pandas
+scikit-learn

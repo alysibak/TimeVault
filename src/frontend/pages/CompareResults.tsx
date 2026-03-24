@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import { setExportPayload } from "@/lib/exportStore"
 import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton } from "@/components/wireframe";
-import { Maximize2, X, HelpCircle, Loader2 } from "lucide-react";
+import { Maximize2, X, HelpCircle, Loader2, BookOpen } from "lucide-react";
 import { SaveToDashboard } from "@/components/SaveToDashboard";
+import { HelpFloatMenu } from "@/components/HelpFloatMenu";
 import {
   BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
   ScatterChart, Scatter, XAxis, YAxis, Tooltip, Legend,
@@ -31,8 +33,8 @@ const COLOURS = [
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const makeSubtitle = (mode: string, cat1: string, cat2: string) => {
-  if (mode === "double" && cat1 && cat2) return `${cat1} × ${cat2} — side-by-side comparison`;
-  if (cat1) return `${cat1} — side-by-side comparison`;
+  if (mode === "double" && cat1 && cat2) return `${cat1} × ${cat2} - side-by-side comparison`;
+  if (cat1) return `${cat1} - side-by-side comparison`;
   return "Side-by-side Canadian CEF disciplinary patterns";
 };
 
@@ -46,6 +48,14 @@ const CHART_TYPES: { type: ChartType; label: string }[] = [
   { type: "table", label: "Table" },
 ];
 
+const CHART_DESCRIPTIONS: Record<ChartType, string> = {
+   bar: "Stacked bars show raw offence counts, making it easy to compare totals and see which offences dominate.",
+  line: "Lines trace offence counts across categories, highlighting trends and crossover points.",
+   pie: "Pie slices show the proportional share of each group, useful for comparing relative composition.",
+  scatter: "Scatter plots display total offence counts per category as individual points,  revealing outliers.",
+   table: "A tabular view listing every offence count for precise numeric comparison.",
+};
+
 const ChartTypeSelector = ({
   value,
   onChange,
@@ -53,23 +63,26 @@ const ChartTypeSelector = ({
   value: ChartType;
   onChange: (t: ChartType) => void;
 }) => (
-  <div className="flex gap-1 mb-3 flex-wrap">
-    <span className="text-xs font-body font-semibold uppercase tracking-wide text-muted-foreground pt-1 mr-1">
-      VIEW AS:
-    </span>
-    {CHART_TYPES.map(({ type, label }) => (
-      <button
-        key={type}
-        onClick={() => onChange(type)}
-        className={`px-3 py-1 text-xs border rounded font-body transition-all ${
-          value === type
-            ? "border-olive bg-olive/10 text-foreground"
-            : "border-border text-muted-foreground hover:border-olive/40"
-        }`}
-      >
-        {label}
-      </button>
-    ))}
+   <div className="mb-3">
+    <div className="flex gap-1 flex-wrap">
+      <span className="text-xs font-body font-semibold uppercase tracking-wide text-muted-foreground pt-1 mr-1">
+        VIEW AS:
+      </span>
+      {CHART_TYPES.map(({ type, label }) => (
+        <button
+          key={type}
+          onClick={() => onChange(type)}
+          className={`px-3 py-1 text-xs border rounded font-body transition-all ${
+            value === type
+              ? "border-olive bg-olive/10 text-foreground"
+              : "border-border text-muted-foreground hover:border-olive/60 hover:bg-olive/5 hover:shadow-sm"
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+     <p className="text-xs font-body text-muted-foreground mt-1.5">{CHART_DESCRIPTIONS[value]}</p>
   </div>
 );
 
@@ -143,7 +156,7 @@ const RealChart = ({
           </thead>
           <tbody>
             {tableRows.map((row, i) => (
-              <tr key={i} className="border-b border-border/50 hover:bg-muted/20">
+              <tr key={i} className="border-b border-border/50 hover:bg-olive/8">
                 <td className="p-2">{String(row[primaryKey])}</td>
                 <td className="p-2">{row.offence}</td>
                 <td className="p-2 text-right">{row.count}</td>
@@ -280,7 +293,7 @@ const Panel = ({
           <div className="flex-1 flex justify-end">
             <button
               onClick={() => setFullscreen(!fullscreen)}
-              className="p-1.5 rounded-sm border border-border text-muted-foreground hover:text-foreground hover:border-olive/40 transition-colors"
+              className="p-1.5 rounded-sm border border-border text-muted-foreground hover:text-foreground hover:border-olive/60 hover:bg-olive/5 hover:shadow-sm transition-all duration-200"
               title={fullscreen ? "Exit fullscreen" : "Expand"}
             >
               {fullscreen ? <X className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -296,7 +309,10 @@ const Panel = ({
 
       <ChartTypeSelector value={chartType} onChange={setChartType} />
 
-      <div className={fullscreen ? "h-[70vh]" : "h-64"}>
+      <div style={{ height: fullscreen
+        ? (chartType === "bar" && data.length > 8 ? `${Math.max(70 * window.innerHeight / 100, data.length * 36)}px` : "70vh")
+        : (chartType === "bar" && data.length > 8 ? `${Math.max(256, data.length * 36)}px` : "16rem")
+      }}>
         {loading ? (
           <div className="flex items-center justify-center h-full gap-2 text-muted-foreground">
             <Loader2 className="w-5 h-5 animate-spin" />
@@ -355,13 +371,13 @@ const CompareResults = () => {
         case "Enlistment Year": {
           const s = searchParams.get(`timeStart${group}`);
           const e = searchParams.get(`timeEnd${group}`);
-          if (s && e) parts.push(`Enlistment Year: ${s}–${e}`);
+          if (s && e) parts.push(`Enlistment Year: ${s}-${e}`);
           break;
         }
         case "Year of Birth": {
           const s = searchParams.get(`ageStart${group}`);
           const e = searchParams.get(`ageEnd${group}`);
-          if (s && e) parts.push(`Year of Birth: ${s}–${e}`);
+          if (s && e) parts.push(`Year of Birth: ${s}-${e}`);
           break;
         }
       }
@@ -393,7 +409,7 @@ const CompareResults = () => {
         base.end = parseInt(searchParams.get(`timeEnd${g}`) || "0");
       } else if (cat === "Year of Birth") {
         if (base.start !== undefined) {
-          // second year category — use start2/end2
+          // second year category - use start2/end2
           base.start2 = parseInt(searchParams.get(`ageStart${g}`) || "0");
           base.end2 = parseInt(searchParams.get(`ageEnd${g}`) || "0");
         } else {
@@ -452,15 +468,34 @@ const CompareResults = () => {
       <div className="p-4 bg-muted/20 border border-border rounded-md -mt-2">
         <div className="flex items-start gap-2 mb-2">
           <HelpCircle className="w-4 h-4 text-gold flex-shrink-0 mt-0.5" />
-          <span className="text-xs font-body font-semibold uppercase tracking-wide text-gold">
+           <span className="text-xs font-body font-semibold uppercase tracking-wide text-gold">
             How to read the results
           </span>
         </div>
+         <p className="text-sm font-body text-muted-foreground mb-2">
+          Look for differences in offence distributions, frequencies, and proportions between Group A and Group B - larger gaps suggest a meaningful difference in how each group was disciplined.
+        </p>
         <ul className="space-y-1 text-sm font-body text-muted-foreground">
-          <li className="flex items-start gap-2"><span className="text-gold">•</span> Bars represent offence frequency.</li>
+           <li className="flex items-start gap-2"><span className="text-gold">•</span> Bars represent offence frequency.</li>
           <li className="flex items-start gap-2"><span className="text-gold">•</span> Colors represent different offence categories.</li>
-          <li className="flex items-start gap-2"><span className="text-gold">•</span> Differences between the charts highlight how disciplinary patterns vary between the two groups.</li>
+           <li className="flex items-start gap-2"><span className="text-gold">•</span> Differences between the charts highlight how disciplinary patterns vary between the two groups.</li>
         </ul>
+        <div className="flex items-center gap-4 mt-2">
+            <Link
+              to="/metadata"
+            className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+            View dataset information
+            </Link>
+          <Link
+              to="/user-manual#um-compare"
+            className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+          >
+              <BookOpen className="w-3.5 h-3.5" />
+            View in User Manual
+          </Link>
+        </div>
       </div>
 
       {error && (
@@ -469,7 +504,7 @@ const CompareResults = () => {
         </div>
       )}
 
-      <div className="flex flex-col lg:flex-row gap-4">
+      <div id="export-capture" className="flex flex-col lg:flex-row gap-4">
         <Panel
           label="A"
           data={dataA}
@@ -493,8 +528,28 @@ const CompareResults = () => {
           parameters={{ mode, cat1, cat2 }}
         />
         <WireButton onClick={() => navigate("/compare")}>Adjust Comparison</WireButton>
-        <WireButton onClick={() => navigate("/export")}>Export</WireButton>
+        <WireButton onClick={async() => {
+          const el = document.getElementById("export-capture")
+          let imageData: string | undefined
+          if(el) {
+              try {
+                const canvas = await html2canvas(el, {backgroundColor: "#ffffff", scale: 2, useCORS: true, logging: false})
+                imageData = canvas.toDataURL("image/png")
+              } catch (e) {
+                console.warn("Chart capture failed:", e)
+              }
+          }
+          setExportPayload({
+            title: "Comparison Results",
+            subtitle: subtitle,
+            insights: ["Side-by-side comparison of courts martial patterns between selected groups."],
+            imageData,
+          })
+          navigate("/export?from=compare")
+        }}>Export</WireButton>
       </div>
+
+      <HelpFloatMenu manualSectionId="um-compare" />
     </PageLayout>
   );
 };
