@@ -4,6 +4,7 @@ import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton } from "@/components/wireframe";
 import { Maximize2, X, HelpCircle, Loader2, BookOpen } from "lucide-react";
 import { SaveToDashboard } from "@/components/SaveToDashboard";
+import { HelpFloatMenu } from "@/components/HelpFloatMenu";
 import {
   BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
   ScatterChart, Scatter, XAxis, YAxis, Tooltip, Legend,
@@ -528,6 +529,8 @@ const CompareResults = () => {
         <WireButton onClick={() => navigate("/compare")}>Adjust Comparison</WireButton>
         <WireButton onClick={() => navigate("/export")}>Export</WireButton>
       </div>
+
+      <HelpFloatMenu manualSectionId="um-compare" />
     </PageLayout>
   );
 };

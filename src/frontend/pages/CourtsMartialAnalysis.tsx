@@ -7,6 +7,7 @@ import { MultiSelectDropdown } from "@/components/MultiSelectDropdown";
 import type { ChartType } from "@/components/wireframe/WireChartTypeSelector";
 import { Maximize2, X, Download, Info, HelpCircle, BookOpen, Lightbulb, History, Loader2 } from "lucide-react";
 import { SaveToDashboard } from "@/components/SaveToDashboard";
+import { HelpFloatMenu } from "@/components/HelpFloatMenu";
 import { OFFENCES } from "@/data/offences";
 import { RANKS } from "@/data/ranks";
 import { UNIT_TYPES } from "@/data/unitTypes";
@@ -762,6 +763,8 @@ const CourtsMartialAnalysis = () => {
         </WireButton>
         <SaveToDashboard reportName="Offence Trends Analysis" reportType="Overview" />
       </div>
+
+      <HelpFloatMenu manualSectionId="um-offence-trends" />
     </PageLayout>
   );
 };

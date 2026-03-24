@@ -4,6 +4,7 @@ import { PageLayout } from "@/components/PageLayout";
 import { SectionNav } from "@/components/SectionNav";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import logo from "@/assets/timevault-logo.png";
+import { HelpFloatMenu } from "@/components/HelpFloatMenu";
 
 const Metadata = () => {
     const navigate = useNavigate();
@@ -323,6 +324,7 @@ const Metadata = () => {
               </ul>
             </WireBox>
             </div>
+          <HelpFloatMenu manualSectionId="um-dataset" />
         </PageLayout>
     );
 };

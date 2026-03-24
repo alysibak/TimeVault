@@ -3,6 +3,7 @@ import { WireBox, WireButton, WirePageCode } from "@/components/wireframe";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import { FileText, Table, Download, BookOpen } from "lucide-react";
 import logo from "@/assets/timevault-logo.png";
+import { HelpFloatMenu } from "@/components/HelpFloatMenu";
 
 function Export() {
     const navigate = useNavigate();
@@ -108,6 +109,7 @@ function Export() {
               <li className="flex items-start gap-2"><span className="w-1.5 h-1.5 rounded-full bg-gold mt-1.5 flex-shrink-0" /> Export timestamp and Run ID for reproducibility</li>
           </ul>
         </WireBox>
+        <HelpFloatMenu manualSectionId="um-how-to" />
       </PageLayout>
     );
 }

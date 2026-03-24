@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { format, differenceInHours } from "date-fns";
 import { BarChart3, GitCompare, Search, Database, BookOpen, Trash2, ArrowRight, Lightbulb, ChevronRight, LogOut } from "lucide-react";
+import { HelpFloatMenu } from "@/components/HelpFloatMenu";
 
 interface Report {
    id: string;
@@ -311,6 +312,8 @@ const UserDashboard = () => {
                 <LogOut className="w-3.5 h-3.5" /> Sign Out
               </WireButton>
           </div>
+
+          <HelpFloatMenu manualSectionId="um-overview" />
         </PageLayout>
     );
 };
