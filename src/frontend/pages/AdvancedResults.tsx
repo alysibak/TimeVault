@@ -1,5 +1,7 @@
 import { useSearchParams, useNavigate, Link } from "react-router-dom";
 import { useState } from "react";
+import html2canvas from "html2canvas"
+import { setExportPayload } from "@/lib/exportStore"
 import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton } from "@/components/wireframe";
 import { ChevronDown, ChevronUp, ArrowLeft, Maximize2, X, Download, BookOpen } from "lucide-react";
@@ -393,6 +395,7 @@ const AdvancedResults = () => {
 
       {method === "decision_tree" && (
         <>
+        <div id="export-capture">
           <ExpandableViz label="DECISION TREE" filterLabel={`Features: ${displayFeatures.join(", ")}`}>
               <div className="bg-secondary/50 rounded-sm p-6 font-mono text-xs sm:text-sm leading-relaxed whitespace-pre overflow-x-auto">
                 {treeLines.map((line, i) => (
@@ -405,6 +408,7 @@ const AdvancedResults = () => {
                 Read top to bottom. Each branch splits soldiers into subgroups based on the feature that best separates court-martialled from non-court-martialled soldiers.
             </p>
           </ExpandableViz>
+          </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
             <WireBox dashed={false} accent="olive" label="KEY FINDINGS">
@@ -474,6 +478,7 @@ const AdvancedResults = () => {
 
       {method === "logistic_regression" && (
         <>
+          <div id="export-capture">
             <ExpandableViz label="FEATURE COEFFICIENTS" filterLabel={`Features: ${displayFeatures.join(", ")} · Positive = increases court martial likelihood, Negative = decreases it`}>
               <div className="flex items-center gap-2 mb-4 flex-wrap">
                   <span className="text-[10px] text-muted-foreground/60 font-body mr-1">Labels:</span>
@@ -538,6 +543,7 @@ const AdvancedResults = () => {
                   <span>Increases likelihood</span>
               </div>
             </ExpandableViz>
+            </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
               <WireBox dashed={false} accent="olive" label="KEY FINDINGS">
@@ -607,6 +613,7 @@ const AdvancedResults = () => {
 
       {method === "naive_bayes" && (
           <>
+            <div id="export-capture">
             <ExpandableViz label="CONFUSION MATRIX" filterLabel={matrixTransposed
               ? "Rows = predicted offence, Columns = actual offence. Darker cells = higher count."
               : "Rows = actual offence, Columns = predicted offence. Darker cells = higher count."}>
@@ -680,6 +687,7 @@ const AdvancedResults = () => {
                     <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-secondary inline-block" /> Rare or no confusion</span>
                 </div>
             </ExpandableViz>
+            </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
               <WireBox dashed={false} accent="olive" label="KEY FINDINGS">
@@ -804,7 +812,27 @@ const AdvancedResults = () => {
           <WireButton onClick={() => navigate("/advanced")} className="gap-2 text-sm py-2.5 px-6">
             <ArrowLeft className="w-4 h-4" /> Change Method
           </WireButton>
-            <WireButton filled accent onClick={() => navigate("/export")} className="gap-2 text-sm py-2.5 px-6">
+            <WireButton filled accent className="gap-2 text-sm py-2.5 px-6" onClick={async() => {
+              const el = document.getElementById("export-capture")
+              let imageData: string | undefined
+              if(el) {
+                  try {
+                    const canvas = await html2canvas(el, {backgroundColor: "#ffffff", scale: 2, useCORS: true, logging: false})
+                    imageData = canvas.toDataURL("image/png")
+                  } catch(e) { console.warn("Chart capture failed:", e) }
+              }
+              const base = {title: info.label, subtitle: info.subtitle}
+              let payload;
+              if (method === "decision_tree") {
+                payload = {...base, insights: treeFindings, modelPerformance: [{label: "Precision", value: "78%"}, {label: "Recall", value: "72%"}, {label: "Accuracy", value: "85%"}], imageData}
+              } else if (method === "logistic_regression") {
+                payload = {...base, insights: regressionFindings, modelPerformance: [{label: "Precision", value: `${Math.round(lrResults.metrics.precision * 100)}%`}, {label: "Recall", value: `${Math.round(lrResults.metrics.recall * 100)}%`}, {label: "AUC Score", value: lrResults.metrics.auc.toFixed(2)}], imageData}
+              } else {
+                payload = {...base, insights: bayesFindings, modelPerformance: [{label: "Overall Accuracy", value: "64%"}, {label: "Top-3 Precision", value: "70%"}, {label: "Offence Classes", value: "11"}], imageData}
+              }
+              setExportPayload(payload)
+              navigate(`/export?from=${method}`)
+            }}>
               <Download className="w-4 h-4" /> Export Results
             </WireButton>
         </div>

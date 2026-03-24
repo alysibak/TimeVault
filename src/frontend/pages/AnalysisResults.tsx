@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import html2canvas from "html2canvas"
+import { setExportPayload } from "@/lib/exportStore"
 import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton } from "@/components/wireframe";
 import { SaveToDashboard } from "@/components/SaveToDashboard";
@@ -283,7 +285,8 @@ const AnalysisResults = () => {
             </div>
         </WireBox>
 
-        <WireBox dashed={false} label="PATTERN VISUALIZATION" accent="navy">
+        <div id="export-capture">
+          <WireBox dashed={false} label="PATTERN VISUALIZATION" accent="navy">
           <FullscreenPanel title={vizTitle}>
             <ReadingGuide lines={guide} method={method} />
 
@@ -391,6 +394,7 @@ const AnalysisResults = () => {
 
             <p className="text-xs text-muted-foreground font-body mt-3 italic">{captions[method] || captions.clustering}</p>
         </WireBox>
+        </div>
 
         {method === "heatmap" && (
           <WireBox dashed={false} label="DATA SUMMARY" accent="gold">
@@ -529,8 +533,19 @@ const AnalysisResults = () => {
 
         <div className="flex flex-wrap gap-3 justify-center items-center">
           <WireButton onClick={() => navigate("/advanced")}>← Change ML Configuration</WireButton>
-          <WireButton filled accent onClick={() => navigate("/export")} className="gap-2 text-sm py-2.5 px-6">
-              <Download className="w-4 h-4" /> Export Results
+          <WireButton filled accent className="gap-2 text-sm py-2.5 px-6" onClick={async () => {
+            const el = document.getElementById("export-capture")
+            let imageData: string | undefined
+            if (el) {
+                try {
+                  const canvas = await html2canvas(el, {backgroundColor: "#ffffff", scale: 2, useCORS: true, logging: false});
+                  imageData = canvas.toDataURL("image/png")
+                } catch(e) { console.warn("Chart capture failed:", e) }
+            }
+            setExportPayload({title: "Pattern Insights from Courts Martial Records", subtitle: vizTitle, insights: findings, imageData})
+            navigate(`/export?from=${method}`)
+          }}>
+            <Download className="w-4 h-4" /> Export Results
           </WireButton>
           <SaveToDashboard reportName={method === "clustering" ? "K-Means Clustering" : method === "hierarchical" ? "Hierarchical Clustering" : "Anomaly Detection"} reportType="Pattern Analysis" />
         </div>

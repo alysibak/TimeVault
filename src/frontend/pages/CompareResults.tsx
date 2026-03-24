@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import html2canvas from "html2canvas"
+import { setExportPayload } from "@/lib/exportStore"
 import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton } from "@/components/wireframe";
 import { Maximize2, X, HelpCircle, Loader2, BookOpen } from "lucide-react";
@@ -503,7 +505,7 @@ const CompareResults = () => {
         </div>
       )}
 
-      <div className="flex flex-col lg:flex-row gap-4">
+      <div id="export-capture" className="flex flex-col lg:flex-row gap-4">
         <Panel
           label="A"
           data={dataA}
@@ -527,7 +529,25 @@ const CompareResults = () => {
           parameters={{ mode, cat1, cat2 }}
         />
         <WireButton onClick={() => navigate("/compare")}>Adjust Comparison</WireButton>
-        <WireButton onClick={() => navigate("/export")}>Export</WireButton>
+        <WireButton onClick={async() => {
+          const el = document.getElementById("export-capture")
+          let imageData: string | undefined
+          if(el) {
+              try {
+                const canvas = await html2canvas(el, {backgroundColor: "#ffffff", scale: 2, useCORS: true, logging: false})
+                imageData = canvas.toDataURL("image/png")
+              } catch (e) {
+                console.warn("Chart capture failed:", e)
+              }
+          }
+          setExportPayload({
+            title: "Comparison Results",
+            subtitle: subtitle,
+            insights: ["Side-by-side comparison of courts martial patterns between selected groups."],
+            imageData,
+          })
+          navigate("/export?from=compare")
+        }}>Export</WireButton>
       </div>
 
       <HelpFloatMenu manualSectionId="um-compare" />
