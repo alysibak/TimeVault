@@ -4,6 +4,7 @@ import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton } from "@/components/wireframe";
 import { GitBranch, BarChart3, Grid3X3, Check, BookOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { HelpFloatMenu } from "@/components/HelpFloatMenu";
 
 const methods = [
   {
@@ -211,6 +212,7 @@ const Advanced = () => {
               {summary}
             </p>
         </div>
+      <HelpFloatMenu manualSectionId="um-ml" />
     </PageLayout>
   );
 };

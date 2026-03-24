@@ -1,5 +1,6 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { PageLayout } from "@/components/PageLayout";
+import { HelpFloatMenu } from "@/components/HelpFloatMenu";
 import { BarChart3, GitCompare, Search, Database, BookOpen } from "lucide-react";
 
 
@@ -23,6 +24,22 @@ const GuestMenu = () => {
         backButtonLabel="Back to Sign In"
         backButtonPath="/"
     >
+      <div className="flex items-center gap-4 mb-2">
+        <Link
+          to="/metadata"
+          className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+        >
+          <BookOpen className="w-3.5 h-3.5" />
+          View dataset information
+        </Link>
+        <Link
+          to="/user-manual#um-overview"
+          className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+        >
+          <BookOpen className="w-3.5 h-3.5" />
+          View in User Manual
+        </Link>
+      </div>
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
           {modules.map((m) => (
               <div
@@ -42,6 +59,7 @@ const GuestMenu = () => {
               </div>
           ))}
       </div>
+      <HelpFloatMenu manualSectionId="um-overview" />
     </PageLayout>
   );
 };

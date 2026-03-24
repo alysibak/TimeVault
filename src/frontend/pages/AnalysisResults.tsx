@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import html2canvas from "html2canvas"
+import { setExportPayload } from "@/lib/exportStore"
 import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton } from "@/components/wireframe";
 import { SaveToDashboard } from "@/components/SaveToDashboard";
+import { HelpFloatMenu } from "@/components/HelpFloatMenu";
 import { ChevronDown, ChevronUp, Maximize2, X, HelpCircle, Lightbulb, Info, Download, BookOpen } from "lucide-react";
 import {
   ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -208,13 +211,22 @@ const AnalysisResults = () => {
          <p className="text-sm text-muted-foreground font-body">
           These results summarize patterns identified in Canadian Expeditionary Force courts martial records. Look for groupings of similar unit types, concentrations of specific offences, and how rank structure relates to disciplinary outcomes.
         </p>
-        <Link
-            to="/user-manual#um-offence-trends"
-          className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
-        >
+        <div className="flex items-center gap-4">
+          <Link
+            to="/metadata"
+            className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+          >
             <BookOpen className="w-3.5 h-3.5" />
-          View in User Manual
-        </Link>
+            View dataset information
+          </Link>
+          <Link
+              to="/user-manual#um-offence-trends"
+            className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+          >
+              <BookOpen className="w-3.5 h-3.5" />
+            View in User Manual
+          </Link>
+        </div>
 
         {method === "clustering" && (
             <WireBox dashed={false} className="bg-navy/5 border-navy/20">
@@ -273,7 +285,8 @@ const AnalysisResults = () => {
             </div>
         </WireBox>
 
-        <WireBox dashed={false} label="PATTERN VISUALIZATION" accent="navy">
+        <div id="export-capture">
+          <WireBox dashed={false} label="PATTERN VISUALIZATION" accent="navy">
           <FullscreenPanel title={vizTitle}>
             <ReadingGuide lines={guide} method={method} />
 
@@ -381,6 +394,7 @@ const AnalysisResults = () => {
 
             <p className="text-xs text-muted-foreground font-body mt-3 italic">{captions[method] || captions.clustering}</p>
         </WireBox>
+        </div>
 
         {method === "heatmap" && (
           <WireBox dashed={false} label="DATA SUMMARY" accent="gold">
@@ -519,11 +533,24 @@ const AnalysisResults = () => {
 
         <div className="flex flex-wrap gap-3 justify-center items-center">
           <WireButton onClick={() => navigate("/advanced")}>← Change ML Configuration</WireButton>
-          <WireButton filled accent onClick={() => navigate("/export")} className="gap-2 text-sm py-2.5 px-6">
-              <Download className="w-4 h-4" /> Export Results
+          <WireButton filled accent className="gap-2 text-sm py-2.5 px-6" onClick={async () => {
+            const el = document.getElementById("export-capture")
+            let imageData: string | undefined
+            if (el) {
+                try {
+                  const canvas = await html2canvas(el, {backgroundColor: "#ffffff", scale: 2, useCORS: true, logging: false});
+                  imageData = canvas.toDataURL("image/png")
+                } catch(e) { console.warn("Chart capture failed:", e) }
+            }
+            setExportPayload({title: "Pattern Insights from Courts Martial Records", subtitle: vizTitle, insights: findings, imageData})
+            navigate(`/export?from=${method}`)
+          }}>
+            <Download className="w-4 h-4" /> Export Results
           </WireButton>
           <SaveToDashboard reportName={method === "clustering" ? "K-Means Clustering" : method === "hierarchical" ? "Hierarchical Clustering" : "Anomaly Detection"} reportType="Pattern Analysis" />
         </div>
+
+        <HelpFloatMenu manualSectionId="um-offence-trends" />
       </PageLayout>
   );
 };

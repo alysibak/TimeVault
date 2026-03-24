@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { PageLayout } from "@/components/PageLayout";
 import { WireButton } from "@/components/wireframe";
+import { HelpFloatMenu } from "@/components/HelpFloatMenu";
 import { Loader2, Check, Circle } from "lucide-react";
 
 const methodLabels: Record<string, string> = {
@@ -159,6 +160,7 @@ const AnalysisProcessing = () => {
               <WireButton onClick={() => navigate("/advanced")}>Cancel</WireButton>
           </div>
         </div>
+      <HelpFloatMenu manualSectionId="um-ml" />
     </PageLayout>
   );
 };
