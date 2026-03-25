@@ -115,7 +115,7 @@ function buildOffenceInsights(
     const peak = yearTotals.reduce((a, b) => b.total > a.total ? b : a);
     const direction = last.total > first.total ? "increased" : last.total < first.total ? "decreased" : "remained stable";
     const peakClause = peak.year !== last.year
-      ? ` Recorded cases peaked in ${peak.year} (${peak.total.toLocaleString()}), coinciding with major engagements on the Western Front.`
+      ? ` Recorded cases peaked in ${peak.year} (${peak.total.toLocaleString()})`
       : "";
 
     insights.push(
