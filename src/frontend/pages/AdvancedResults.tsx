@@ -1,5 +1,6 @@
 import { useSearchParams, useNavigate, Link } from "react-router-dom";
 import { useState } from "react";
+import html2canvas from "html2canvas"
 import { setExportPayload } from "@/lib/exportStore"
 import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton } from "@/components/wireframe";
