@@ -130,28 +130,62 @@ const UserManual = () => {
                             <p className="font-serif font-semibold text-sm group-hover:text-olive transition-colors">Machine Learning Analysis</p>
                           <ExternalLink className="w-3.5 h-3.5 text-muted-foreground/50 group-hover:text-olive mt-0.5 transition-colors ml-auto" />
                         </div>
-                      <div className="text-sm font-body text-muted-foreground space-y-2 leading-relaxed pl-8">
-                          <p>The Machine Learning Analysis module applies three machine learning methods to find patterns in courts martial records using soldier demographic data.</p>
-                            <p>The user selects which features to include in the analysis. Available features are:</p>
-                              <ul className="list-disc list-inside space-y-1 text-xs pl-2">
-                                <li>Rank, Unit Type, Birthplace</li>
-                                  <li>Occupation, Marital Status</li>
-                                <li>Enlistment Year, Birth Year</li>
-                              </ul>
-                          <p>Three analysis methods are available, each answering a different question:</p>
-                            <div className="space-y-2 mt-2">
-                                {[{title: "Decision Tree", desc: "Discovers the rules and conditions that predict whether a soldier was court-martialled. Results are displayed as a tree diagram that can be viewed in vertical or horizontal layout."},
-                                    {title: "Logistic Regression", desc: "Ranks how strongly each feature value increases or decreases court martial likelihood. Results are shown as a horizontal bar chart of coefficients, sortable by magnitude or direction."},
-                                  {title: "Naive Bayes", desc: "Predicts which offence a court-martialled soldier was charged with based on their profile. Results appear as a confusion matrix heatmap with switchable axes."},
-                                ].map((item) => (
-                                  <div key={item.title} className="border-l-2 border-olive/30 pl-3">
-                                        <p className="font-serif font-medium text-xs text-foreground">{item.title}</p>
-                                      <p className="text-xs">{item.desc}</p>
-                                  </div>
-                                ))}
+                        <div className="text-sm font-body text-muted-foreground space-y-2 leading-relaxed pl-8">
+                            <p>The Machine Learning Analysis module uses three different algorithms to uncover patterns between soldier demographics and disciplinary outcomes during WWI.</p>
+
+                            <p className="font-medium text-foreground text-xs uppercase tracking-wide mt-3">How to use</p>
+                            <ol className="list-decimal list-inside space-y-1 text-xs pl-2">
+                                <li>Select one of three analysis methods (Decision Tree, Logistic Regression, or Naive Bayes)</li>
+                                <li>Choose which demographic features to include (minimum 2 required for the decision tree method)</li>
+                                <li>Click "Run Analysis" to generate the results</li>
+                            </ol>
+
+                            <p className="font-medium text-foreground text-xs uppercase tracking-wide mt-3">Available features</p>
+                            <p className="text-xs">Each method draws on the following soldier characteristics taken from the original enlistment records. Users may select which features to include in the analysis, with a minimum of two required.</p>
+                            <ul className="list-disc list-inside space-y-1 text-xs pl-2">
+                                <li><span className="font-semibold">Rank:</span> The military rank held at the time of enlistment, such as Private, Corporal, or Sergeant.</li>
+                                <li><span className="font-semibold">Birthplace:</span> The place of birth as recorded on the enlistment form.</li>
+                                <li><span className="font-semibold">Occupation:</span> The civilian occupation held prior to enlisting in the Canadian Expeditionary Force.</li>
+                                <li><span className="font-semibold">Marital Status:</span> Whether the soldier was recorded as Single, Married, or Widower at the time of enlistment.</li>
+                                <li><span className="font-semibold">Enlistment Year:</span> The calendar year in which the soldier formally enlisted (1914 through 1918).</li>
+                                <li><span className="font-semibold">Birth Year:</span> The year of birth as stated on the enlistment record.</li>
+                            </ul>
+
+                            <p className="font-medium text-foreground text-xs uppercase tracking-wide mt-3">Analysis methods</p>
+                            <div className="space-y-4 mt-2">
+                                <div className="border-l-2 border-olive/30 pl-3 space-y-2">
+                                    <p className="font-serif font-medium text-sm text-foreground">Decision Tree: Predicting Court Martial</p>
+                                    <p className="text-xs">The Decision Tree model addresses a straightforward question: given what we know about a soldier's background at enlistment, can we predict whether that soldier would later face a court martial? To answer this, the algorithm examines the full enlistment dataset of over 57,000 soldiers and labels each one as either court-martialled or not, based on whether they appear in the court martial records.</p>
+                                    <p className="text-xs">The model works by repeatedly splitting the dataset on the feature that best separates court-martialled soldiers from everyone else. For instance, the first split might divide soldiers by enlistment year, because soldiers who enlisted in certain years were more likely to face disciplinary proceedings. Each subsequent split refines this further, creating a branching flowchart of rules that traces different paths through the data.</p>
+                                    <p className="text-xs">The result is a visual decision tree that can be explored in vertical, horizontal, or plain text format. Alongside the tree, the system generates key findings that summarize which features matter most, which categories of soldiers had the highest or lowest court martial rates, and how the model performs overall.</p>
+                                    <p className="text-xs">On the results page, a dedicated "How to Read the Tree" section explains how the model encodes categorical features into alphabetical codes. For example, a rank like "Private" might be encoded as the number 8, sorted alphabetically among all rank values. This encoding is necessary for the algorithm to process text values, and the reference tables on the results page make it easy to look up what each code means.</p>
+                                    <p className="text-xs">This method is most useful when the goal is to understand the decision rules and conditions that distinguish court-martialled soldiers from the general enlistment population.</p>
+                                </div>
+                                <div className="border-l-2 border-olive/30 pl-3 space-y-2">
+                                    <p className="font-serif font-medium text-sm text-foreground">Logistic Regression: Ranking Feature Importance</p>
+                                    <p className="text-xs">The Logistic Regression model tackles a related but distinct question: across all the demographic features, which specific values have the strongest influence on the likelihood of being court-martialled? Rather than building a tree of branching rules, this model calculates a numerical coefficient for every possible value of every feature.</p>
+                                    <p className="text-xs">A positive coefficient means that holding a particular value (for example, being a Labourer, or enlisting in 1916) is associated with a higher probability of court martial. A negative coefficient means the opposite. The magnitude of the coefficient reflects the strength of that association. The results are presented as a horizontal bar chart, making it visually clear which factors push the probability up and which pull it down.</p>
+                                    <p className="text-xs">This approach is particularly valuable for researchers who want a ranked summary of risk factors rather than a set of branching rules. It answers "how much does each feature matter?" in a single, easy to read visualization and is especially helpful for comparing the relative influence of different occupations, birthplaces, or ranks side by side.</p>
+                                </div>
+                                <div className="border-l-2 border-olive/30 pl-3 space-y-2">
+                                    <p className="font-serif font-medium text-sm text-foreground">Naive Bayes: Predicting Offence Type</p>
+                                    <p className="text-xs">The Naive Bayes model asks a fundamentally different question from the other two methods. Instead of predicting whether a soldier was court-martialled, it focuses exclusively on soldiers who were court-martialled and attempts to predict which offence they were charged with based on their demographic profile.</p>
+                                    <p className="text-xs">The algorithm works by building probability tables for each offence type. It learns, for example, that soldiers with a certain combination of rank, occupation, and birthplace were historically more likely to be charged with desertion than with drunkenness. When given a new soldier's profile, it calculates the probability of each offence and selects the most likely one.</p>
+                                    <p className="text-xs">The results are displayed as a confusion matrix heatmap, which is a grid showing how often the model correctly predicted each offence type and where it made mistakes. Offences that appear clustered together in the matrix share similar demographic profiles, suggesting that certain types of soldiers tended to face similar categories of disciplinary charges. This can reveal interesting patterns about how military discipline intersected with the social backgrounds of soldiers during the war.</p>
+                                </div>
                             </div>
-                          <p className="italic text-xs mt-2">Machine learning results are exploratory tools for research, not predictive models.</p>
-                      </div>
+
+                            <p className="font-medium text-foreground text-xs uppercase tracking-wide mt-3">Understanding the metrics</p>
+                            <p className="text-xs">Each model is evaluated using three standard performance metrics. These numbers help users understand how well the model performed and what its limitations are.</p>
+                            <div className="space-y-2 text-xs pl-2">
+                                <p><span className="font-semibold">Accuracy</span> measures the overall percentage of predictions that were correct, whether the model said "court-martialled" or "not court-martialled." While this may seem like the most intuitive metric, it can be misleading with imbalanced data. Because only about 1.6% of soldiers were actually court-martialled, a model that blindly predicted "not court-martialled" for everyone would still achieve roughly 98% accuracy while being completely useless.</p>
+                                <p><span className="font-semibold">Precision</span> measures, among all soldiers the model flagged as court-martialled, how many truly were. A low precision value (around 2%) is expected and reflects the extreme imbalance in the dataset. The model deliberately casts a wide net to catch as many court-martialled soldiers as possible, which inevitably means it also flags many soldiers who were not actually court-martialled. This is not a flaw but rather a conscious trade-off in the model design.</p>
+                                <p><span className="font-semibold">Recall</span> measures, among all soldiers who were genuinely court-martialled, how many the model successfully identified. A higher recall means the model is doing a better job of finding the court-martialled soldiers within the much larger population. This is the metric that matters most for this type of analysis, because the primary goal is to discover what demographic patterns are associated with court martial, not to build a screening tool.</p>
+                            </div>
+                            <p className="text-xs mt-2">The model uses a technique called balanced class weighting, which instructs the algorithm to treat the small group of court-martialled soldiers as equally important to the much larger group who were not. Without this adjustment, the model would learn to ignore the minority class entirely and simply predict "not court-martialled" for every soldier. The trade-off is that the model achieves higher recall at the expense of lower precision, which is the appropriate choice for exploratory historical analysis.</p>
+
+                            <p className="italic text-xs mt-3">Machine learning results produced by this system are exploratory tools intended to support historical research. They reveal statistical patterns in the archival data but should always be interpreted alongside broader historical context, including the social conditions, military practices, and administrative realities of the First World War.</p>
+                        </div>
                     </Link>
 
                     <Link to="/metadata" id="um-dataset" className="block border border-border rounded-sm p-4 space-y-3 scroll-mt-4 group hover:border-olive/50 hover:shadow-md hover:bg-olive/[0.03] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer">
