@@ -1,18 +1,21 @@
-import { useState, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import html2canvas from "html2canvas"
+import { setExportPayload } from "@/lib/exportStore";
 import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton } from "@/components/wireframe";
 import { WireChartTypeSelector } from "@/components/wireframe/WireChartTypeSelector";
 import { MultiSelectDropdown } from "@/components/MultiSelectDropdown";
-import { SampleChart } from "@/components/SampleChart";
 import type { ChartType } from "@/components/wireframe/WireChartTypeSelector";
-import { Maximize2, X, Download, Info, HelpCircle, BookOpen, Lightbulb, History } from "lucide-react";
+import { Maximize2, X, Download, Info, HelpCircle, BookOpen, Lightbulb, History, Loader2 } from "lucide-react";
 import { SaveToDashboard } from "@/components/SaveToDashboard";
+import { HelpFloatMenu } from "@/components/HelpFloatMenu";
 import { OFFENCES } from "@/data/offences";
 import { RANKS } from "@/data/ranks";
-import { BATTALIONS } from "@/data/battalions";
+import { UNIT_TYPES } from "@/data/unitTypes";
 import {
   BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
+  ScatterChart, Scatter,
   XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Legend,
 } from "recharts";
 import {
@@ -22,96 +25,195 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
+// - Types -
 
+interface NameValue { name: string; value: number; }
+interface GroupRow { group: string; [offence: string]: string | number; }
+interface TrendRow { year: string; [offence: string]: string | number; }
 
-const topData = [
-    { name: "Desertion", value: 1847 },
-    { name: "Drunkenness", value: 1423 },
-    { name: "Disobedience", value: 1189 },
-    { name: "Absence Without Leave", value: 1065 },
-    { name: "Conduct Prejudicial", value: 742 },
-    { name: "Insubordination", value: 531 },
-    { name: "Theft", value: 398 },
-    { name: "Neglect of Duty", value: 312 },
-    { name: "Self-Inflicted Wound", value: 187 },
-    { name: "Striking Superior", value: 142 },
-];
+interface TrendsData {
+  commonOffences: NameValue[];
+  distribution: NameValue[];
+  trendsOverTime: TrendRow[];
+  byGroup: {
+    rank: GroupRow[];
+    unit: GroupRow[];
+    occupation: GroupRow[];
+    birthplace: GroupRow[];
+  };
+}
 
-const distData = [
-    { name: "Desertion", value: 28 },
-    { name: "Drunkenness", value: 22 },
-    { name: "Disobedience", value: 19 },
-    { name: "AWOL", value: 17 },
-    { name: "Other", value: 14 },
-];
-const trendsData = [
-    { year: "1914", Desertion: 120, Drunkenness: 95, Disobedience: 78, AWOL: 65 },
-    { year: "1915", Desertion: 310, Drunkenness: 280, Disobedience: 195, AWOL: 170 },
-    { year: "1916", Desertion: 520, Drunkenness: 410, Disobedience: 340, AWOL: 295 },
-    { year: "1917", Desertion: 580, Drunkenness: 420, Disobedience: 365, AWOL: 340 },
-    { year: "1918", Desertion: 317, Drunkenness: 218, Disobedience: 211, AWOL: 195 },
-];
-
-const byRank = [
-    { group: "Private", Desertion: 1520, Drunkenness: 1180, Disobedience: 980 },
-    { group: "Corporal", Desertion: 185, Drunkenness: 140, Disobedience: 120 },
-    { group: "Sergeant", Desertion: 92, Drunkenness: 68, Disobedience: 55 },
-    { group: "Lieutenant", Desertion: 35, Drunkenness: 25, Disobedience: 22 },
-    { group: "Captain", Desertion: 15, Drunkenness: 10, Disobedience: 12 },
-];
-
-const byUnit = [
-    { group: "1st Bn", Desertion: 210, Drunkenness: 165, Disobedience: 140 },
-    { group: "3rd Bn", Desertion: 195, Drunkenness: 180, Disobedience: 125 },
-    { group: "7th Bn", Desertion: 175, Drunkenness: 140, Disobedience: 155 },
-    { group: "10th Bn", Desertion: 160, Drunkenness: 130, Disobedience: 110 },
-    { group: "13th Bn", Desertion: 145, Drunkenness: 155, Disobedience: 95 },
-];
-
-const byOccupation = [
-    { group: "Agriculture", Desertion: 520, Drunkenness: 380, Disobedience: 310 },
-    { group: "Industrial", Desertion: 480, Drunkenness: 410, Disobedience: 340 },
-    { group: "Maritime", Desertion: 210, Drunkenness: 185, Disobedience: 145 },
-    { group: "Professional", Desertion: 145, Drunkenness: 120, Disobedience: 105 },
-    { group: "Service", Desertion: 280, Drunkenness: 230, Disobedience: 190 },
-];
-
-const byBirthplace = [
-    { group: "Ontario", Desertion: 480, Drunkenness: 390, Disobedience: 320 },
-    { group: "Quebec", Desertion: 310, Drunkenness: 250, Disobedience: 210 },
-    { group: "Manitoba", Desertion: 195, Drunkenness: 165, Disobedience: 140 },
-    { group: "Alberta", Desertion: 180, Drunkenness: 150, Disobedience: 125 },
-    { group: "B.C.", Desertion: 170, Drunkenness: 140, Disobedience: 115 },
-];
+// - Constants -
 
 const COLORS = [
-    "hsl(var(--olive))",
-    "hsl(var(--navy))",
-    "hsl(var(--rust))",
-    "hsl(var(--gold))",
-    "hsl(var(--teal))",
-    "hsl(var(--copper))",
+  "hsl(var(--rust))",
+  "hsl(var(--navy))",
+  "hsl(var(--olive))",
+  "hsl(var(--gold))",
+  "hsl(var(--teal))",
+  "hsl(var(--copper))",
 ];
-
-const LINE_COLORS: Record<string, string> = {
-    Desertion: "hsl(var(--rust))",
-    Drunkenness: "hsl(var(--olive))",
-    Disobedience: "hsl(var(--navy))",
-    AWOL: "hsl(var(--gold))",
-};
-const breakdownMap: Record<string, typeof byRank> = {
-    rank: byRank,
-    unit: byUnit,
-    occupation: byOccupation,
-    birthplace: byBirthplace,
-};
 
 const bdOptions = [
-    { value: "rank", label: "Rank" },
-    { value: "unit", label: "Unit" },
-    { value: "occupation", label: "Occupation" },
-    { value: "birthplace", label: "Birthplace" },
+  { value: "rank",       label: "Rank" },
+  { value: "unit",       label: "Unit Type" },
+  { value: "occupation", label: "Occupation" },
+  { value: "birthplace", label: "Birthplace" },
 ];
+
+// - RealChart component -
+
+const RealChart = ({
+  data,
+  chartType,
+  primaryKey,
+  visibleKeys,
+}: {
+  data: any[];
+  chartType: ChartType;
+  primaryKey: string;
+  visibleKeys?: string[];
+}) => {
+  if (!data.length) {
+    return (
+      <div className="flex items-center justify-center h-full text-sm text-muted-foreground font-body">
+        No data to display.
+      </div>
+    );
+  }
+
+  const allKeys = Array.from(
+    data.reduce((keys, row) => {
+      Object.keys(row).forEach(k => { if (k !== primaryKey) keys.add(k); });
+      return keys;
+    }, new Set<string>())
+  ) as string[];
+
+  const seriesKeys = visibleKeys ? allKeys.filter(k => visibleKeys.includes(k)) : allKeys;
+
+  // For simple {name, value} data (commonOffences, distribution)
+  const isSimple = primaryKey === "name" && allKeys.length === 1 && allKeys[0] === "value";
+
+  if (chartType === "table") {
+    return (
+      <div className="overflow-auto h-full">
+        <table className="w-full text-xs font-body border-collapse">
+          <thead>
+            <tr className="border-b border-border">
+              <th className="text-left p-2 text-muted-foreground uppercase tracking-wide">
+                {primaryKey.replace(/_/g, " ")}
+              </th>
+              {seriesKeys.map(k => (
+                <th key={k} className="text-right p-2 text-muted-foreground uppercase tracking-wide">{k}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((row, i) => (
+              <tr key={i} className="border-b border-border/50 hover:bg-olive/8">
+                <td className="p-2">{String(row[primaryKey])}</td>
+                {seriesKeys.map(k => (
+                  <td key={k} className="p-2 text-right">{row[k] ?? 0}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+
+  if (chartType === "pie") {
+    const pieData = isSimple
+      ? data
+      : seriesKeys.map(k => ({
+          name: k,
+          value: data.reduce((sum, row) => sum + Number(row[k] || 0), 0),
+        }));
+    return (
+      <ResponsiveContainer width="100%" height="100%">
+        <PieChart>
+          <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius="70%">
+            {pieData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+          </Pie>
+          <RechartsTooltip contentStyle={{ fontSize: 11, borderRadius: 4, borderColor: "hsl(var(--border))" }} />
+          <Legend wrapperStyle={{ fontSize: 11 }} formatter={(v) => v.length > 30 ? v.slice(0, 30) + "..." : v} />
+        </PieChart>
+      </ResponsiveContainer>
+    );
+  }
+
+  if (chartType === "scatter") {
+    const scatterData = data.map(row => ({
+      [primaryKey]: row[primaryKey],
+      count: seriesKeys.reduce((sum, k) => sum + Number(row[k] || 0), 0),
+    }));
+    return (
+      <ResponsiveContainer width="100%" height="100%">
+        <ScatterChart>
+          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+          <XAxis dataKey={primaryKey} tick={{ fontSize: 11 }} />
+          <YAxis dataKey="count" tick={{ fontSize: 11 }} />
+          <RechartsTooltip contentStyle={{ fontSize: 11, borderRadius: 4, borderColor: "hsl(var(--border))" }} />
+          <Scatter data={scatterData} fill={COLORS[0]} />
+        </ScatterChart>
+      </ResponsiveContainer>
+    );
+  }
+
+  if (chartType === "line") {
+    return (
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={data}>
+          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+          <XAxis dataKey={primaryKey} tick={{ fontSize: 11 }} />
+          <YAxis tick={{ fontSize: 11 }} />
+          <RechartsTooltip contentStyle={{ fontSize: 11, borderRadius: 4, borderColor: "hsl(var(--border))" }} />
+          <Legend wrapperStyle={{ fontSize: 11 }} formatter={(v) => v.length > 25 ? v.slice(0, 25) + "..." : v} />
+          {seriesKeys.map((k, i) => (
+            <Line key={k} type="monotone" dataKey={k} stroke={COLORS[i % COLORS.length]}
+              strokeWidth={2} dot={{ fill: COLORS[i % COLORS.length], r: 3 }} />
+          ))}
+        </LineChart>
+      </ResponsiveContainer>
+    );
+  }
+
+  // Default: bar (horizontal for simple name/value, stacked vertical for multi-series)
+  if (isSimple) {
+    return (
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data} layout="vertical" margin={{ left: 20 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+          <XAxis type="number" tick={{ fontSize: 10 }} />
+          <YAxis type="category" dataKey="name" tick={{ fontSize: 10 }} width={150} />
+          <RechartsTooltip contentStyle={{ fontSize: 11, borderRadius: 4, borderColor: "hsl(var(--border))" }} />
+          <Bar dataKey="value" radius={[0, 3, 3, 0]}>
+            {data.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    );
+  }
+
+  return (
+    <ResponsiveContainer width="100%" height="100%">
+      <BarChart data={data}>
+        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+        <XAxis dataKey={primaryKey} tick={{ fontSize: 10 }} interval={0} angle={-15} textAnchor="end" height={50} />
+        <YAxis tick={{ fontSize: 10 }} />
+        <RechartsTooltip contentStyle={{ fontSize: 11, borderRadius: 4, borderColor: "hsl(var(--border))" }} />
+        <Legend wrapperStyle={{ fontSize: 11 }} formatter={(v) => v.length > 25 ? v.slice(0, 25) + "..." : v} />
+        {seriesKeys.map((k, i) => (
+          <Bar key={k} dataKey={k} stackId="a" fill={COLORS[i % COLORS.length]}
+            radius={i === seriesKeys.length - 1 ? [3, 3, 0, 0] : undefined} />
+        ))}
+      </BarChart>
+    </ResponsiveContainer>
+  );
+};
+
+// - Sub-components -
 
 const SectionBox = ({ title, description, accent, children }: { title: string; description?: string; accent: string; children: React.ReactNode }) => (
   <WireBox dashed={false} accent={accent as any}>
@@ -122,8 +224,6 @@ const SectionBox = ({ title, description, accent, children }: { title: string; d
     {children}
   </WireBox>
 );
-
-
 
 const InsightBox = ({ items }: { items: string[] }) => (
   <div className="mt-4 p-4 bg-muted/30 border border-border rounded-md">
@@ -157,7 +257,7 @@ const Overlay = ({ title, onClose, children }: { title: string; onClose: () => v
   <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex flex-col overflow-auto" onClick={onClose}>
     <div className="flex items-center justify-between px-6 py-4 border-b border-border" onClick={(e) => e.stopPropagation()}>
       <span className="text-sm font-body font-semibold uppercase tracking-widest text-olive">{title}</span>
-      <button onClick={onClose} className="p-2 rounded-sm hover:bg-muted transition-colors">
+      <button onClick={onClose} className="p-2 rounded-sm hover:bg-olive/10 hover:shadow-sm transition-all duration-200">
         <X className="w-5 h-5 text-muted-foreground" />
       </button>
     </div>
@@ -167,55 +267,54 @@ const Overlay = ({ title, onClose, children }: { title: string; onClose: () => v
   </div>
 );
 
+const LoadingChart = () => (
+  <div className="flex items-center justify-center h-full gap-2 text-muted-foreground">
+    <Loader2 className="w-5 h-5 animate-spin" />
+    <span className="text-sm font-body">Loading data...</span>
+  </div>
+);
+
+// - Main component -
+
 const CourtsMartialAnalysis = () => {
-    const navigate = useNavigate();
-    const [yearStart, setYearStart] = useState("1914");
-    const [yearEnd, setYearEnd] = useState("1918");
+  const navigate = useNavigate();
+
+  // Filter state
+  const [yearStart, setYearStart] = useState("1914");
+  const [yearEnd, setYearEnd] = useState("1918");
   const [ranks, setRanks] = useState<Set<string>>(new Set());
   const [units, setUnits] = useState<Set<string>>(new Set());
-    const [offenceTypes, setOffenceTypes] = useState<Set<string>>(new Set());
+  const [offenceTypes, setOffenceTypes] = useState<Set<string>>(new Set());
+
+  // Applied filters (only updated when Apply is clicked)
+  const [appliedFilters, setAppliedFilters] = useState({
+    yearStart: "1914",
+    yearEnd: "1918",
+    ranks: [] as string[],
+    units: [] as string[],
+    offenceCodes: [] as string[],
+  });
+
+  // Data state
+  const [data, setData] = useState<TrendsData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // UI state
   const [topChartType, setTopChartType] = useState<ChartType>("bar");
-    const [distChartType, setDistChartType] = useState<ChartType>("pie");
+  const [distChartType, setDistChartType] = useState<ChartType>("pie");
   const [trendsChartType, setTrendsChartType] = useState<ChartType>("line");
-    const [breakdownChartType, setBreakdownChartType] = useState<ChartType>("bar");
-    const [fullscreen, setFullscreen] = useState<string | null>(null);
-
+  const [breakdownChartType, setBreakdownChartType] = useState<ChartType>("bar");
+  const [fullscreen, setFullscreen] = useState<string | null>(null);
   const [groupBy, setBreakdownDimension] = useState("rank");
+  const [visibleOffences, setVisibleOffences] = useState<Set<string>>(new Set());
 
-  const [visibleOffences, setVisibleOffences] = useState<Set<string>>(
-      new Set(["Desertion", "Drunkenness", "Disobedience", "AWOL"])
-  );
+  // Dropdown options
+  const unitOpts = useMemo(() => UNIT_TYPES.map((u) => ({ id: u, label: u })), []);
+  const offenceOpts = useMemo(() => OFFENCES.map((o) => ({ id: o.code, label: `${o.code} - ${o.description}` })), []);
+  const rankOpts = useMemo(() => RANKS.map((r) => ({ id: r, label: r })), []);
 
-  const toggleOffence = (offence: string) => {
-      setVisibleOffences((prev) => {
-        const next = new Set(prev);
-        if (next.has(offence)) next.delete(offence);
-        else next.add(offence);
-        return next;
-      });
-  };
-
-  const clearAll = () => {
-      setYearStart("1914");
-      setYearEnd("1918");
-      setRanks(new Set());
-      setUnits(new Set());
-      setOffenceTypes(new Set());
-  };
-
-  const unitOpts = useMemo(() =>
-      Object.entries(BATTALIONS).slice(0, 20).map(([k, v]) => ({ id: k, label: v })),
-      []
-  );
-  const offenceOpts = useMemo(() =>
-    OFFENCES.map((o) => ({ id: o.code, label: `${o.code} – ${o.description}` })),
-    []
-  );
-  const rankOpts = useMemo(() =>
-      RANKS.map((r) => ({ id: r, label: r })),
-      []
-  );
-
+  // Dropdown handlers
   const toggleIn = <T,>(setter: React.Dispatch<React.SetStateAction<Set<T>>>, val: T) =>
     setter(prev => { const n = new Set(prev); n.has(val) ? n.delete(val) : n.add(val); return n; });
   const addAll = <T,>(setter: React.Dispatch<React.SetStateAction<Set<T>>>, vals: T[]) =>
@@ -223,236 +322,216 @@ const CourtsMartialAnalysis = () => {
   const removeAll = <T,>(setter: React.Dispatch<React.SetStateAction<Set<T>>>, vals: T[]) =>
     setter(prev => { const n = new Set(prev); vals.forEach(v => n.delete(v)); return n; });
 
-  const filterText = [
-    `${yearStart}–${yearEnd}`,
-    ranks.size > 0 && `Rank: ${Array.from(ranks).slice(0, 2).join(", ")}${ranks.size > 2 ? ` +${ranks.size - 2}` : ""}`,
-    units.size > 0 && `Unit: ${Array.from(units).slice(0, 2).map(u => BATTALIONS[Number(u)]?.split(" (")[0] || u).join(", ")}${units.size > 2 ? ` +${units.size - 2}` : ""}`,
-    offenceTypes.size > 0 && `Offence: ${Array.from(offenceTypes).slice(0, 2).map(c => OFFENCES.find(o => o.code === c)?.description.slice(0, 20) || c).join(", ")}${offenceTypes.size > 2 ? ` +${offenceTypes.size - 2}` : ""}`,
-  ].filter(Boolean).join(" · ");
-
-  const hasFilters = ranks.size > 0 || units.size > 0 || offenceTypes.size > 0 || yearStart !== "1914" || yearEnd !== "1918";
-
-  const rankLabel = ranks.size > 0 ? Array.from(ranks).join(", ") : "All Ranks";
-  const unitLabel = units.size > 0 ? Array.from(units).map(u => BATTALIONS[Number(u)]?.split(" (")[0] || u).join(", ") : "All Units";
-  const offenceLabel = offenceTypes.size > 0
-    ? Array.from(offenceTypes).slice(0, 3).map(c => OFFENCES.find(o => o.code === c)?.description || c).join(", ") + (offenceTypes.size > 3 ? ` +${offenceTypes.size - 3} more` : "")
-    : "All Offences";
-  const yearLabel = `${yearStart}–${yearEnd}`;
-
-  const offenceNameMap: Record<string, string> = {
-      "12": "Desertion", "19": "Drunkenness", "9": "Disobedience",
-      "15": "Absence Without Leave", "40": "Conduct Prejudicial",
-      "10": "Insubordination", "41": "Theft", "11": "Neglect of Duty",
-      "8": "Striking Superior",
+  const clearAll = () => {
+    setYearStart("1914");
+    setYearEnd("1918");
+    setRanks(new Set());
+    setUnits(new Set());
+    setOffenceTypes(new Set());
+    setAppliedFilters({
+      yearStart: "1914",
+      yearEnd: "1918",
+      ranks: [],
+      units: [],
+      offenceCodes: [],
+    });
   };
 
-  const pickedNames = useMemo(() => {
-    if (offenceTypes.size === 0) return null;
-    return new Set(Array.from(offenceTypes).map(code => offenceNameMap[code]).filter(Boolean));
-  }, [offenceTypes]);
-
-  const topFiltered = useMemo(() => {
-    if (!pickedNames) return topData;
-    return topData.filter(d => pickedNames.has(d.name));
-  }, [pickedNames]);
-
-  const distFiltered = useMemo(() => {
-    if (!pickedNames) return distData;
-    const filtered = distData.filter(d => pickedNames.has(d.name));
-    if (filtered.length === 0) return distData;
-    const total = filtered.reduce((s, d) => s + d.value, 0);
-    return filtered.map(d => ({ ...d, value: Math.round((d.value / total) * 100) }));
-  }, [pickedNames]);
-
-  const trendsFiltered = useMemo(() => {
-    return trendsData.filter(d => Number(d.year) >= Number(yearStart) && Number(d.year) <= Number(yearEnd));
-  }, [yearStart, yearEnd]);
-
-  const bdFiltered = useMemo(() => {
-    const data = breakdownMap[groupBy] || byRank;
-    if (groupBy === "rank" && ranks.size > 0) {
-      return data.filter(d => ranks.has(d.group));
+  // Fetch data when appliedFilters changes
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/trends", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(appliedFilters),
+      });
+      if (!response.ok) {
+        const err = await response.json();
+        setError(err.error || "An error occurred.");
+        return;
+      }
+      const result: TrendsData = await response.json();
+      setData(result);
+      // Collect all offence keys across all years
+      const keys = new Set<string>();
+      result.trendsOverTime.forEach(row => {
+        Object.keys(row).forEach(k => { if (k !== "year") keys.add(k); });
+      });
+      setVisibleOffences(keys);
+    } catch (e) {
+      setError("Failed to connect to the server.");
+    } finally {
+      setLoading(false);
     }
-    return data;
-  }, [groupBy, ranks]);
+  }, [appliedFilters]);
 
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
+  // Apply button handler
+  const handleApply = () => {
+    setAppliedFilters({
+      yearStart,
+      yearEnd,
+      ranks: Array.from(ranks),
+      units: Array.from(units),
+      offenceCodes: Array.from(offenceTypes),
+    });
+  };
 
-  const topTitle = hasFilters
-    ? `Most Common Offences — ${offenceTypes.size > 0 ? offenceLabel : "All Offences"} (${yearLabel})`
-    : "Most Common Courts Martial Offences";
+  // Derived display values
+  const hasFilters = ranks.size > 0 || units.size > 0 || offenceTypes.size > 0 || yearStart !== "1914" || yearEnd !== "1918";
+  const yearLabel = `${appliedFilters.yearStart}-${appliedFilters.yearEnd}`;
+  const rankLabel = appliedFilters.ranks.length > 0 ? appliedFilters.ranks.join(", ") : "All Ranks";
+  const unitLabel = appliedFilters.units.length > 0 ? appliedFilters.units.join(", ") : "All Unit Types";
+
+  const filterText = [
+    `${yearStart}-${yearEnd}`,
+    ranks.size > 0 && `Rank: ${Array.from(ranks).slice(0, 2).join(", ")}${ranks.size > 2 ? ` +${ranks.size - 2}` : ""}`,
+    units.size > 0 && `Unit Type: ${Array.from(units).slice(0, 2).join(", ")}${units.size > 2 ? ` +${units.size - 2}` : ""}`,
+    offenceTypes.size > 0 && `Offence: ${Array.from(offenceTypes).slice(0, 2).join(", ")}${offenceTypes.size > 2 ? ` +${offenceTypes.size - 2}` : ""}`,
+  ].filter(Boolean).join(" - ");
+
+  // Derived chart data
+  const commonOffences = data?.commonOffences ?? [];
+  const distribution = data?.distribution ?? [];
+  const trendsOverTime = data?.trendsOverTime ?? [];
+  const byGroupData = data?.byGroup[groupBy as keyof TrendsData["byGroup"]] ?? [];
+
+  // Get unique offence keys from trends data for toggle buttons
+  const trendOffences = useMemo(() => {
+    const keys = new Set<string>();
+    trendsOverTime.forEach(row => {
+      Object.keys(row).forEach(k => { if (k !== "year") keys.add(k); });
+    });
+    return Array.from(keys);
+  }, [trendsOverTime]);
+
+  const toggleOffence = (offence: string) => {
+    setVisibleOffences(prev => {
+      const next = new Set(prev);
+      next.has(offence) ? next.delete(offence) : next.add(offence);
+      return next;
+    });
+  };
+
+  // Section titles and descriptions
+  const topTitle = hasFilters ? `Most Common Offences (${yearLabel})` : "Most Common Courts Martial Offences";
   const topDesc = hasFilters
-    ? `Showing the most frequent offences${ranks.size > 0 ? ` for ${rankLabel}` : ""}${units.size > 0 ? ` in ${unitLabel}` : ""} during ${yearLabel}.`
+    ? `Showing the most frequent offences${appliedFilters.ranks.length > 0 ? ` for ${rankLabel}` : ""}${appliedFilters.units.length > 0 ? ` in ${unitLabel}` : ""} during ${yearLabel}.`
     : "This chart shows the offences that appeared most frequently in the dataset.";
 
-  const distTitle = hasFilters
-    ? `Offence Distribution — ${yearLabel}`
-    : "Offence Distribution";
+  const distTitle = hasFilters ? `Offence Distribution - ${yearLabel}` : "Offence Distribution";
   const distDesc = hasFilters
-    ? `Percentage breakdown of offences${ranks.size > 0 ? ` among ${rankLabel}` : ""}${units.size > 0 ? ` in ${unitLabel}` : ""}.`
+    ? `Percentage breakdown of offences${appliedFilters.ranks.length > 0 ? ` among ${rankLabel}` : ""}${appliedFilters.units.length > 0 ? ` in ${unitLabel}` : ""}.`
     : "This chart shows how the different offence types compare as a percentage of all recorded courts martial cases.";
 
   const trendsTitle = `Offence Trends Over Time (${yearLabel})`;
   const trendsDesc = hasFilters
-    ? `Offence frequency over ${yearLabel}${ranks.size > 0 ? ` for ${rankLabel}` : ""}${units.size > 0 ? ` in ${unitLabel}` : ""}.`
+    ? `Offence frequency over ${yearLabel}${appliedFilters.ranks.length > 0 ? ` for ${rankLabel}` : ""}${appliedFilters.units.length > 0 ? ` in ${unitLabel}` : ""}.`
     : "This chart shows how the frequency of courts martial offences changed during the course of the war.";
 
   const bdLabel = bdOptions.find(o => o.value === groupBy)?.label || "Group";
-  const bdTitle = hasFilters
-    ? `Offences by ${bdLabel} — ${yearLabel}`
-    : `Offences by Rank or Unit`;
+  const bdTitle = hasFilters ? `Offences by ${bdLabel} - ${yearLabel}` : `Offences by Rank or Unit Type`;
   const bdDesc = hasFilters
-    ? `Distribution of offences across ${bdLabel.toLowerCase()}s${offenceTypes.size > 0 ? ` for ${offenceLabel}` : ""} during ${yearLabel}.`
+    ? `Distribution of offences across ${bdLabel.toLowerCase()}s during ${yearLabel}.`
     : "This chart compares how offences are distributed across different groups within the military.";
 
+  // Insight text
   const topInsight = useMemo(() => {
-      if (topFiltered.length === 0) return ["No offences match the selected filters."];
-      const top = topFiltered[0]?.name;
-      const items = [`${top} appears most frequently${hasFilters ? " under the selected filters" : " in the records"}.`];
-      if (topFiltered.length > 1) items.push(`${topFiltered[1]?.name} is the second most common offence.`);
-      if (topFiltered.length > 2) items.push(`${topFiltered.length - 2} other offence types also appear in this selection.`);
-      return items;
-  }, [topFiltered, hasFilters]);
+    if (!commonOffences.length) return ["No offences match the selected filters."];
+    const items = [`${commonOffences[0].name} appears most frequently in the records.`];
+    if (commonOffences.length > 1) items.push(`${commonOffences[1].name} is the second most common offence.`);
+    if (commonOffences.length > 2) items.push(`${commonOffences.length - 2} other offence types also appear in this selection.`);
+    return items;
+  }, [commonOffences]);
 
   const distInsight = useMemo(() => {
-    if (distFiltered.length === 0) return ["No data matches the selected filters."];
-    const top = distFiltered[0];
+    if (!distribution.length) return ["No data matches the selected filters."];
     return [
-      `${top.name} accounts for ${top.value}% of the${hasFilters ? " filtered" : ""} records.`,
-      `${distFiltered.length} offence categories are represented in this view.`,
+      `${distribution[0].name} accounts for ${distribution[0].value}% of the records.`,
+      `${distribution.length} offence categories are represented in this view.`,
     ];
-  }, [distFiltered, hasFilters]);
+  }, [distribution]);
 
   const trendsInsight = useMemo(() => {
-    const items: string[] = [];
-    if (trendsFiltered.length < 2) {
-      items.push("Select a wider year range to observe trends over time.");
-    } else {
-      items.push(`Data shown for ${yearLabel}${ranks.size > 0 ? ` filtered to ${rankLabel}` : ""}.`);
-      items.push("Look for increases or decreases across the selected period.");
-    }
-    return items;
-  }, [trendsFiltered, yearLabel, rankLabel, ranks]);
+    if (trendsOverTime.length < 2) return ["Select a wider year range to observe trends over time."];
+    return [
+      `Data shown for ${yearLabel}${appliedFilters.ranks.length > 0 ? ` filtered to ${rankLabel}` : ""}.`,
+      "Look for increases or decreases across the selected period.",
+    ];
+  }, [trendsOverTime, yearLabel, rankLabel, appliedFilters.ranks]);
 
   const bdInsight = useMemo(() => {
-    if (bdFiltered.length === 0) return ["No data matches the selected filters."];
-    const topGroup = bdFiltered.reduce((a, b) =>
-      (a.Desertion + a.Drunkenness + a.Disobedience) > (b.Desertion + b.Drunkenness + b.Disobedience) ? a : b
-    );
+    if (!byGroupData.length) return ["No data matches the selected filters."];
+    const topGroup = byGroupData.reduce((a, b) => {
+      const aTotal = Object.entries(a).filter(([k]) => k !== "group").reduce((s, [, v]) => s + Number(v), 0);
+      const bTotal = Object.entries(b).filter(([k]) => k !== "group").reduce((s, [, v]) => s + Number(v), 0);
+      return aTotal > bTotal ? a : b;
+    });
     return [
       `${topGroup.group} shows the highest number of recorded offences in this view.`,
-      `${bdFiltered.length} ${bdLabel.toLowerCase()} groups are compared${hasFilters ? " under the current filters" : ""}.`,
+      `${byGroupData.length} ${bdLabel.toLowerCase()} groups are compared.`,
     ];
-  }, [bdFiltered, bdLabel, hasFilters]);
-
-  const bdData = bdFiltered;
+  }, [byGroupData, bdLabel]);
 
   const ExpandBtn = ({ section }: { section: string }) => (
     <button
       onClick={() => setFullscreen(section)}
-      className="p-1 rounded-sm hover:bg-olive/10 transition-colors"
+      className="p-1 rounded-sm hover:bg-olive/15 hover:shadow-sm transition-all duration-200"
       title="Expand to fullscreen"
     >
       <Maximize2 className="w-3.5 h-3.5 text-muted-foreground" />
     </button>
   );
 
-  const drawTop = () => (
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={topFiltered} layout="vertical" margin={{ left: 20 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-          <XAxis type="number" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} />
-          <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} width={150} />
-          <RechartsTooltip contentStyle={{ fontSize: 11, borderRadius: 4, borderColor: "hsl(var(--border))" }} />
-          <Bar dataKey="value" radius={[0, 3, 3, 0]}>
-            {topFiltered.map((_, i) => (
-              <Cell key={i} fill={COLORS[i % COLORS.length]} />
-            ))}
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
-  );
-
-
-  const drawDist = () => (
-    <ResponsiveContainer width="100%" height="100%">
-      <PieChart>
-        <RechartsTooltip contentStyle={{ fontSize: 11, borderRadius: 4, borderColor: "hsl(var(--border))" }} />
-        <Pie data={distFiltered} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius="70%"
-          label={({ name, value }) => `${name} (${value}%)`} labelLine={{ strokeWidth: 1 }}>
-          {distFiltered.map((_, i) => (
-            <Cell key={i} fill={COLORS[i % COLORS.length]} />
-          ))}
-        </Pie>
-        <Legend wrapperStyle={{ fontSize: 11 }} />
-      </PieChart>
-    </ResponsiveContainer>
-  );
-
-  const drawTrends = () => (
-    <ResponsiveContainer width="100%" height="100%">
-      <LineChart data={trendsFiltered}>
-        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-        <XAxis dataKey="year" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} />
-        <YAxis tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} />
-        <RechartsTooltip contentStyle={{ fontSize: 11, borderRadius: 4, borderColor: "hsl(var(--border))" }} />
-        <Legend wrapperStyle={{ fontSize: 11 }} />
-        {Object.keys(LINE_COLORS).filter((k) => visibleOffences.has(k)).map((offence) => (
-          <Line
-            key={offence}
-            type="monotone"
-            dataKey={offence}
-            stroke={LINE_COLORS[offence]}
-            strokeWidth={2}
-            dot={{ fill: LINE_COLORS[offence], r: 3 }}
-          />
-        ))}
-      </LineChart>
-    </ResponsiveContainer>
-  );
-
-  const drawBreakdown = () => (
-      <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={bdData}>
-            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-            <XAxis dataKey="group" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} interval={0} angle={-15} textAnchor="end" height={50} />
-            <YAxis tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} />
-            <RechartsTooltip contentStyle={{ fontSize: 11, borderRadius: 4, borderColor: "hsl(var(--border))" }} />
-            <Legend wrapperStyle={{ fontSize: 11 }} />
-            <Bar dataKey="Desertion" stackId="a" fill="hsl(var(--rust))" />
-            <Bar dataKey="Drunkenness" stackId="a" fill="hsl(var(--olive))" />
-            <Bar dataKey="Disobedience" stackId="a" fill="hsl(var(--navy))" radius={[3, 3, 0, 0]} />
-          </BarChart>
-      </ResponsiveContainer>
-  );
-
   return (
     <PageLayout
-        code="P-OT"
-        title="Offence Trends — WWI Courts Martial Records"
-        subtitle="Explore how disciplinary offences were recorded among Canadian soldiers during the First World War (1914–1918)."
+      code="P-OT"
+      title="Offence Trends - WWI Courts Martial Records"
+      subtitle="Explore how disciplinary offences were recorded among Canadian soldiers during the First World War (1914-1918)."
     >
-
       <div className="p-4 bg-muted/30 border border-border rounded-md -mt-2">
-          <div className="flex items-start gap-3">
-            <Info className="w-5 h-5 text-olive flex-shrink-0 mt-0.5" />
-            <div className="space-y-2">
-              <p className="text-sm font-body text-foreground">
-                This page summarizes patterns in military courts martial records during the First World War.
-              </p>
-              <p className="text-sm font-body text-muted-foreground">
-                The charts below help you understand which offences were most common, how disciplinary activity changed over time, and how offences varied across different groups such as ranks or units.
-              </p>
-              <Link
-                to="/metadata"
-                className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive/80 transition-colors underline underline-offset-2"
-              >
-                <BookOpen className="w-3.5 h-3.5" />
+        <div className="flex items-start gap-3">
+          <Info className="w-5 h-5 text-olive flex-shrink-0 mt-0.5" />
+          <div className="space-y-2">
+            <p className="text-sm font-body text-foreground">
+              This page summarizes patterns in military courts martial records during the First World War.
+            </p>
+            <p className="text-sm font-body text-muted-foreground">
+              The charts below help you understand which offences were most common, how disciplinary activity changed over time, and how offences varied across different groups such as ranks or unit types.
+            </p>
+            <p className="text-xs font-body text-muted-foreground">
+              This analysis draws from courts martial proceedings of the Canadian Expeditionary Force (CEF) and includes offence frequency distributions, demographic breakdowns by rank, unit type, occupation, and birthplace, as well as trend analysis across the war years (1914-1918).
+            </p>
+            <div className="flex items-center gap-4">
+                <Link
+                  to="/metadata"
+                className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+                >
+                  <BookOpen className="w-3.5 h-3.5" />
                 View dataset information
+                </Link>
+              <Link
+                  to="/user-manual#um-offence-trends"
+                className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+              >
+                  <BookOpen className="w-3.5 h-3.5" />
+                View in User Manual
               </Link>
             </div>
           </div>
+        </div>
       </div>
+
+      {error && (
+        <div className="p-4 bg-red-50 border border-red-200 rounded-md text-sm text-red-700 font-body">
+          {error}
+        </div>
+      )}
 
       <WireBox dashed={false} label="EXPLORE THE DATA" accent="gold">
         <p className="text-sm font-body text-muted-foreground mb-4">
@@ -462,8 +541,7 @@ const CourtsMartialAnalysis = () => {
           <div className="flex flex-col gap-1.5">
             <FilterTip text="Shows offences recorded during selected years of the war.">
               <label className="text-xs font-body font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1 cursor-help">
-                Year Range
-                <HelpCircle className="w-3 h-3 text-muted-foreground/60" />
+                Year Range <HelpCircle className="w-3 h-3 text-muted-foreground/60" />
               </label>
             </FilterTip>
             <div className="flex items-center gap-1.5">
@@ -491,12 +569,12 @@ const CourtsMartialAnalysis = () => {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <FilterTip text="Focus on a specific military unit.">
+            <FilterTip text="Focus on a specific unit type.">
               <span className="text-xs font-body font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1 cursor-help">
-                Unit <HelpCircle className="w-3 h-3 text-muted-foreground/60" />
+                Unit Type <HelpCircle className="w-3 h-3 text-muted-foreground/60" />
               </span>
             </FilterTip>
-            <MultiSelectDropdown label="" placeholder="All Units" options={unitOpts} selected={units}
+            <MultiSelectDropdown label="" placeholder="All Unit Types" options={unitOpts} selected={units}
               onToggle={(id) => toggleIn(setUnits, id)} onSelectAll={(ids) => addAll(setUnits, ids)}
               onDeselectAll={(ids) => removeAll(setUnits, ids)} onClearAll={() => setUnits(new Set())} />
           </div>
@@ -513,7 +591,7 @@ const CourtsMartialAnalysis = () => {
           </div>
 
           <div className="flex gap-2 items-end pt-4">
-            <WireButton filled accent>Apply</WireButton>
+            <WireButton filled accent onClick={handleApply}>Apply</WireButton>
             <WireButton onClick={clearAll}>Reset</WireButton>
           </div>
         </div>
@@ -524,55 +602,67 @@ const CourtsMartialAnalysis = () => {
 
       {fullscreen === "top" && (
         <Overlay title={topTitle} onClose={() => setFullscreen(null)}>
-          <div className="h-[70vh]">{drawTop()}</div>
+          <div style={{ height: topChartType === "bar" && commonOffences.length > 8 ? `${Math.max(70 * window.innerHeight / 100, commonOffences.length * 36)}px` : "70vh" }}>
+            {loading ? <LoadingChart /> : <RealChart data={commonOffences} chartType={topChartType} primaryKey="name" />}
+          </div>
           <InsightBox items={topInsight} />
         </Overlay>
       )}
-      <SectionBox title={topTitle} description={topDesc} accent="rust">
+      <div id="export-capture">
+        <SectionBox title={topTitle} description={topDesc} accent="rust">
+         <p className="text-xs font-body text-muted-foreground -mt-2 mb-3">
+          The bar chart ranks offences by total count, revealing which violations most frequently led to courts martial proceedings. Switch to a table view for exact figures or a pie chart to see proportional  share.
+        </p>
         <div className="flex items-center justify-between mb-2">
           <WireChartTypeSelector defaultType="bar" onChange={setTopChartType} />
           <ExpandBtn section="top" />
         </div>
-        <div className="h-80">
-          {topChartType === "bar" ? drawTop() : (
-            <SampleChart type={topChartType} data={topFiltered} />
-          )}
+        <div style={{ height: topChartType === "bar" && commonOffences.length > 8 ? `${Math.max(320, commonOffences.length * 36)}px` : "20rem" }}>
+          {loading ? <LoadingChart /> : <RealChart data={commonOffences} chartType={topChartType} primaryKey="name" />}
         </div>
         <InsightBox items={topInsight} />
       </SectionBox>
 
       {fullscreen === "dist" && (
         <Overlay title={distTitle} onClose={() => setFullscreen(null)}>
-          <div className="h-[70vh]">{drawDist()}</div>
+          <div style={{ height: distChartType === "bar" && distribution.length > 8 ? `${Math.max(70 * window.innerHeight / 100, distribution.length * 36)}px` : "70vh" }}>
+            {loading ? <LoadingChart /> : <RealChart data={distribution} chartType={distChartType} primaryKey="name" />}
+          </div>
           <InsightBox items={distInsight} />
         </Overlay>
       )}
       <SectionBox title={distTitle} description={distDesc} accent="navy">
+        <p className="text-xs font-body text-muted-foreground -mt-2 mb-3">
+           The pie chart shows each offence category as a share of all recorded cases, making it easy to identify which violations dominated the disciplinary record relative to others.
+        </p>
         <div className="flex items-center justify-between mb-2">
           <WireChartTypeSelector defaultType="pie" onChange={setDistChartType} />
           <ExpandBtn section="dist" />
         </div>
-        <div className="h-72">
-          {distChartType === "pie" ? drawDist() : (
-            <SampleChart type={distChartType} data={distFiltered} />
-          )}
+        <div style={{ height: distChartType === "bar" && distribution.length > 8 ? `${Math.max(288, distribution.length * 36)}px` : "18rem" }}>
+          {loading ? <LoadingChart /> : <RealChart data={distribution} chartType={distChartType} primaryKey="name" />}
         </div>
         <InsightBox items={distInsight} />
       </SectionBox>
 
       {fullscreen === "trends" && (
         <Overlay title={trendsTitle} onClose={() => setFullscreen(null)}>
-          <div className="h-[70vh]">{drawTrends()}</div>
+          <div style={{ height: trendsChartType === "bar" && trendsOverTime.length > 8 ? `${Math.max(70 * window.innerHeight / 100, trendsOverTime.length * 36)}px` : "70vh" }}>
+            {loading ? <LoadingChart /> : <RealChart data={trendsOverTime} chartType={trendsChartType} primaryKey="year" visibleKeys={Array.from(visibleOffences)} />}
+          </div>
           <InsightBox items={trendsInsight} />
         </Overlay>
       )}
       <SectionBox title={trendsTitle} description={trendsDesc} accent="olive">
+          <p className="text-xs font-body text-muted-foreground -mt-2 mb-3">
+          The line chart traces offence counts year by year, highlighting how disciplinary patterns shifted as the war progressed - from mobilization in 1914 through the major engagements of 1916-1917 to the armistice in 1918.  Use the toggles below to isolate specific offence types.
+        </p>
         <div className="flex items-center justify-between mb-2">
           <WireChartTypeSelector defaultType="line" onChange={setTrendsChartType} />
           <ExpandBtn section="trends" />
         </div>
         <div className="flex flex-wrap gap-2 mb-3">
-          {Object.keys(LINE_COLORS).map((offence) => (
+          {trendOffences.map((offence, i) => (
             <button
               key={offence}
               onClick={() => toggleOffence(offence)}
@@ -582,26 +672,29 @@ const CourtsMartialAnalysis = () => {
                   : "border-border text-muted-foreground hover:border-olive/40"
               }`}
             >
-              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: LINE_COLORS[offence], opacity: visibleOffences.has(offence) ? 1 : 0.3 }} />
+              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: COLORS[i % COLORS.length], opacity: visibleOffences.has(offence) ? 1 : 0.3 }} />
               {offence}
             </button>
           ))}
         </div>
-        <div className="h-64">
-          {trendsChartType === "line" ? drawTrends() : (
-            <SampleChart type={trendsChartType} data={trendsFiltered.map((d) => ({ name: d.year, value: d.Desertion + d.Drunkenness + d.Disobedience + d.AWOL }))} />
-          )}
+        <div style={{ height: trendsChartType === "bar" && trendsOverTime.length > 8 ? `${Math.max(256, trendsOverTime.length * 36)}px` : "16rem" }}>
+          {loading ? <LoadingChart /> : <RealChart data={trendsOverTime} chartType={trendsChartType} primaryKey="year" visibleKeys={Array.from(visibleOffences)} />}
         </div>
         <InsightBox items={trendsInsight} />
       </SectionBox>
 
       {fullscreen === "breakdown" && (
         <Overlay title={bdTitle} onClose={() => setFullscreen(null)}>
-          <div className="h-[70vh]">{drawBreakdown()}</div>
+          <div style={{ height: breakdownChartType === "bar" && byGroupData.length > 8 ? `${Math.max(70 * window.innerHeight / 100, byGroupData.length * 36)}px` : "70vh" }}>
+            {loading ? <LoadingChart /> : <RealChart data={byGroupData} chartType={breakdownChartType} primaryKey="group" />}
+          </div>
           <InsightBox items={bdInsight} />
         </Overlay>
       )}
       <SectionBox title={bdTitle} description={bdDesc} accent="teal">
+        <p className="text-xs font-body text-muted-foreground -mt-2 mb-3">
+          The stacked bar chart compares offence distributions across demographic groups, revealing whether certain ranks, unit types, occupations, or birthplaces were disproportionately represented in courts martial records.
+         </p>
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-3">
             <WireChartTypeSelector defaultType="bar" onChange={setBreakdownChartType} />
@@ -617,61 +710,81 @@ const CourtsMartialAnalysis = () => {
               className={`px-3 py-1.5 text-xs font-body rounded-sm border transition-colors ${
                 groupBy === opt.value
                   ? "border-olive bg-olive/10 text-foreground font-semibold"
-                  : "border-border text-muted-foreground hover:border-olive/40 hover:bg-olive/5"
+                  : "border-border text-muted-foreground hover:border-olive/60 hover:bg-olive/10 hover:shadow-sm"
               }`}
             >
               {opt.label}
             </button>
           ))}
         </div>
-        <div className="h-64">
-          {breakdownChartType === "bar" ? drawBreakdown() : (
-            <SampleChart type={breakdownChartType} data={bdData.map((d) => ({ name: d.group, value: d.Desertion + d.Drunkenness + d.Disobedience }))} />
-          )}
+        <div style={{ height: breakdownChartType === "bar" && byGroupData.length > 8 ? `${Math.max(256, byGroupData.length * 36)}px` : "16rem" }}>
+          {loading ? <LoadingChart /> : <RealChart data={byGroupData} chartType={breakdownChartType} primaryKey="group" />}
         </div>
         <InsightBox items={bdInsight} />
       </SectionBox>
 
+      </div>
       <WireBox dashed={false} label="KEY INSIGHTS FROM THE DATA" accent="gold">
-          <div className="space-y-3">
-            {[
-              "Desertion is the most common offence recorded in the courts martial dataset.",
-              "Disciplinary activity appears to increase during the middle years of the war.",
-              "Lower-ranked soldiers appear more frequently in disciplinary records.",
-              "Certain units or occupations may show different offence patterns.",
-              "Drunkenness offences remain consistently high throughout the war, suggesting persistent issues with alcohol despite military prohibitions.",
-            ].map((insight, i) => (
-              <div key={i} className="flex items-start gap-2.5 text-sm font-body text-foreground">
-                <span className="flex-shrink-0 w-5 h-5 rounded-full bg-gold/15 text-gold text-xs font-semibold flex items-center justify-center mt-0.5">{i + 1}</span>
-                <span>{insight}</span>
-              </div>
-            ))}
-          </div>
+        <p className="text-sm font-body text-muted-foreground mb-4">
+          These observations are drawn from aggregate patterns in the dataset. Results may vary when filtered to specific time periods, ranks, or unit types.
+        </p>
+        <div className="space-y-3">
+          {[
+            "Desertion is the most common offence recorded in the courts martial dataset, reflecting the immense physical and psychological strain faced by soldiers on the Western Front.",
+            "Disciplinary activity appears to increase during the middle years of the war, coinciding with the escalation of major engagements such as the Somme (1916) and Passchendaele (1917).",
+            "Lower-ranked soldiers - privates and lance corporals - appear more frequently in disciplinary records, consistent with the military hierarchy's approach to maintaining order among enlisted men.",
+            "Certain unit types, particularly infantry battalions, may show different offence patterns due to their direct exposure to frontline conditions.",
+            "Drunkenness offences remain consistently high throughout the war, reflecting persistent issues with alcohol despite military prohibitions and the pressures of trench warfare.",
+          ].map((insight, i) => (
+            <div key={i} className="flex items-start gap-2.5 text-sm font-body text-foreground">
+              <span className="flex-shrink-0 w-5 h-5 rounded-full bg-gold/15 text-gold text-xs font-semibold flex items-center justify-center mt-0.5">{i + 1}</span>
+              <span>{insight}</span>
+            </div>
+          ))}
+        </div>
       </WireBox>
 
       <WireBox dashed={false} label="HISTORICAL CONTEXT" accent="navy">
         <div className="flex items-start gap-3">
-            <History className="w-5 h-5 text-navy flex-shrink-0 mt-0.5" />
-            <div className="space-y-3">
-              <p className="text-sm font-body text-foreground">
-                Courts martial were military trials used to enforce discipline within the Canadian Expeditionary Force during the First World War.
-              </p>
-              <p className="text-sm font-body text-muted-foreground">
-                Offences could range from minor disciplinary violations such as drunkenness to more serious offences such as desertion.
-              </p>
-              <p className="text-sm font-body text-muted-foreground">
-                The patterns shown here reflect recorded disciplinary proceedings rather than the full experience of soldiers during the war.
-              </p>
-            </div>
+          <History className="w-5 h-5 text-navy flex-shrink-0 mt-0.5" />
+          <div className="space-y-3">
+            <p className="text-sm font-body text-foreground">
+              Courts martial were military trials used to enforce discipline within the Canadian Expeditionary Force during the First World War.
+            </p>
+            <p className="text-sm font-body text-muted-foreground">
+              Offences could range from minor disciplinary violations such as drunkenness to more serious offences such as desertion.
+            </p>
+            <p className="text-sm font-body text-muted-foreground">
+              The patterns shown here reflect recorded disciplinary proceedings rather than the full experience of soldiers during the war.
+            </p>
+          </div>
         </div>
       </WireBox>
 
       <div className="flex justify-center gap-4">
-        <WireButton filled accent onClick={() => navigate("/export")} className="gap-2 text-sm py-2.5 px-6">
+        <WireButton filled accent onClick={async() => {
+          const el = document.getElementById("export-capture")
+          let imageData: string | undefined
+          if(el) {
+            try {
+              const canvas = await html2canvas(el, {backgroundColor: "#ffffff", scale: 2, useCORS: true, logging: false})
+              imageData = canvas.toDataURL("image/png")
+            } catch(e) { console.warn("Chart capture failed:", e) }
+          }
+          setExportPayload({
+            title: "Offence Trends - WWI Courts Martial Records",
+            subtitle: `${appliedFilters.yearStart}-${appliedFilters.yearEnd}`,
+            insights: [...topInsight, ...distInsight],
+            imageData
+          })
+          navigate("/export?from=offence_trends")
+        }} className="gap-2 text-sm py-2.5 px-6">
           <Download className="w-4 h-4" /> Export Results
         </WireButton>
-          <SaveToDashboard reportName="Offence Trends Analysis" reportType="Overview" />
+        <SaveToDashboard reportName="Offence Trends Analysis" reportType="Overview" />
       </div>
+
+      <HelpFloatMenu manualSectionId="um-offence-trends" />
     </PageLayout>
   );
 };

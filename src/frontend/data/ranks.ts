@@ -1,11 +1,11 @@
 export const RANKS: string[] = [
     "Cadet",
     "Private",
-  "Corporal",
-  "Sergeant",
+    "Corporal",
+    "Sergeant",
     "Sergeant-Major",
-  "Lieutenant",
+    "Lieutenant",
     "Captain",
-  "Major",
-    "Lieutenant Colonel",
+    "Major",
+    "Colonel",
 ];
