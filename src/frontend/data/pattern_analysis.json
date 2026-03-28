@@ -1,0 +1,395 @@
+{
+  "model": "CategoricalNB",
+  "mode": "pattern_discovery",
+  "description": "Naive Bayes pattern analysis of CEF courts martial records. Identifies which demographic features are over- or under-represented within each offence category.",
+  "total_records": 15608,
+  "classes": {
+    "Absence/Desertion": {
+      "prior": 0.3436,
+      "count": 5362,
+      "features": {
+        "rank": {
+          "significant": true,
+          "full_distribution": [
+            {"value": "Captain", "probability": 0.00},
+            {"value": "Corporal", "probability": 0.06},
+            {"value": "Lieutenant", "probability": 0.02},
+            {"value": "Private", "probability": 0.87},
+            {"value": "Sergeant", "probability": 0.04},
+            {"value": "Sergeant-Major", "probability": 0.00}
+          ]
+        },
+        "unit_type": {
+          "significant": true,
+          "full_distribution": [
+            {"value": "Artillery", "probability": 0.06},
+            {"value": "Cavalry & Mounted", "probability": 0.04},
+            {"value": "Engineers & Signals", "probability": 0.09},
+            {"value": "Forestry Corps", "probability": 0.04},
+            {"value": "Headquarters", "probability": 0.00},
+            {"value": "Infantry", "probability": 0.39},
+            {"value": "Machine Gun Corps", "probability": 0.02},
+            {"value": "Medical", "probability": 0.03},
+            {"value": "Police", "probability": 0.00},
+            {"value": "Reserves & Training", "probability": 0.21},
+            {"value": "Service", "probability": 0.12}
+          ]
+        },
+        "enlistment_year": {
+          "significant": true,
+          "full_distribution": [
+            {"value": "1915", "probability": 0.07},
+            {"value": "1916", "probability": 0.18},
+            {"value": "1917", "probability": 0.32},
+            {"value": "1918", "probability": 0.32},
+            {"value": "1919", "probability": 0.12}
+          ]
+        }
+      }
+    },
+    "Combat/Enemy": {
+      "prior": 0.0305,
+      "count": 476,
+      "features": {
+        "rank": {
+          "significant": false,
+          "full_distribution": [
+            {"value": "Captain", "probability": 0.01},
+            {"value": "Corporal", "probability": 0.07},
+            {"value": "Lieutenant", "probability": 0.03},
+            {"value": "Private", "probability": 0.84},
+            {"value": "Sergeant", "probability": 0.04},
+            {"value": "Sergeant-Major", "probability": 0.01}
+          ]
+        },
+        "unit_type": {
+          "significant": true,
+          "full_distribution": [
+            {"value": "Artillery", "probability": 0.13},
+            {"value": "Cavalry & Mounted", "probability": 0.06},
+            {"value": "Engineers & Signals", "probability": 0.14},
+            {"value": "Forestry Corps", "probability": 0.05},
+            {"value": "Headquarters", "probability": 0.00},
+            {"value": "Infantry", "probability": 0.42},
+            {"value": "Machine Gun Corps", "probability": 0.02},
+            {"value": "Medical", "probability": 0.02},
+            {"value": "Police", "probability": 0.00},
+            {"value": "Reserves & Training", "probability": 0.07},
+            {"value": "Service", "probability": 0.09}
+          ]
+        },
+        "enlistment_year": {
+          "significant": true,
+          "full_distribution": [
+            {"value": "1915", "probability": 0.12},
+            {"value": "1916", "probability": 0.18},
+            {"value": "1917", "probability": 0.23},
+            {"value": "1918", "probability": 0.29},
+            {"value": "1919", "probability": 0.17}
+          ]
+        }
+      }
+    },
+    "Custody Offences": {
+      "prior": 0.01044,
+      "count": 163,
+      "features": {
+        "rank": {
+          "significant": true,
+          "full_distribution": [
+            {"value": "Captain", "probability": 0.01},
+            {"value": "Corporal", "probability": 0.20},
+            {"value": "Lieutenant", "probability": 0.02},
+            {"value": "Private", "probability": 0.47},
+            {"value": "Sergeant", "probability": 0.29},
+            {"value": "Sergeant-Major", "probability": 0.01}
+          ]
+        },
+        "unit_type": {
+          "significant": true,
+          "full_distribution": [
+            {"value": "Artillery", "probability": 0.05},
+            {"value": "Cavalry & Mounted", "probability": 0.03},
+            {"value": "Engineers & Signals", "probability": 0.06},
+            {"value": "Forestry Corps", "probability": 0.02},
+            {"value": "Headquarters", "probability": 0.02},
+            {"value": "Infantry", "probability": 0.32},
+            {"value": "Machine Gun Corps", "probability": 0.03},
+            {"value": "Medical", "probability": 0.02},
+            {"value": "Police", "probability": 0.02},
+            {"value": "Reserves & Training", "probability": 0.28},
+            {"value": "Service", "probability": 0.14}
+          ]
+        },
+        "enlistment_year": {
+          "significant": true,
+          "full_distribution": [
+            {"value": "1915", "probability": 0.07},
+            {"value": "1916", "probability": 0.14},
+            {"value": "1917", "probability": 0.36},
+            {"value": "1918", "probability": 0.31},
+            {"value": "1919", "probability": 0.12}
+          ]
+        }
+      }
+    },
+    "Drunkenness": {
+      "prior": 0.1289,
+      "count": 2011,
+      "features": {
+        "rank": {
+          "significant": true,
+          "full_distribution": [
+            {"value": "Captain", "probability": 0.02},
+            {"value": "Corporal", "probability": 0.12},
+            {"value": "Lieutenant", "probability": 0.08},
+            {"value": "Private", "probability": 0.60},
+            {"value": "Sergeant", "probability": 0.14},
+            {"value": "Sergeant-Major", "probability": 0.02}
+          ]
+        },
+        "unit_type": {
+          "significant": true,
+          "full_distribution": [
+            {"value": "Artillery", "probability": 0.11},
+            {"value": "Cavalry & Mounted", "probability": 0.06},
+            {"value": "Engineers & Signals", "probability": 0.10},
+            {"value": "Forestry Corps", "probability": 0.03},
+            {"value": "Headquarters", "probability": 0.01},
+            {"value": "Infantry", "probability": 0.40},
+            {"value": "Machine Gun Corps", "probability": 0.01},
+            {"value": "Medical", "probability": 0.04},
+            {"value": "Police", "probability": 0.01},
+            {"value": "Reserves & Training", "probability": 0.08},
+            {"value": "Service", "probability": 0.15}
+          ]
+        },
+        "enlistment_year": {
+          "significant": true,
+          "full_distribution": [
+            {"value": "1915", "probability": 0.16},
+            {"value": "1916", "probability": 0.34},
+            {"value": "1917", "probability": 0.25},
+            {"value": "1918", "probability": 0.20},
+            {"value": "1919", "probability": 0.05}
+          ]
+        }
+      }
+    },
+    "Fraud/Theft/Property": {
+      "prior": 0.0383,
+      "count": 598,
+      "features": {
+        "rank": {
+          "significant": false,
+          "full_distribution": [
+            {"value": "Captain", "probability": 0.00},
+            {"value": "Corporal", "probability": 0.03},
+            {"value": "Lieutenant", "probability": 0.02},
+            {"value": "Private", "probability": 0.89},
+            {"value": "Sergeant", "probability": 0.05},
+            {"value": "Sergeant-Major", "probability": 0.00}
+          ]
+        },
+        "unit_type": {
+          "significant": true,
+          "full_distribution": [
+            {"value": "Artillery", "probability": 0.07},
+            {"value": "Cavalry & Mounted", "probability": 0.02},
+            {"value": "Engineers & Signals", "probability": 0.05},
+            {"value": "Forestry Corps", "probability": 0.05},
+            {"value": "Headquarters", "probability": 0.01},
+            {"value": "Infantry", "probability": 0.28},
+            {"value": "Machine Gun Corps", "probability": 0.01},
+            {"value": "Medical", "probability": 0.04},
+            {"value": "Police", "probability": 0.00},
+            {"value": "Reserves & Training", "probability": 0.31},
+            {"value": "Service", "probability": 0.16}
+          ]
+        },
+        "enlistment_year": {
+          "significant": true,
+          "full_distribution": [
+            {"value": "1915", "probability": 0.05},
+            {"value": "1916", "probability": 0.17},
+            {"value": "1917", "probability": 0.28},
+            {"value": "1918", "probability": 0.37},
+            {"value": "1919", "probability": 0.12}
+          ]
+        }
+      }
+    },
+    "Insubordination": {
+      "prior": 0.1803,
+      "count": 2814,
+      "features": {
+        "rank": {
+          "significant": true,
+          "full_distribution": [
+            {"value": "Captain", "probability": 0.00},
+            {"value": "Corporal", "probability": 0.05},
+            {"value": "Lieutenant", "probability": 0.01},
+            {"value": "Private", "probability": 0.90},
+            {"value": "Sergeant", "probability": 0.03},
+            {"value": "Sergeant-Major", "probability": 0.00}
+          ]
+        },
+        "unit_type": {
+          "significant": true,
+          "full_distribution": [
+            {"value": "Artillery", "probability": 0.08},
+            {"value": "Cavalry & Mounted", "probability": 0.03},
+            {"value": "Engineers & Signals", "probability": 0.15},
+            {"value": "Forestry Corps", "probability": 0.06},
+            {"value": "Headquarters", "probability": 0.00},
+            {"value": "Infantry", "probability": 0.34},
+            {"value": "Machine Gun Corps", "probability": 0.02},
+            {"value": "Medical", "probability": 0.03},
+            {"value": "Police", "probability": 0.00},
+            {"value": "Reserves & Training", "probability": 0.15},
+            {"value": "Service", "probability": 0.14}
+          ]
+        },
+        "enlistment_year": {
+          "significant": true,
+          "full_distribution": [
+            {"value": "1915", "probability": 0.08},
+            {"value": "1916", "probability": 0.22},
+            {"value": "1917", "probability": 0.29},
+            {"value": "1918", "probability": 0.30},
+            {"value": "1919", "probability": 0.11}
+          ]
+        }
+      }
+    },
+    "Misconduct": {
+      "prior": 0.2182,
+      "count": 3405,
+      "features": {
+        "rank": {
+          "significant": false,
+          "full_distribution": [
+            {"value": "Captain", "probability": 0.01},
+            {"value": "Corporal", "probability": 0.06},
+            {"value": "Lieutenant", "probability": 0.05},
+            {"value": "Private", "probability": 0.80},
+            {"value": "Sergeant", "probability": 0.06},
+            {"value": "Sergeant-Major", "probability": 0.01}
+          ]
+        },
+        "unit_type": {
+          "significant": false,
+          "full_distribution": [
+            {"value": "Artillery", "probability": 0.08},
+            {"value": "Cavalry & Mounted", "probability": 0.05},
+            {"value": "Engineers & Signals", "probability": 0.09},
+            {"value": "Forestry Corps", "probability": 0.03},
+            {"value": "Headquarters", "probability": 0.00},
+            {"value": "Infantry", "probability": 0.37},
+            {"value": "Machine Gun Corps", "probability": 0.02},
+            {"value": "Medical", "probability": 0.04},
+            {"value": "Police", "probability": 0.00},
+            {"value": "Reserves & Training", "probability": 0.15},
+            {"value": "Service", "probability": 0.16}
+          ]
+        },
+        "enlistment_year": {
+          "significant": true,
+          "full_distribution": [
+            {"value": "1915", "probability": 0.04},
+            {"value": "1916", "probability": 0.15},
+            {"value": "1917", "probability": 0.35},
+            {"value": "1918", "probability": 0.35},
+            {"value": "1919", "probability": 0.11}
+          ]
+        }
+      }
+    },
+    "Neglect/Orders": {
+      "prior": 0.01294,
+      "count": 202,
+      "features": {
+        "rank": {
+          "significant": true,
+          "full_distribution": [
+            {"value": "Captain", "probability": 0.03},
+            {"value": "Corporal", "probability": 0.12},
+            {"value": "Lieutenant", "probability": 0.05},
+            {"value": "Private", "probability": 0.64},
+            {"value": "Sergeant", "probability": 0.14},
+            {"value": "Sergeant-Major", "probability": 0.01}
+          ]
+        },
+        "unit_type": {
+          "significant": true,
+          "full_distribution": [
+            {"value": "Artillery", "probability": 0.13},
+            {"value": "Cavalry & Mounted", "probability": 0.02},
+            {"value": "Engineers & Signals", "probability": 0.10},
+            {"value": "Forestry Corps", "probability": 0.01},
+            {"value": "Headquarters", "probability": 0.01},
+            {"value": "Infantry", "probability": 0.28},
+            {"value": "Machine Gun Corps", "probability": 0.02},
+            {"value": "Medical", "probability": 0.03},
+            {"value": "Police", "probability": 0.00},
+            {"value": "Reserves & Training", "probability": 0.11},
+            {"value": "Service", "probability": 0.29}
+          ]
+        },
+        "enlistment_year": {
+          "significant": true,
+          "full_distribution": [
+            {"value": "1915", "probability": 0.08},
+            {"value": "1916", "probability": 0.25},
+            {"value": "1917", "probability": 0.38},
+            {"value": "1918", "probability": 0.23},
+            {"value": "1919", "probability": 0.05}
+          ]
+        }
+      }
+    },
+    "Other": {
+      "prior": 0.03697,
+      "count": 577,
+      "features": {
+        "rank": {
+          "significant": false,
+          "full_distribution": [
+            {"value": "Captain", "probability": 0.02},
+            {"value": "Corporal", "probability": 0.06},
+            {"value": "Lieutenant", "probability": 0.03},
+            {"value": "Private", "probability": 0.82},
+            {"value": "Sergeant", "probability": 0.06},
+            {"value": "Sergeant-Major", "probability": 0.00}
+          ]
+        },
+        "unit_type": {
+          "significant": false,
+          "full_distribution": [
+            {"value": "Artillery", "probability": 0.07},
+            {"value": "Cavalry & Mounted", "probability": 0.03},
+            {"value": "Engineers & Signals", "probability": 0.10},
+            {"value": "Forestry Corps", "probability": 0.03},
+            {"value": "Headquarters", "probability": 0.01},
+            {"value": "Infantry", "probability": 0.30},
+            {"value": "Machine Gun Corps", "probability": 0.02},
+            {"value": "Medical", "probability": 0.05},
+            {"value": "Police", "probability": 0.00},
+            {"value": "Reserves & Training", "probability": 0.20},
+            {"value": "Service", "probability": 0.18}
+          ]
+        },
+        "enlistment_year": {
+          "significant": false,
+          "full_distribution": [
+            {"value": "1915", "probability": 0.03},
+            {"value": "1916", "probability": 0.16},
+            {"value": "1917", "probability": 0.33},
+            {"value": "1918", "probability": 0.31},
+            {"value": "1919", "probability": 0.16}
+          ]
+        }
+      }
+    }
+  }
+}
