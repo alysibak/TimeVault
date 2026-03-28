@@ -303,6 +303,17 @@ const AdvancedResults = () => {
   const [bayesFeatures, setBayesFeatures] = useState<Set<"rank"|"unit_type"|"enlistment_year">>(new Set(["rank", "unit_type", "enlistment_year"]));
   const [activeHeatmap, setActiveHeatmap] = useState<"rank"|"unit_type"|"enlistment_year">("rank");
   const [activeStacked, setActiveStacked] = useState<"rank"|"unit_type"|"enlistment_year">("rank");
+
+  // Decision tree state
+  const [treeLoading, setTreeLoading] = useState(false);
+  const [treeError, setTreeError] = useState<string | null>(null);
+  const [treeView, setTreeView] = useState<"vertical" | "horizontal" | "text">("vertical");
+  const [fetchedTreeLines, setFetchedTreeLines] = useState<string[] | null>(null);
+  const [fetchedTreeStructure, setFetchedTreeStructure] = useState<TreeNode | null>(null);
+  const [fetchedFindings, setFetchedFindings] = useState<string[] | null>(null);
+  const [fetchedMetrics, setFetchedMetrics] = useState<{ precision: number; recall: number; accuracy: number } | null>(null);
+  const [fetchedModelInfo, setFetchedModelInfo] = useState<{ train_size: number; test_size: number; max_depth: number; min_samples_leaf: number; features: string[] } | null>(null);
+  const [encodingGuide, setEncodingGuide] = useState<Record<string, Record<string, number>> | null>(null);
   const toggleBayesFeature = (f: "rank"|"unit_type"|"enlistment_year") => {
     setBayesFeatures(prev => {
       let next: Set<"rank"|"unit_type"|"enlistment_year">;
