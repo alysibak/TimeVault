@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import html2canvas from "html2canvas"
 import { setExportPayload } from "@/lib/exportStore"
@@ -38,6 +38,169 @@ const makeSubtitle = (mode: string, cat1: string, cat2: string) => {
   if (cat1) return `${cat1} - side-by-side comparison`;
   return "Side-by-side Canadian CEF disciplinary patterns";
 };
+
+// ─── buildCompareFindings ─────────────────────────────────────────────────────
+// Derives human-readable key differences from the actual fetched dataA / dataB.
+// Both arrays are in the shape: { offence: string; count: number; [key]: string }[]
+
+function buildCompareFindings(dataA: DataRow[], dataB: DataRow[]): string[] {
+  if (dataA.length === 0 && dataB.length === 0) return [];
+
+  const findings: string[] = [];
+
+  // ── Aggregate counts per offence for each group ───────────────────────────
+  const sumByOffence = (data: DataRow[]) => {
+    const map: Record<string, number> = {};
+    data.forEach((row) => {
+      const offences = String(row.offence).split(",").map((o) => o.trim()).filter(Boolean);
+      const perOffence = Math.round((row.count as number) / offences.length);
+      offences.forEach((o) => { map[o] = (map[o] ?? 0) + perOffence; });
+    });
+    return map;
+  };
+
+  const mapA = sumByOffence(dataA);
+  const mapB = sumByOffence(dataB);
+
+  const totalA = Object.values(mapA).reduce((s, v) => s + v, 0);
+  const totalB = Object.values(mapB).reduce((s, v) => s + v, 0);
+
+  if (totalA === 0 && totalB === 0) return ["No court martial records matched the selected filters for either group."];
+
+  // Detect single-offence filter: both maps have exactly one key and it's the same one
+  const allOffenceKeys = new Set([...Object.keys(mapA), ...Object.keys(mapB)]);
+  const isSingleOffence = allOffenceKeys.size === 1;
+  const singleOffenceName = isSingleOffence ? [...allOffenceKeys][0] : null;
+
+  // ── Finding 1: Overall volume ─────────────────────────────────────────────
+  if (totalA > 0 && totalB > 0) {
+    const higher = totalA > totalB ? "A" : "B";
+    const lower  = totalA > totalB ? "B" : "A";
+    const highTotal = totalA > totalB ? totalA : totalB;
+    const lowTotal  = totalA > totalB ? totalB : totalA;
+    const ratio = (highTotal / lowTotal).toFixed(1);
+    if (isSingleOffence) {
+      findings.push(
+        `Both groups are filtered to the same offence type - ${singleOffenceName}. ` +
+        `Group ${higher} recorded more proceedings (${highTotal.toLocaleString()} vs ${lowTotal.toLocaleString()}, ` +
+        `approximately ${ratio}× more than Group ${lower}).`
+      );
+    } else {
+      findings.push(
+        `Group ${higher} has a higher overall volume of proceedings (${highTotal.toLocaleString()} vs ${lowTotal.toLocaleString()}), ` +
+        `approximately ${ratio}× more than Group ${lower}.`
+      );
+    }
+  } else if (totalA === 0) {
+    findings.push("Group A returned no court martial records for the selected filters.");
+  } else {
+    findings.push("Group B returned no court martial records for the selected filters.");
+  }
+
+  // ── Finding 2: Top offence / single-offence direct comparison ────────────
+  const topA = Object.entries(mapA).sort(([, a], [, b]) => b - a)[0];
+  const topB = Object.entries(mapB).sort(([, a], [, b]) => b - a)[0];
+
+  if (isSingleOffence && totalA > 0 && totalB > 0) {
+    // With one offence type the only meaningful comparison is raw count
+    const higher = totalA > totalB ? "A" : "B";
+    const lower  = totalA > totalB ? "B" : "A";
+    findings.push(
+      `Since only one offence type is selected, the comparison reflects how frequently each group was charged with ` +
+      `${singleOffenceName}. Group ${higher} accounts for more of these proceedings, ` +
+      `suggesting ${higher === "A" ? "Group A's" : "Group B's"} demographic profile is more associated with this offence.`
+    );
+  } else if (topA && topB) {
+    const pctA = totalA > 0 ? Math.round((topA[1] / totalA) * 100) : 0;
+    const pctB = totalB > 0 ? Math.round((topB[1] / totalB) * 100) : 0;
+
+    if (topA[0] === topB[0]) {
+      findings.push(
+        `Both groups share the same dominant offence - ${topA[0]} - ` +
+        `accounting for ${pctA}% of Group A's proceedings and ${pctB}% of Group B's. ` +
+        `The similarity in top offence suggests comparable disciplinary pressures, though the proportions differ.`
+      );
+    } else {
+      findings.push(
+        `The leading offence differs between groups: Group A is concentrated in ${topA[0]} (${pctA}% of proceedings), ` +
+        `while Group B's highest category is ${topB[0]} (${pctB}%). ` +
+        `This divergence suggests distinct disciplinary patterns between the two groups.`
+      );
+    }
+  }
+
+  // ── Finding 3: Concentration vs spread (skip for single offence) ──────────
+  if (!isSingleOffence && totalA > 0 && totalB > 0) {
+    const top3Pct = (map: Record<string, number>, total: number) => {
+      if (total === 0) return 0;
+      const sorted = Object.values(map).sort((a, b) => b - a).slice(0, 3);
+      return Math.round((sorted.reduce((s, v) => s + v, 0) / total) * 100);
+    };
+
+    const concA = top3Pct(mapA, totalA);
+    const concB = top3Pct(mapB, totalB);
+    const moreConc = concA > concB ? "A" : "B";
+    const lessConc = concA > concB ? "B" : "A";
+    const highConc = Math.max(concA, concB);
+    const lowConc  = Math.min(concA, concB);
+
+    if (Math.abs(concA - concB) >= 8) {
+      findings.push(
+        `Group ${moreConc}'s proceedings are more concentrated - the top 3 offences account for ${highConc}% of its total, ` +
+        `compared to ${lowConc}% for Group ${lessConc}. ` +
+        `Group ${lessConc} has a more distributed pattern across offence types.`
+      );
+    } else {
+      findings.push(
+        `Both groups show similar concentration: the top 3 offences account for ${concA}% of Group A's proceedings ` +
+        `and ${concB}% of Group B's, suggesting comparable offence distributions overall.`
+      );
+    }
+  }
+
+  // ── Finding 4: Offences unique to one group (skip for single offence) ─────
+  const onlyInA = isSingleOffence ? [] : Object.keys(mapA).filter((o) => !mapB[o] && mapA[o] > 0);
+  const onlyInB = isSingleOffence ? [] : Object.keys(mapB).filter((o) => !mapA[o] && mapB[o] > 0);
+
+  if (onlyInA.length > 0 || onlyInB.length > 0) {
+    const parts: string[] = [];
+    if (onlyInA.length > 0) parts.push(`Group A has ${onlyInA.length} offence type${onlyInA.length > 1 ? "s" : ""} not present in Group B (${onlyInA.slice(0, 2).join(", ")}${onlyInA.length > 2 ? ", and others" : ""})`);
+    if (onlyInB.length > 0) parts.push(`Group B has ${onlyInB.length} offence type${onlyInB.length > 1 ? "s" : ""} not present in Group A (${onlyInB.slice(0, 2).join(", ")}${onlyInB.length > 2 ? ", and others" : ""})`);
+    findings.push(parts.join("; ") + ". These exclusive offences may reflect different operational contexts or record-keeping practices.");
+  }
+
+  // ── Finding 5: Largest relative difference on a shared offence ───────────
+  // Skipped when only one offence type is selected - there's nothing to compare proportionally.
+  const sharedOffences = isSingleOffence ? [] : Object.keys(mapA).filter((o) => mapB[o] !== undefined && mapA[o] > 0 && mapB[o] > 0);
+  if (sharedOffences.length > 0 && totalA > 0 && totalB > 0) {
+    // Compare proportional share (rate) rather than raw count
+    const diffs = sharedOffences.map((o) => {
+      const rateA = mapA[o] / totalA;
+      const rateB = mapB[o] / totalB;
+      return { offence: o, diff: Math.abs(rateA - rateB), rateA, rateB };
+    }).sort((a, b) => b.diff - a.diff);
+
+    const biggest = diffs[0];
+    const higherGroup = biggest.rateA > biggest.rateB ? "A" : "B";
+    const lowerGroup  = biggest.rateA > biggest.rateB ? "B" : "A";
+    const highPct = Math.round(Math.max(biggest.rateA, biggest.rateB) * 100);
+    const lowPct  = Math.round(Math.min(biggest.rateA, biggest.rateB) * 100);
+
+    findings.push(
+      `The largest proportional gap between groups is on ${biggest.offence}: ` +
+      `${highPct}% of Group ${higherGroup}'s proceedings vs ${lowPct}% of Group ${lowerGroup}'s - ` +
+      `a ${highPct - lowPct} percentage point difference.`
+    );
+  }
+
+  // ── Finding 6: Caveat ─────────────────────────────────────────────────────
+  findings.push(
+    "Statistical significance testing is recommended before drawing firm conclusions - " +
+    "observed differences may reflect group size disparities or selection filters rather than genuine behavioural patterns."
+  );
+
+  return findings;
+}
 
 // ─── Chart type selector ──────────────────────────────────────────────────────
 
@@ -96,8 +259,6 @@ const RealChart = ({
   data: DataRow[];
   chartType: ChartType;
 }) => {
-  // Group data: each unique primary key becomes an x-axis entry,
-  // each unique offence becomes a stacked bar segment.
   const primaryKey = Object.keys(data[0] || {}).find(
     (k) => k !== "offence" && k !== "count"
   );
@@ -110,9 +271,6 @@ const RealChart = ({
     );
   }
 
-  // Expand multi-offence rows into individual rows
-  // e.g. { offence: "19 - Drunkenness, 11 - Neglect...", count: 4 }
-  // becomes two rows each with count 2
   const expandedData = data.flatMap((row) => {
     const offenceList = (row.offence as string).split(",").map((o) => o.trim()).filter(Boolean);
     if (offenceList.length <= 1) return [row];
@@ -125,7 +283,6 @@ const RealChart = ({
 
   const offences = [...new Set(expandedData.map((d) => d.offence as string))];
 
-  // Build grouped data: [{ [primaryKey]: "Private", "12 - Desertion": 5, ... }]
   const grouped = expandedData.reduce((acc: any[], row) => {
     const existing = acc.find((r) => r[primaryKey] === row[primaryKey]);
     if (existing) {
@@ -137,7 +294,6 @@ const RealChart = ({
   }, []);
 
   if (chartType === "table") {
-    // Flatten grouped data into one row per (primaryKey, offence) pair
     const tableRows = grouped.flatMap((row) =>
       offences
         .filter((o) => row[o] !== undefined)
@@ -170,7 +326,6 @@ const RealChart = ({
   }
 
   if (chartType === "pie") {
-    // Aggregate total count per primary key value (e.g. one slice per rank)
     const pieData = grouped.map((row) => ({
       name: String(row[primaryKey]),
       value: offences.reduce((sum, o) => sum + (row[o] || 0), 0),
@@ -195,7 +350,6 @@ const RealChart = ({
   }
 
   if (chartType === "scatter") {
-    // Aggregate total count per primary key value (e.g. one dot per rank)
     const scatterData = grouped.map((row) => ({
       [primaryKey]: row[primaryKey],
       count: offences.reduce((sum, o) => sum + (row[o] || 0), 0),
@@ -238,7 +392,6 @@ const RealChart = ({
     );
   }
 
-  // Default: stacked bar
   return (
     <ResponsiveContainer width="100%" height="100%">
       <BarChart data={grouped}>
@@ -410,7 +563,6 @@ const CompareResults = () => {
         base.end = parseInt(searchParams.get(`timeEnd${g}`) || "0");
       } else if (cat === "Year of Birth") {
         if (base.start !== undefined) {
-          // second year category - use start2/end2
           base.start2 = parseInt(searchParams.get(`ageStart${g}`) || "0");
           base.end2 = parseInt(searchParams.get(`ageEnd${g}`) || "0");
         } else {
@@ -461,6 +613,12 @@ const CompareResults = () => {
 
     fetchData();
   }, []);
+
+  // Recompute findings whenever data changes, but not on every render
+  const compareFindings = useMemo(
+    () => buildCompareFindings(dataA, dataB),
+    [dataA, dataB]
+  );
 
   const subtitle = makeSubtitle(mode, cat1, cat2);
 
@@ -522,6 +680,20 @@ const CompareResults = () => {
         />
       </div>
 
+      {/* ── Key Differences ── */}
+      {!loading && compareFindings.length > 0 && (
+        <WireBox dashed={false} accent="olive" label="KEY DIFFERENCES">
+          <ul className="space-y-4 text-sm font-body text-muted-foreground">
+            {compareFindings.map((f, i) => (
+              <li key={i} className="flex items-start gap-3">
+                <span className="text-olive mt-0.5 font-bold">{i + 1}.</span>
+                <span className="leading-relaxed">{f}</span>
+              </li>
+            ))}
+          </ul>
+        </WireBox>
+      )}
+
       <div className="flex flex-wrap gap-3 justify-center items-center">
         <SaveToDashboard
           reportName={cat2 ? "Double Category Analysis" : "Single Category Analysis"}
@@ -543,7 +715,7 @@ const CompareResults = () => {
           setExportPayload({
             title: "Comparison Results",
             subtitle: subtitle,
-            insights: ["Side-by-side comparison of courts martial patterns between selected groups."],
+            insights: compareFindings,
             imageData,
           })
           navigate("/export?from=compare")
