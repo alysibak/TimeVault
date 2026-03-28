@@ -9,6 +9,9 @@ export default defineConfig({
     hmr: {
       overlay: false,
     },
+    proxy: {
+      '/api': 'http://localhost:5000'
+    }
   },
   plugins: [react()],
   resolve: {

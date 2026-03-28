@@ -1,47 +1,166 @@
+import { useEffect, useState, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { PageLayout } from "@/components/PageLayout";
 import { WireButton } from "@/components/wireframe";
-import { Loader2 } from "lucide-react";
+import { HelpFloatMenu } from "@/components/HelpFloatMenu";
+import { Loader2, Check, Circle } from "lucide-react";
 
-const steps = [
-    "Gathering Canadian unit data…",
-    "Comparing offence patterns across units…",
-    "Identifying groups of similar units…",
+const methodLabels: Record<string, string> = {
+  decision_tree: "Decision Tree",
+   logistic_regression: "Logistic Regression",
+    naive_bayes: "Naive Bayes",
+};
+
+const methodDescriptions: Record<string, string> = {
+    decision_tree: "Building a classification tree that discovers the rules and conditions predicting whether a soldier was court-martialled.",
+  logistic_regression: "Fitting a regression model to rank how strongly each feature value increases or decreases court martial likelihood.",
+    naive_bayes: "Computing class-conditional probabilities to predict which offence a court-martialled soldier was charged with.",
+};
+
+const methodSteps: Record<string, string[]> = {
+  decision_tree: [
+      "Loading CEF enlistment and courts martial records",
+    "Encoding demographic features and labelling outcomes",
+       "Splitting data into training and test sets",
+    "Building decision tree splits to separate  groups",
+      "Pruning tree and evaluating accuracy",
+    "Generating tree visualization",
+    ],
+    logistic_regression: [
+    "Loading CEF enlistment and courts martial records",
+        "Encoding features with one-hot encoding",
+      "Splitting data into training and test sets",
+    "Fitting logistic regression model",
+       "Computing feature coefficients and odds ratios",
+      "Generating coefficient chart data",
+   ],
+   naive_bayes: [
+        "Loading courts martial records and offence labels",
+     "Building prior probability distributions",
+      "Computing likelihood tables for each feature value",
+    "Classifying offence types on test set",
+       "Evaluating per-class precision and recall",
+      "Generating confusion matrix heatmap",
+    ],
+};
+
+const defaultSteps = [
+    "Gathering Canadian unit data",
+    "Comparing offence patterns across units",
+    "Identifying groups of similar units",
+    "Generating results",
 ];
+
+const STEP_DURATION = 800;
 
 const AnalysisProcessing = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const method = searchParams.get("method") || "clustering";
+  const method = searchParams.get("method") || "decision_tree";
+    const features = searchParams.get("features") || "";
+  const steps = methodSteps[method] || defaultSteps;
+
+  const [currentStep, setCurrentStep] = useState(0);
+    const [complete, setComplete] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+      timerRef.current = setInterval(() => {
+        setCurrentStep(prev => {
+          const next = prev + 1;
+            if (next >= steps.length) {
+              if (timerRef.current) clearInterval(timerRef.current);
+            setComplete(true);
+              return prev;
+          }
+          return next;
+        });
+      }, STEP_DURATION);
+
+    return () => {
+        if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [steps.length]);
+
+  useEffect(() => {
+    if (complete) {
+        const timeout = setTimeout(() => {
+          const featParam = features ? `&features=${features}` : "";
+        navigate(`/advanced-results?method=${method}${featParam}`, { replace: true });
+        }, 600);
+      return () => clearTimeout(timeout);
+    }
+  }, [complete, navigate, method, features]);
+
+  const progressPercent = Math.min(((currentStep + (complete ? 1 : 0)) / steps.length) * 100, 100);
+
+    const featureList = features ? decodeURIComponent(features).split(",") : [];
 
   return (
     <PageLayout code="P-08" centered showBackToMenu={false} showHeader={false} showFooter={false}>
-        <div className="panel w-full max-w-md text-center py-12 px-8 shadow-lg">
-          <Loader2 className="w-10 h-10 text-olive animate-spin mx-auto mb-4" />
-          <h2 className="text-lg font-serif font-bold mb-2">Finding Patterns…</h2>
-          <p className="text-sm text-muted-foreground font-body mb-4">This usually takes a few seconds</p>
-
-          <div className="w-full h-3 border border-border bg-background rounded-sm mb-4 overflow-hidden">
-              <div className="h-full bg-olive/50 w-2/3 rounded-sm" />
+        <div className="panel w-full max-w-lg text-center py-10 px-8 shadow-lg space-y-6">
+          <div>
+            <Loader2 className={`w-10 h-10 text-olive mx-auto mb-4 ${complete ? "" : "animate-spin"}`} />
+          <h2 className="text-lg font-serif font-bold mb-1">
+              {complete ? "Analysis Complete" : `Running ${methodLabels[method] || "Analysis"}…`}
+            </h2>
+            <p className="text-xs text-muted-foreground font-body leading-relaxed max-w-sm mx-auto">
+                {methodDescriptions[method] || "Processing your analysis request."}
+              </p>
           </div>
-          <div className="text-left space-y-1.5 mb-6">
-            {steps.map((step, i) => (
-                <div key={i} className="flex items-center gap-2 text-xs text-muted-foreground font-body">
-                  <span className={i < 2 ? "text-olive" : ""}>
-                      {i < 2 ? "✓" : "○"}
+
+          {featureList.length > 0 && (
+              <div className="flex flex-wrap justify-center gap-1.5">
+                {featureList.map(f => (
+                  <span key={f} className="text-[10px] font-body px-2 py-0.5 rounded-sm bg-olive/10 text-olive border border-olive/20">
+                      {f}
                   </span>
-                  {step}
-                </div>
-            ))}
+                ))}
+              </div>
+          )}
+
+        <div>
+            <div className="flex justify-between text-[10px] font-body text-muted-foreground mb-1.5">
+              <span>{complete ? "Complete" : `Step ${currentStep + 1} of ${steps.length}`}</span>
+                <span>{Math.round(progressPercent)}%</span>
+            </div>
+            <div className="w-full h-2.5 border border-border bg-background rounded-sm overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-olive to-olive-light rounded-sm transition-all duration-500 ease-out"
+                style={{ width: `${progressPercent}%` }}
+                />
+            </div>
           </div>
 
-          <WireButton onClick={() => navigate("/advanced")}>Cancel</WireButton>
-          <div className="mt-4">
-              <button className="text-xs text-olive hover:text-olive-light font-body transition-colors" onClick={() => navigate(`/analysis-results?method=${method}`)}>
-               [Demo: Skip to results]
-              </button>
+          <div className="text-left space-y-2">
+            {steps.map((step, i) => {
+                const isDone = i < currentStep || complete;
+              const isActive = i === currentStep && !complete;
+              return (
+                  <div
+                    key={i}
+                  className={`flex items-center gap-2.5 text-xs font-body py-1 transition-all duration-300 ${
+                      isDone ? "text-olive" : isActive ? "text-foreground" : "text-muted-foreground/50"
+                    }`}
+                  >
+                  {isDone ? (
+                      <Check className="w-3.5 h-3.5 text-olive flex-shrink-0" strokeWidth={2.5} />
+                  ) : isActive ? (
+                    <Loader2 className="w-3.5 h-3.5 text-olive animate-spin flex-shrink-0" />
+                    ) : (
+                      <Circle className="w-3.5 h-3.5 flex-shrink-0" />
+                  )}
+                    <span className={isActive ? "font-medium" : ""}>{step}</span>
+                  </div>
+              );
+            })}
+          </div>
+
+          <div className="pt-2">
+              <WireButton onClick={() => navigate("/advanced")}>Cancel</WireButton>
           </div>
         </div>
+      <HelpFloatMenu manualSectionId="um-ml" />
     </PageLayout>
   );
 };

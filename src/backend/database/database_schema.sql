@@ -3,7 +3,7 @@ CREATE TABLE ww1_enlistment(
     FName VARCHAR(22) NOT NULL,
     Minit CHAR(1),
     LName VARCHAR(27) NOT NULL,
-    Regiment_number INT,
+    Regiment_number BIGINT,
     Rank VARCHAR(23),
     Enlistment_Year INT, 
     Year_of_Birth INT, 
@@ -14,12 +14,12 @@ CREATE TABLE ww1_enlistment(
 
 --This table will be for storing information from the court martials dataset--
 CREATE TABLE ww1_court_martial(
-    FName VARCHAR(22) NOT NULL,
+    FName VARCHAR(22),
     Minit CHAR(1),
     LName VARCHAR(27) NOT NULL,
-    Regiment_number INT,
+    Regiment_number BIGINT,
     Rank VARCHAR(23),
-    Unit VARCHAR(81),
+    Unit_Type VARCHAR(38),
     Enlistment_Year INT,
     Offence VARCHAR(55)
 );
@@ -37,3 +37,13 @@ CREATE INDEX idx_regiment ON ww1_enlistment (Regiment_number);
 CREATE INDEX idx_lname1 ON ww1_enlistment (LName);
 CREATE INDEX idx_lname2 ON ww1_court_martial (LName);
 CREATE INDEX idx_offence ON ww1_court_martial (Offence);
+
+-- This table stores the result of joining enlistment and court martial records
+CREATE TABLE joined_courtmartialled_soldiers AS
+SELECT DISTINCT e.* FROM ww1_enlistment e
+JOIN ww1_court_martial c ON e.LName = c.LName
+AND (
+    (c.Rank IN ('Lieutenant', 'Captain', 'Major', 'Colonel', 'General')
+        AND e.FName = c.FName)
+    OR e.Regiment_number = c.Regiment_number
+);
