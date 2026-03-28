@@ -59,13 +59,167 @@ const methodInfo: Record<string, { label: string; subtitle: string; technical: s
   naive_bayes: { label: "Naive Bayes", subtitle: "Predicting Offence Type", technical: "Naive Bayes Classification" },
 };
 
-const treeFindings = [
-  "Rank is the strongest predictor of court martial. Privates have a significantly higher court martial rate (2.8%) compared to all other ranks (0.4%).",
-  "Among Privates, enlistment year is the next most important factor. Early enlisters (1914-1915) had higher rates than later enlisters.",
-  "Occupation plays a role within early-enlisting Privates. Agriculture workers had the highest rate at 5.2%.",
-  "Marital status shows that single Privates were more likely to be court-martialled than married ones.",
-  "Officers and senior NCOs rarely appear in court martial records regardless of other demographic factors.",
-];
+// ── Types ─────────────────────────────────────────────────────────────────────
+
+type DtTreeNode = {
+  rate: number;
+  samples: number;
+  label?: string;
+  ratio?: number;
+  question?: string;
+  yes?: DtTreeNode;
+  no?: DtTreeNode;
+};
+
+type DtResults = {
+  tree_structure: DtTreeNode;
+  baseline_rate: number;
+  findings: string[];
+  metrics: { precision: number; recall: number; accuracy: number };
+  model_info: { features: string[]; train_size: number; test_size: number; max_depth: number; min_samples_leaf: number };
+};
+
+// ── buildTreeFindings ─────────────────────────────────────────────────────────
+// Traverses the structured tree_structure JSON from dtResults rather than
+// parsing the raw text tree_lines. Uses recursive helpers to collect nodes,
+// leaves, and feature depths.
+
+function buildTreeFindings(dt: DtResults): string[] {
+  const findings: string[] = [];
+  const root = dt.tree_structure;
+  const baseline = dt.baseline_rate;
+
+  // Collect ALL nodes via DFS
+  function collectNodes(node: DtTreeNode): DtTreeNode[] {
+    const acc: DtTreeNode[] = [node];
+    if (node.yes) acc.push(...collectNodes(node.yes));
+    if (node.no)  acc.push(...collectNodes(node.no));
+    return acc;
+  }
+
+  // Collect leaf nodes only (no children)
+  function collectLeaves(node: DtTreeNode): DtTreeNode[] {
+    if (!node.yes && !node.no) return [node];
+    const acc: DtTreeNode[] = [];
+    if (node.yes) acc.push(...collectLeaves(node.yes));
+    if (node.no)  acc.push(...collectLeaves(node.no));
+    return acc;
+  }
+
+  // Walk the tree collecting split features with their depth of first appearance
+  function collectFeatures(node: DtTreeNode, depth = 0): { feature: string; depth: number }[] {
+    if (!node.question) return [];
+    const feature = node.question.replace(/\s*(<=|=|>=)\s*.+\??$/, "").trim();
+    return [
+      { feature, depth },
+      ...(node.yes ? collectFeatures(node.yes, depth + 1) : []),
+      ...(node.no  ? collectFeatures(node.no,  depth + 1) : []),
+    ];
+  }
+
+  const leaves = collectLeaves(root);
+  const featureOccurrences = collectFeatures(root);
+
+  // ── Finding 1: Root split — most important feature ────────────────────────
+  if (root.question) {
+    const feature = root.question.replace(/\s*(<=|=|>=)\s*.+\??$/, "").trim();
+    if (root.yes && root.no) {
+      const high = Math.max(root.yes.rate, root.no.rate);
+      const low  = Math.min(root.yes.rate, root.no.rate);
+      const ratio = low > 0 ? (high / low).toFixed(1) : "∞";
+      findings.push(
+        `${feature} is the strongest predictor — as the root split it produces the largest single separation in court martial rates (${high}% vs ${low}%, a ${ratio}× difference).`
+      );
+    }
+  }
+
+  // ── Finding 2: Leaf rate range and spread ────────────────────────────────
+  const leafRates = leaves.map(l => l.rate).sort((a, b) => a - b);
+  if (leafRates.length >= 2) {
+    const minRate = leafRates[0];
+    const maxRate = leafRates[leafRates.length - 1];
+    const spread  = (maxRate - minRate).toFixed(1);
+    const ratio   = minRate > 0 ? (maxRate / minRate).toFixed(0) : null;
+    const ratioClause = ratio
+      ? ` — approximately ${ratio}× higher at the extreme than the lowest-risk group`
+      : "";
+    findings.push(
+      `Court martial rates across the ${leaves.length} leaf segments span ${spread} percentage points ` +
+      `(${minRate}% to ${maxRate}%)${ratioClause}, showing that specific feature combinations produce dramatically different outcomes.`
+    );
+  }
+
+  // ── Finding 3: Highest- and lowest-risk leaves using ratio labels ─────────
+  const labelledLeaves = leaves.filter(l => l.ratio !== undefined);
+  if (labelledLeaves.length > 0) {
+    const sorted = [...labelledLeaves].sort((a, b) => b.ratio! - a.ratio!);
+    const highest = sorted[0];
+    const lowest  = sorted[sorted.length - 1];
+
+    if (highest.ratio !== undefined && highest.ratio > 1) {
+      findings.push(
+        `The highest-risk profile is ${highest.ratio.toFixed(1)}× more likely to result in a court martial than the average soldier ` +
+        `(${highest.rate}% vs ${baseline}% baseline), based on ${highest.samples.toLocaleString()} soldiers matching that profile.`
+      );
+    }
+    if (lowest.ratio !== undefined && lowest.ratio < 1) {
+      findings.push(
+        `The lowest-risk profile is ${(1 / lowest.ratio).toFixed(1)}× less likely than average to face a court martial ` +
+        `(${lowest.rate}% vs ${baseline}% baseline), across ${lowest.samples.toLocaleString()} soldiers.`
+      );
+    }
+  }
+
+  // ── Finding 4: Feature depth ranking ─────────────────────────────────────
+  const firstDepth: Record<string, number> = {};
+  const featureCount: Record<string, number> = {};
+  featureOccurrences.forEach(({ feature, depth }) => {
+    if (firstDepth[feature] === undefined || depth < firstDepth[feature]) {
+      firstDepth[feature] = depth;
+    }
+    featureCount[feature] = (featureCount[feature] ?? 0) + 1;
+  });
+
+  const rankedFeatures = Object.entries(firstDepth)
+    .sort(([, a], [, b]) => a - b)
+    .map(([f]) => `${f} (used ${featureCount[f]} time${featureCount[f] > 1 ? "s" : ""})`);
+
+  if (rankedFeatures.length > 0) {
+    findings.push(
+      `Features in order of first split depth: ${rankedFeatures.join(", ")}. ` +
+      `Features appearing earlier in the tree account for more variance in court martial outcomes.`
+    );
+  }
+
+  // ── Finding 5: Sample coverage — largest vs smallest leaf ─────────────────
+  const leafBySamples = [...leaves].sort((a, b) => b.samples - a.samples);
+  const largest  = leafBySamples[0];
+  const smallest = leafBySamples[leafBySamples.length - 1];
+  const totalSamples = root.samples;
+
+  if (largest && smallest) {
+    const largestPct  = ((largest.samples  / totalSamples) * 100).toFixed(1);
+    const smallestPct = ((smallest.samples / totalSamples) * 100).toFixed(1);
+    findings.push(
+      `The largest leaf group covers ${largest.samples.toLocaleString()} soldiers (${largestPct}% of the dataset) ` +
+      `with a court martial rate of ${largest.rate}%, while the smallest covers only ` +
+      `${smallest.samples.toLocaleString()} (${smallestPct}%) at ${smallest.rate}% — ` +
+      `highlighting that rare high-risk profiles are also small in population.`
+    );
+  }
+
+  // ── Finding 6: Low-risk leaf count (below baseline) ──────────────────────
+  const lowLeaves = leaves.filter(l => l.rate < baseline);
+  if (lowLeaves.length > 0) {
+    const avgLow = (lowLeaves.reduce((s, l) => s + l.rate, 0) / lowLeaves.length).toFixed(2);
+    findings.push(
+      `${lowLeaves.length} of ${leaves.length} leaf segments fall below the ${baseline}% baseline, ` +
+      `averaging ${avgLow}%. These branches represent soldier profiles where court martial proceedings were exceptionally rare.`
+    );
+  }
+
+  return findings;
+}
 
 type TreeNodeData = {
     label: string;
@@ -329,14 +483,13 @@ const AdvancedResults = () => {
   const info = methodInfo[method] || methodInfo.decision_tree;
 
   // pull decision tree data from pre-generated JSON (falls back to hardcoded defaults)
-  const displayTreeLines = dtResults.tree_lines ?? treeFindings;
+  const displayTreeLines = dtResults.tree_lines ?? [];
   const displayTreeStructure = (dtResults.tree_structure ?? null) as TreeNode | null;
-  const displayFindings = dtResults.findings ?? treeFindings;
   const displayMetrics = dtResults.metrics ?? {precision: 78, recall: 72, accuracy: 85};
   const displayModelInfo = dtResults.model_info ??
     {train_size: 48000, test_size: 12000, max_depth: 5, min_samples_leaf: 50, features: []};
   const encodingGuide = (dtResults.encoding_guide ?? null) as Record<string, Record<string, number>> | null;
-  const baselineRate = (dtResults as Record<string, unknown>).baseline_rate as number | undefined
+  const baselineRate = (dtResults as Record<string, unknown>).baseline_rate as number | undefined;
 
   const displayFeatures  = selectedFeatures ?? lrResults.features_used ?? allAvailableFeatures;
   const excludedFeatures = allAvailableFeatures.filter(f => !displayFeatures.includes(f));
@@ -348,9 +501,15 @@ const AdvancedResults = () => {
   });
   const maxCoeff = filteredCoeffs.length > 0
       ? Math.max(...filteredCoeffs.map(c => Math.abs(c.value)))  : 1;
+
+  // Build findings from structured JSON tree
+  const treeFindings = buildTreeFindings(dtResults as unknown as DtResults);
+  const displayFindings = treeFindings;
+
   const regressionFindings = buildRegressionFindings(
     filteredCoeffs, displayFeatures, excludedFeatures
   );
+  // const bayesFindings = buildBayesFindings(confusionMatrix,offenceLabels);
   const filteredRefCats = Object.fromEntries(
     Object.entries(lrResults.model_details.reference_categories)
       .filter(([k]) => displayFeatures.some(f => f.toLowerCase() === k || k.startsWith(f.toLowerCase())))
