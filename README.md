@@ -50,15 +50,15 @@
 ### Setting up database
 
 `pip install -r requirements.txt`  
-`python setup_db.py` OR `python3 setup_db.py`  
+`python setup_db.py` (Windows) OR `python3 setup_db.py` (Linux/Mac)  
 
 ### Install & Run
 
 To run, open two terminals.  
 On the first terminal run:  
-`python src/backend/route.py`  
+`python src/backend/route.py` (Windows)  
 OR  
-`python3 src/backend/route.py`  
+`python3 src/backend/route.py` (Linux/Mac)  
   
 Then on the second terminal:  
 ```bash

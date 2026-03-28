@@ -287,13 +287,13 @@ const CourtsMartialAnalysis = () => {
   const [offenceTypes, setOffenceTypes] = useState<Set<string>>(new Set());
 
   // Applied filters (only updated when Apply is clicked)
-  const [appliedFilters, setAppliedFilters] = useState({
+const [appliedFilters, setAppliedFilters] = useState({
     yearStart: "1914",
     yearEnd: "1918",
-    ranks: [] as string[],
-    units: [] as string[],
+    ranks: [...RANKS],
+    units: [...UNIT_TYPES],
     offenceCodes: [] as string[],
-  });
+});
 
   // Data state
   const [data, setData] = useState<TrendsData | null>(null);
@@ -372,16 +372,15 @@ const CourtsMartialAnalysis = () => {
   }, [fetchData]);
 
   // Apply button handler
-  const handleApply = () => {
+const handleApply = () => {
     setAppliedFilters({
-      yearStart,
-      yearEnd,
-      ranks: Array.from(ranks),
-      units: Array.from(units),
-      offenceCodes: Array.from(offenceTypes),
+        yearStart,
+        yearEnd,
+        ranks: ranks.size === 0 ? rankOpts.map(r => r.id) : Array.from(ranks),
+        units: units.size === 0 ? unitOpts.map(u => u.id) : Array.from(units),
+        offenceCodes: Array.from(offenceTypes),
     });
-  };
-
+};
   // Derived display values
   const hasFilters = ranks.size > 0 || units.size > 0 || offenceTypes.size > 0 || yearStart !== "1914" || yearEnd !== "1918";
   const yearLabel = `${appliedFilters.yearStart}-${appliedFilters.yearEnd}`;
