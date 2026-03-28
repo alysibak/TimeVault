@@ -3,6 +3,7 @@ python-dotenv
 flask
 flask-cors
 PyJWT
+werkzeug
 numpy
 pandas
 scikit-learn
