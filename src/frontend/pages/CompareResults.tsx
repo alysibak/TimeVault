@@ -13,7 +13,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
+//  Types
 
 type ChartType = "bar" | "line" | "pie" | "scatter" | "table";
 
@@ -23,7 +23,7 @@ interface DataRow {
   count: number;
 }
 
-// ─── Colours ──────────────────────────────────────────────────────────────────
+// Colours 
 
 const COLOURS = [
   "#2d4a7a", "#8b3a2a", "#6b7c3a", "#a07c2a", "#4a6b8a",
@@ -31,7 +31,7 @@ const COLOURS = [
   "#5a8a5a", "#8a5a2a", "#3a5a8a", "#6a3a7a", "#7a6a3a",
 ];
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+// Helpers
 
 const makeSubtitle = (mode: string, cat1: string, cat2: string) => {
   if (mode === "double" && cat1 && cat2) return `${cat1} × ${cat2} - side-by-side comparison`;
@@ -39,21 +39,20 @@ const makeSubtitle = (mode: string, cat1: string, cat2: string) => {
   return "Side-by-side Canadian CEF disciplinary patterns";
 };
 
-// ─── buildCompareFindings ─────────────────────────────────────────────────────
-// Derives human-readable key differences from the actual fetched dataA / dataB.
-// Both arrays are in the shape: { offence: string; count: number; [key]: string }[]
+// buildCompareFindings
 
 function buildCompareFindings(dataA: DataRow[], dataB: DataRow[]): string[] {
   if (dataA.length === 0 && dataB.length === 0) return [];
 
   const findings: string[] = [];
 
-  // ── Aggregate counts per offence for each group ───────────────────────────
+  // Aggregate counts per offence for each group 
   const sumByOffence = (data: DataRow[]) => {
     const map: Record<string, number> = {};
     data.forEach((row) => {
       const offences = String(row.offence).split(",").map((o) => o.trim()).filter(Boolean);
-      const perOffence = Math.round((row.count as number) / offences.length);
+      // No rounding here — divide evenly and accumulate as floats
+      const perOffence = (row.count as number) / offences.length;
       offences.forEach((o) => { map[o] = (map[o] ?? 0) + perOffence; });
     });
     return map;
@@ -67,17 +66,16 @@ function buildCompareFindings(dataA: DataRow[], dataB: DataRow[]): string[] {
 
   if (totalA === 0 && totalB === 0) return ["No court martial records matched the selected filters for either group."];
 
-  // Detect single-offence filter: both maps have exactly one key and it's the same one
   const allOffenceKeys = new Set([...Object.keys(mapA), ...Object.keys(mapB)]);
   const isSingleOffence = allOffenceKeys.size === 1;
   const singleOffenceName = isSingleOffence ? [...allOffenceKeys][0] : null;
 
-  // ── Finding 1: Overall volume ─────────────────────────────────────────────
+  //  Finding 1: Overall volume 
   if (totalA > 0 && totalB > 0) {
     const higher = totalA > totalB ? "A" : "B";
     const lower  = totalA > totalB ? "B" : "A";
-    const highTotal = totalA > totalB ? totalA : totalB;
-    const lowTotal  = totalA > totalB ? totalB : totalA;
+    const highTotal = Math.round(totalA > totalB ? totalA : totalB);
+    const lowTotal  = Math.round(totalA > totalB ? totalB : totalA);
     const ratio = (highTotal / lowTotal).toFixed(1);
     if (isSingleOffence) {
       findings.push(
@@ -97,44 +95,42 @@ function buildCompareFindings(dataA: DataRow[], dataB: DataRow[]): string[] {
     findings.push("Group B returned no court martial records for the selected filters.");
   }
 
-  // ── Finding 2: Top offence / single-offence direct comparison ────────────
+  // Finding 2: Top offence / single-offence direct comparison 
   const topA = Object.entries(mapA).sort(([, a], [, b]) => b - a)[0];
   const topB = Object.entries(mapB).sort(([, a], [, b]) => b - a)[0];
 
   if (isSingleOffence && totalA > 0 && totalB > 0) {
-    // With one offence type the only meaningful comparison is raw count
     const higher = totalA > totalB ? "A" : "B";
-    const lower  = totalA > totalB ? "B" : "A";
     findings.push(
       `Since only one offence type is selected, the comparison reflects how frequently each group was charged with ` +
       `${singleOffenceName}. Group ${higher} accounts for more of these proceedings, ` +
       `suggesting ${higher === "A" ? "Group A's" : "Group B's"} demographic profile is more associated with this offence.`
     );
   } else if (topA && topB) {
-    const pctA = totalA > 0 ? Math.round((topA[1] / totalA) * 100) : 0;
-    const pctB = totalB > 0 ? Math.round((topB[1] / totalB) * 100) : 0;
+    const pctA = totalA > 0 ? Math.round((topA[1] / totalA) * 10000) / 100 : 0;
+    const pctB = totalB > 0 ? Math.round((topB[1] / totalB) * 10000) / 100 : 0;
 
     if (topA[0] === topB[0]) {
       findings.push(
         `Both groups share the same dominant offence - ${topA[0]} - ` +
-        `accounting for ${pctA}% of Group A's proceedings and ${pctB}% of Group B's. ` +
+        `accounting for ${pctA.toFixed(2)}% of Group A's proceedings and ${pctB.toFixed(2)}% of Group B's. ` +
         `The similarity in top offence suggests comparable disciplinary pressures, though the proportions differ.`
       );
     } else {
       findings.push(
-        `The leading offence differs between groups: Group A is concentrated in ${topA[0]} (${pctA}% of proceedings), ` +
-        `while Group B's highest category is ${topB[0]} (${pctB}%). ` +
+        `The leading offence differs between groups: Group A is concentrated in ${topA[0]} (${pctA.toFixed(2)}% of proceedings), ` +
+        `while Group B's highest category is ${topB[0]} (${pctB.toFixed(2)}%). ` +
         `This divergence suggests distinct disciplinary patterns between the two groups.`
       );
     }
   }
 
-  // ── Finding 3: Concentration vs spread (skip for single offence) ──────────
+  // Finding 3: Concentration vs spread 
   if (!isSingleOffence && totalA > 0 && totalB > 0) {
     const top3Pct = (map: Record<string, number>, total: number) => {
       if (total === 0) return 0;
       const sorted = Object.values(map).sort((a, b) => b - a).slice(0, 3);
-      return Math.round((sorted.reduce((s, v) => s + v, 0) / total) * 100);
+      return Math.round((sorted.reduce((s, v) => s + v, 0) / total) * 10000) / 100;
     };
 
     const concA = top3Pct(mapA, totalA);
@@ -146,19 +142,19 @@ function buildCompareFindings(dataA: DataRow[], dataB: DataRow[]): string[] {
 
     if (Math.abs(concA - concB) >= 8) {
       findings.push(
-        `Group ${moreConc}'s proceedings are more concentrated - the top 3 offences account for ${highConc}% of its total, ` +
-        `compared to ${lowConc}% for Group ${lessConc}. ` +
+        `Group ${moreConc}'s proceedings are more concentrated - the top 3 offences account for ${highConc.toFixed(2)}% of its total, ` +
+        `compared to ${lowConc.toFixed(2)}% for Group ${lessConc}. ` +
         `Group ${lessConc} has a more distributed pattern across offence types.`
       );
     } else {
       findings.push(
-        `Both groups show similar concentration: the top 3 offences account for ${concA}% of Group A's proceedings ` +
-        `and ${concB}% of Group B's, suggesting comparable offence distributions overall.`
+        `Both groups show similar concentration: the top 3 offences account for ${concA.toFixed(2)}% of Group A's proceedings ` +
+        `and ${concB.toFixed(2)}% of Group B's, suggesting comparable offence distributions overall.`
       );
     }
   }
 
-  // ── Finding 4: Offences unique to one group (skip for single offence) ─────
+  // Finding 4: Offences unique to one group 
   const onlyInA = isSingleOffence ? [] : Object.keys(mapA).filter((o) => !mapB[o] && mapA[o] > 0);
   const onlyInB = isSingleOffence ? [] : Object.keys(mapB).filter((o) => !mapA[o] && mapB[o] > 0);
 
@@ -169,11 +165,9 @@ function buildCompareFindings(dataA: DataRow[], dataB: DataRow[]): string[] {
     findings.push(parts.join("; ") + ". These exclusive offences may reflect different operational contexts or record-keeping practices.");
   }
 
-  // ── Finding 5: Largest relative difference on a shared offence ───────────
-  // Skipped when only one offence type is selected - there's nothing to compare proportionally.
+  // Finding 5: Largest relative difference on a shared offence 
   const sharedOffences = isSingleOffence ? [] : Object.keys(mapA).filter((o) => mapB[o] !== undefined && mapA[o] > 0 && mapB[o] > 0);
   if (sharedOffences.length > 0 && totalA > 0 && totalB > 0) {
-    // Compare proportional share (rate) rather than raw count
     const diffs = sharedOffences.map((o) => {
       const rateA = mapA[o] / totalA;
       const rateB = mapB[o] / totalB;
@@ -183,17 +177,17 @@ function buildCompareFindings(dataA: DataRow[], dataB: DataRow[]): string[] {
     const biggest = diffs[0];
     const higherGroup = biggest.rateA > biggest.rateB ? "A" : "B";
     const lowerGroup  = biggest.rateA > biggest.rateB ? "B" : "A";
-    const highPct = Math.round(Math.max(biggest.rateA, biggest.rateB) * 100);
-    const lowPct  = Math.round(Math.min(biggest.rateA, biggest.rateB) * 100);
+    const highPct = Math.round(Math.max(biggest.rateA, biggest.rateB) * 10000) / 100;
+    const lowPct  = Math.round(Math.min(biggest.rateA, biggest.rateB) * 10000) / 100;
 
     findings.push(
       `The largest proportional gap between groups is on ${biggest.offence}: ` +
-      `${highPct}% of Group ${higherGroup}'s proceedings vs ${lowPct}% of Group ${lowerGroup}'s - ` +
-      `a ${highPct - lowPct} percentage point difference.`
+      `${highPct.toFixed(2)}% of Group ${higherGroup}'s proceedings vs ${lowPct.toFixed(2)}% of Group ${lowerGroup}'s - ` +
+      `a ${(highPct - lowPct).toFixed(2)} percentage point difference.`
     );
   }
 
-  // ── Finding 6: Caveat ─────────────────────────────────────────────────────
+  // Finding 6: Caveat 
   findings.push(
     "Statistical significance testing is recommended before drawing firm conclusions - " +
     "observed differences may reflect group size disparities or selection filters rather than genuine behavioural patterns."
@@ -202,7 +196,7 @@ function buildCompareFindings(dataA: DataRow[], dataB: DataRow[]): string[] {
   return findings;
 }
 
-// ─── Chart type selector ──────────────────────────────────────────────────────
+// Chart type selector 
 
 const CHART_TYPES: { type: ChartType; label: string }[] = [
   { type: "bar", label: "Bar" },
@@ -213,11 +207,11 @@ const CHART_TYPES: { type: ChartType; label: string }[] = [
 ];
 
 const CHART_DESCRIPTIONS: Record<ChartType, string> = {
-   bar: "Stacked bars show raw offence counts, making it easy to compare totals and see which offences dominate.",
+  bar: "Stacked bars show raw offence counts, making it easy to compare totals and see which offences dominate.",
   line: "Lines trace offence counts across categories, highlighting trends and crossover points.",
-   pie: "Pie slices show the proportional share of each group, useful for comparing relative composition.",
-  scatter: "Scatter plots display total offence counts per category as individual points,  revealing outliers.",
-   table: "A tabular view listing every offence count for precise numeric comparison.",
+  pie: "Pie slices show the proportional share of each group, useful for comparing relative composition.",
+  scatter: "Scatter plots display total offence counts per category as individual points, revealing outliers.",
+  table: "A tabular view listing every offence count for precise numeric comparison.",
 };
 
 const ChartTypeSelector = ({
@@ -227,7 +221,7 @@ const ChartTypeSelector = ({
   value: ChartType;
   onChange: (t: ChartType) => void;
 }) => (
-   <div className="mb-3">
+  <div className="mb-3">
     <div className="flex gap-1 flex-wrap">
       <span className="text-xs font-body font-semibold uppercase tracking-wide text-muted-foreground pt-1 mr-1">
         VIEW AS:
@@ -246,11 +240,11 @@ const ChartTypeSelector = ({
         </button>
       ))}
     </div>
-     <p className="text-xs font-body text-muted-foreground mt-1.5">{CHART_DESCRIPTIONS[value]}</p>
+    <p className="text-xs font-body text-muted-foreground mt-1.5">{CHART_DESCRIPTIONS[value]}</p>
   </div>
 );
 
-// ─── Chart renderer ───────────────────────────────────────────────────────────
+// Chart renderer 
 
 const RealChart = ({
   data,
@@ -339,11 +333,7 @@ const RealChart = ({
             ))}
           </Pie>
           <Tooltip formatter={(val) => [val, "Count"]} />
-          <Legend
-            formatter={(value) =>
-              value.length > 30 ? value.slice(0, 30) + "…" : value
-            }
-          />
+          <Legend formatter={(value) => value.length > 30 ? value.slice(0, 30) + "…" : value} />
         </PieChart>
       </ResponsiveContainer>
     );
@@ -373,11 +363,7 @@ const RealChart = ({
           <XAxis dataKey={primaryKey} tick={{ fontSize: 11 }} />
           <YAxis tick={{ fontSize: 11 }} />
           <Tooltip />
-          <Legend
-            formatter={(value) =>
-              value.length > 25 ? value.slice(0, 25) + "…" : value
-            }
-          />
+          <Legend formatter={(value) => value.length > 25 ? value.slice(0, 25) + "…" : value} />
           {offences.map((offence, i) => (
             <Line
               key={offence}
@@ -398,11 +384,7 @@ const RealChart = ({
         <XAxis dataKey={primaryKey} tick={{ fontSize: 11 }} />
         <YAxis tick={{ fontSize: 11 }} />
         <Tooltip />
-        <Legend
-          formatter={(value) =>
-            value.length > 25 ? value.slice(0, 25) + "…" : value
-          }
-        />
+        <Legend formatter={(value) => value.length > 25 ? value.slice(0, 25) + "…" : value} />
         {offences.map((offence, i) => (
           <Bar
             key={offence}
@@ -416,7 +398,7 @@ const RealChart = ({
   );
 };
 
-// ─── Panel ────────────────────────────────────────────────────────────────────
+// Panel 
 
 const Panel = ({
   label,
@@ -494,8 +476,7 @@ const Panel = ({
   );
 };
 
-// ─── Main page ────────────────────────────────────────────────────────────────
-
+//  Main page 
 const CompareResults = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -614,7 +595,6 @@ const CompareResults = () => {
     fetchData();
   }, []);
 
-  // Recompute findings whenever data changes, but not on every render
   const compareFindings = useMemo(
     () => buildCompareFindings(dataA, dataB),
     [dataA, dataB]
@@ -627,31 +607,31 @@ const CompareResults = () => {
       <div className="p-4 bg-muted/20 border border-border rounded-md -mt-2">
         <div className="flex items-start gap-2 mb-2">
           <HelpCircle className="w-4 h-4 text-gold flex-shrink-0 mt-0.5" />
-           <span className="text-xs font-body font-semibold uppercase tracking-wide text-gold">
+          <span className="text-xs font-body font-semibold uppercase tracking-wide text-gold">
             How to read the results
           </span>
         </div>
-         <p className="text-sm font-body text-muted-foreground mb-2">
+        <p className="text-sm font-body text-muted-foreground mb-2">
           Look for differences in offence distributions, frequencies, and proportions between Group A and Group B - larger gaps suggest a meaningful difference in how each group was disciplined.
         </p>
         <ul className="space-y-1 text-sm font-body text-muted-foreground">
-           <li className="flex items-start gap-2"><span className="text-gold">•</span> Bars represent offence frequency.</li>
+          <li className="flex items-start gap-2"><span className="text-gold">•</span> Bars represent offence frequency.</li>
           <li className="flex items-start gap-2"><span className="text-gold">•</span> Colors represent different offence categories.</li>
-           <li className="flex items-start gap-2"><span className="text-gold">•</span> Differences between the charts highlight how disciplinary patterns vary between the two groups.</li>
+          <li className="flex items-start gap-2"><span className="text-gold">•</span> Differences between the charts highlight how disciplinary patterns vary between the two groups.</li>
         </ul>
         <div className="flex items-center gap-4 mt-2">
-            <Link
-              to="/metadata"
-            className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
-            >
-              <BookOpen className="w-3.5 h-3.5" />
-            View dataset information
-            </Link>
           <Link
-              to="/user-manual#um-compare"
+            to="/metadata"
             className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
           >
-              <BookOpen className="w-3.5 h-3.5" />
+            <BookOpen className="w-3.5 h-3.5" />
+            View dataset information
+          </Link>
+          <Link
+            to="/user-manual#um-compare"
+            className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+          >
+            <BookOpen className="w-3.5 h-3.5" />
             View in User Manual
           </Link>
         </div>
@@ -680,7 +660,6 @@ const CompareResults = () => {
         />
       </div>
 
-      {/* ── Key Differences ── */}
       {!loading && compareFindings.length > 0 && (
         <WireBox dashed={false} accent="olive" label="KEY DIFFERENCES">
           <ul className="space-y-4 text-sm font-body text-muted-foreground">
@@ -701,24 +680,24 @@ const CompareResults = () => {
           parameters={{ mode, cat1, cat2 }}
         />
         <WireButton onClick={() => navigate("/compare")}>Adjust Comparison</WireButton>
-        <WireButton onClick={async() => {
-          const el = document.getElementById("export-capture")
-          let imageData: string | undefined
-          if(el) {
-              try {
-                const canvas = await html2canvas(el, {backgroundColor: "#ffffff", scale: 2, useCORS: true, logging: false})
-                imageData = canvas.toDataURL("image/png")
-              } catch (e) {
-                console.warn("Chart capture failed:", e)
-              }
+        <WireButton onClick={async () => {
+          const el = document.getElementById("export-capture");
+          let imageData: string | undefined;
+          if (el) {
+            try {
+              const canvas = await html2canvas(el, { backgroundColor: "#ffffff", scale: 2, useCORS: true, logging: false });
+              imageData = canvas.toDataURL("image/png");
+            } catch (e) {
+              console.warn("Chart capture failed:", e);
+            }
           }
           setExportPayload({
             title: "Comparison Results",
             subtitle: subtitle,
             insights: compareFindings,
             imageData,
-          })
-          navigate("/export?from=compare")
+          });
+          navigate("/export?from=compare");
         }}>Export</WireButton>
       </div>
 
