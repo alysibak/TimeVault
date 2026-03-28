@@ -17,13 +17,15 @@ import subprocess
 import platform
 from pathlib import Path
 
-# Paths 
+# Paths
 
 SCRIPT_DIR = Path(__file__).parent.resolve()
 SCHEMA_PATH = SCRIPT_DIR / "src" / "backend" / "database" / "database_schema.sql"
 GENERATE_DATA_SCRIPT = SCRIPT_DIR / "src" / "backend" / "database" / "generate_real_data.py"
 ENLISTMENT_SQL = SCRIPT_DIR / "src" / "backend" / "database" / "ww1_enlistment_data.sql"
 COURT_MARTIAL_SQL = SCRIPT_DIR / "src" / "backend" / "database" / "ww1_courts_martial_data.sql"
+GEN_JOINED_SCRIPT = SCRIPT_DIR / "src" / "backend" / "database" / "gen_joined_sql.py"
+JOINED_SQL = SCRIPT_DIR / "src" / "backend" / "database" / "joined_courtmartialled_data.sql"
 ENV_EXAMPLE = SCRIPT_DIR / ".env.example"
 ENV_FILE = SCRIPT_DIR / ".env"
 
@@ -53,16 +55,16 @@ def get_psql_connection_args(db: str = "postgres") -> dict:
     """
 
     print()
-    print("  NOTE: If you haven\'t set a PostgreSQL password yet:")
+    print("  NOTE: If you haven't set a PostgreSQL password yet:")
     if platform.system() == "Windows":
         print("    Windows: The PostgreSQL installer should have prompted you to set a")
-        print("    password during installation. If you skipped it, open \'SQL Shell (psql)\'")
+        print("    password during installation. If you skipped it, open 'SQL Shell (psql)'")
         print("    from the Start Menu, or run the following in a terminal (requires psql")
         print("    to be added to your PATH during installation):")
-        print("      psql -U postgres -c \"ALTER USER postgres PASSWORD \'yourpassword\';\"")
+        print("      psql -U postgres -c \"ALTER USER postgres PASSWORD 'yourpassword';\"")
     else:
         print("    Linux/Mac: Run the following command to set a password:")
-        print("      sudo -u postgres psql -c \"ALTER USER postgres PASSWORD \'yourpassword\';\"")
+        print("      sudo -u postgres psql -c \"ALTER USER postgres PASSWORD 'yourpassword';\"")
         print("    Then re-run this script.")
     print()
 
@@ -99,6 +101,10 @@ REQUIRED_PACKAGES = [
     ("dotenv", "python-dotenv"),
     ("flask", "flask"),
     ("flask_cors", "flask-cors"),
+    ("jwt", "PyJWT"),
+    ("numpy", "numpy"),
+    ("pandas", "pandas"),
+    ("sklearn", "scikit-learn"),
 ]
 
 def check_dependencies():
@@ -128,7 +134,6 @@ def create_database(conn_args: dict):
 
     print_step(f"Creating database '{DB_NAME}'")
 
-    # Connect to the default postgres database to create ww1_db
     conn = psycopg2.connect(**conn_args)
     conn.set_isolation_level(ISOLATION_LEVEL_AUTOCOMMIT)
     cursor = conn.cursor()
@@ -156,6 +161,9 @@ def drop_tables(conn_args: dict):
     conn.autocommit = True
     cursor = conn.cursor()
 
+    # Drop joined table first since it depends on ww1_enlistment
+    cursor.execute("DROP TABLE IF EXISTS joined_courtmartialled_soldiers;")
+    print_ok("Dropped joined_courtmartialled_soldiers")
     cursor.execute("DROP TABLE IF EXISTS ww1_enlistment;")
     print_ok("Dropped ww1_enlistment")
     cursor.execute("DROP TABLE IF EXISTS ww1_court_martial;")
@@ -241,44 +249,31 @@ def populate_database(conn_args: dict):
     load_sql_file(conn_args, ENLISTMENT_SQL, "ww1_enlistment_data.sql")
     load_sql_file(conn_args, COURT_MARTIAL_SQL, "ww1_courts_martial_data.sql")
 
-def setup_env(conn_args: dict):
-    """Copy .env.example to .env and fill in the connection details."""
-    print_step("Setting up .env file")
+def populate_joined_table(conn_args: dict):
+    """Populate joined_courtmartialled_soldiers after enlistment and court martial data is loaded."""
+    import psycopg2
 
-    if not ENV_EXAMPLE.exists():
-        print_err(f".env.example not found at {ENV_EXAMPLE}")
-        print("  Skipping .env setup - please create it manually.")
-        return
+    print_step("Populating joined_courtmartialled_soldiers table")
 
-    if ENV_FILE.exists():
-        overwrite = input("  .env already exists. Overwrite? (y/N): ").strip().lower()
-        if overwrite != "y":
-            print_ok(".env left unchanged.")
-            return
+    db_conn_args = {**conn_args, "dbname": DB_NAME}
+    conn = psycopg2.connect(**db_conn_args)
+    conn.autocommit = True
+    cursor = conn.cursor()
 
-    shutil.copy(ENV_EXAMPLE, ENV_FILE)
+    cursor.execute("""
+        INSERT INTO joined_courtmartialled_soldiers
+        SELECT DISTINCT e.* FROM ww1_enlistment e
+        JOIN ww1_court_martial c ON e.LName = c.LName
+        AND (
+            (c.Rank IN ('Lieutenant', 'Captain', 'Major', 'Colonel', 'General')
+                AND e.FName = c.FName)
+            OR e.Regiment_number = c.Regiment_number
+        )
+    """)
 
-    # Read, substitute values using regex so existing defaults are replaced correctly
-    import re
-    with open(ENV_FILE, "r", encoding="utf-8") as f:
-        env_content = f.read()
-
-    substitutions = {
-        "DB_HOST": conn_args["host"],
-        "DB_PORT": str(conn_args["port"]),
-        "DB_USER": conn_args["user"],
-        "DB_PASSWORD": conn_args["password"],
-        "DB_NAME": DB_NAME,
-        "JWT_SECRET": "ww1-timevault-jwt-secret-2026-g6",
-    }
-
-    for key, value in substitutions.items():
-        env_content = re.sub(rf"^{key}=.*$", f"{key}={value}", env_content, flags=re.MULTILINE)
-
-    with open(ENV_FILE, "w", encoding="utf-8") as f:
-        f.write(env_content)
-
-    print_ok(".env file created and filled in.")
+    cursor.close()
+    conn.close()
+    print_ok("joined_courtmartialled_soldiers populated successfully.")
 
 def create_admin(conn_args: dict):
     """Create the default admin account if it does not already exist."""
@@ -306,9 +301,46 @@ def create_admin(conn_args: dict):
     cursor.close()
     conn.close()
 
+def setup_env(conn_args: dict):
+    """Copy .env.example to .env and fill in the connection details."""
+    print_step("Setting up .env file")
+
+    if not ENV_EXAMPLE.exists():
+        print_err(f".env.example not found at {ENV_EXAMPLE}")
+        print("  Skipping .env setup - please create it manually.")
+        return
+
+    if ENV_FILE.exists():
+        overwrite = input("  .env already exists. Overwrite? (y/N): ").strip().lower()
+        if overwrite != "y":
+            print_ok(".env left unchanged.")
+            return
+
+    shutil.copy(ENV_EXAMPLE, ENV_FILE)
+
+    import re
+    with open(ENV_FILE, "r", encoding="utf-8") as f:
+        env_content = f.read()
+
+    substitutions = {
+        "DB_HOST": conn_args["host"],
+        "DB_PORT": str(conn_args["port"]),
+        "DB_USER": conn_args["user"],
+        "DB_PASSWORD": conn_args["password"],
+        "DB_NAME": DB_NAME,
+        "JWT_SECRET": "ww1-timevault-jwt-secret-2026-g6",
+    }
+
+    for key, value in substitutions.items():
+        env_content = re.sub(rf"^{key}=.*$", f"{key}={value}", env_content, flags=re.MULTILINE)
+
+    with open(ENV_FILE, "w", encoding="utf-8") as f:
+        f.write(env_content)
+
+    print_ok(".env file created and filled in.")
 
 def main():
-    print("\nWW1 Courts Martial — Database Setup")
+    print("\nWW1 Courts Martial - Database Setup")
     print("=====================================")
     print(f"Platform: {platform.system()} {platform.release()}")
 
@@ -322,6 +354,7 @@ def main():
         run_schema(conn_args)
         generate_data()
         populate_database(conn_args)
+        populate_joined_table(conn_args)
         create_admin(conn_args)
         setup_env(conn_args)
     except Exception as e:

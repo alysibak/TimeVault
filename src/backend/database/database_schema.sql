@@ -37,3 +37,13 @@ CREATE INDEX idx_regiment ON ww1_enlistment (Regiment_number);
 CREATE INDEX idx_lname1 ON ww1_enlistment (LName);
 CREATE INDEX idx_lname2 ON ww1_court_martial (LName);
 CREATE INDEX idx_offence ON ww1_court_martial (Offence);
+
+-- This table stores the result of joining enlistment and court martial records
+CREATE TABLE joined_courtmartialled_soldiers AS
+SELECT DISTINCT e.* FROM ww1_enlistment e
+JOIN ww1_court_martial c ON e.LName = c.LName
+AND (
+    (c.Rank IN ('Lieutenant', 'Captain', 'Major', 'Colonel', 'General')
+        AND e.FName = c.FName)
+    OR e.Regiment_number = c.Regiment_number
+);
