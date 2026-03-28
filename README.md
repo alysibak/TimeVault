@@ -30,13 +30,37 @@
 - **React Router** for client-side routing
 - **Radix UI** primitives (Toast, Tooltip)
 
+## Backend Tech Stack
+
+- **Python** primary language
+- **PostgreSQL** database
+- **Flask** web framework / REST API
+- **JWT (PyJWT)** for authentication tokens
+- **psycopg2** for connecting to PostgreSQL
+- **Werkzeug** for password hashing
+- **python-dotenv** for loading environment variables from .env
+
 ### Prerequisites
 
 - [Node.js](https://nodejs.org/) (v18 or later recommended)
 - npm
+- Python
+- PostgreSQL
+
+### Setting up database
+
+`pip install -r requirements.txt`  
+`python setup_db.py` OR `python3 setup_db.py`  
 
 ### Install & Run
 
+To run, open two terminals.  
+On the first terminal run:  
+`python src/backend/route.py`  
+OR  
+`python3 src/backend/route.py`  
+  
+Then on the second terminal:  
 ```bash
 npm install
 npm run dev

@@ -317,6 +317,9 @@ const AdvancedResults = () => {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [showDetails, setShowModelDetails] = useState(false);
+  const [coeffLabelSide, setCoeffLabelSide] = useState<"left"|"right">("left");
+  const [coeffSort, setCoeffSort]  = useState<"magnitude"|"positive"|"negative">("magnitude");
+  const [matrixTransposed, setMatrixTransposed]  = useState(false);
   const [fetchedTreeLines, setFetchedTreeLines] = useState<string[] | null>(null);
   const [fetchedTreeStructure, setFetchedTreeStructure] = useState<TreeNode | null>(null);
   const [fetchedFindings, setFetchedFindings] = useState<string[] | null>(null);
@@ -326,9 +329,6 @@ const AdvancedResults = () => {
   const [treeLoading, setTreeLoading] = useState(false);
   const [treeError, setTreeError] = useState<string | null>(null);
   const [treeView, setTreeView] = useState<"vertical" | "horizontal" | "text">("vertical");
-  const [coeffLabelSide, setCoeffLabelSide] = useState<"left"|"right">("left");
-  const [coeffSort, setCoeffSort]  = useState<"magnitude"|"positive"|"negative">("magnitude");
-  const [matrixTransposed, setMatrixTransposed]  = useState(false);
   const method = params.get("method") || "decision_tree";
   const featuresParam = params.get("features");
   const selectedFeatures = featuresParam
@@ -412,8 +412,7 @@ const AdvancedResults = () => {
       {method === "decision_tree" && (
         <>
         <div id="export-capture">
-          <ExpandableViz label="DECISION TREE" filterLabel={`Features: ${(selectedFeatures ?? ["Rank","Birthplace","Occupation","Marital Status","Enlistment Year","Birth Year"]).join(", ")}`}>
-            {/* ── View toggle buttons ── */}
+          <ExpandableViz label="DECISION TREE" filterLabel={`Features: ${(selectedFeatures ?? displayFeatures).join(", ")}`}>
             <div className="flex items-center gap-1.5 mb-4">
               <span className="text-xs text-muted-foreground font-body mr-1">Display:</span>
               {([
@@ -441,7 +440,6 @@ const AdvancedResults = () => {
             {treeLoading && <p className="text-muted-foreground text-sm font-body py-8 text-center">Training model…</p>}
             {treeError && <p className="text-red-500 text-sm font-body py-4">Failed to load: {treeError}</p>}
 
-            {/* ── Graphical views ── */}
             {!treeLoading && !treeError && fetchedTreeStructure && treeView === "vertical" && (
               <VerticalTree root={fetchedTreeStructure} />
             )}
@@ -449,7 +447,6 @@ const AdvancedResults = () => {
               <HorizontalTree root={fetchedTreeStructure} />
             )}
 
-            {/* ── Text fallback ── */}
             {!treeLoading && !treeError && (treeView === "text" || !fetchedTreeStructure) && (
               <div className="bg-secondary/50 rounded-sm p-6 font-mono text-xs sm:text-sm leading-relaxed whitespace-pre overflow-x-auto">
                 {displayTreeLines.map((line, i) => (
@@ -459,6 +456,7 @@ const AdvancedResults = () => {
                 ))}
               </div>
             )}
+
             <p className="text-xs text-muted-foreground font-body mt-3 italic">
               {treeView === "text"
                 ? "Read top to bottom. Each branch splits soldiers into subgroups based on the feature that best separates court-martialled from non-court-martialled soldiers."
@@ -495,7 +493,7 @@ const AdvancedResults = () => {
                       </div>
                     </div>
                     <p className="text-muted-foreground leading-relaxed mt-3">
-                      <span className="font-semibold text-foreground">Precision</span> measures how many soldiers the model flags as court-martialled who actually were. {displayMetrics.precision}% means roughly {Math.round(displayMetrics.precision / 100 * 5)} out of 5 flagged soldiers are true positives. <span className="font-semibold text-foreground">Recall</span> measures how many actual court-martialled soldiers the model catches. {displayMetrics.recall}% means it identifies about {Math.round(displayMetrics.recall / 100 * 4)} out of 4. <span className="font-semibold text-foreground">Accuracy</span> is the overall correct classification rate across both groups. Class weighting is applied to handle the class imbalance.
+                      <span className="font-semibold text-foreground">Precision</span> measures how many soldiers the model flags as court-martialled who actually were. <span className="font-semibold text-foreground">Recall</span> measures how many actual court-martialled soldiers the model catches. <span className="font-semibold text-foreground">Accuracy</span> is the overall correct classification rate across both groups. Class weighting is applied to handle the highly imbalanced court martial rate.
                     </p>
                     <div className="pt-2 border-t border-border/50 mt-3">
                       <p className="text-xs text-muted-foreground">
@@ -509,7 +507,6 @@ const AdvancedResults = () => {
               </WireBox>
           </div>
 
-          {/* ── How to Read the Tree ── */}
           {encodingGuide && Object.keys(encodingGuide).length > 0 && (
             <div className="mt-8">
             <WireBox dashed={false} accent="teal" label="HOW TO READ THE TREE">
@@ -559,10 +556,10 @@ const AdvancedResults = () => {
                   After the first split, the algorithm repeats the process on each resulting subgroup, building a tree of if-then rules. The tree grows until it reaches a maximum depth (here, 5 levels) or a subgroup becomes too small to split further. Features appearing higher in the tree are more important predictors overall.
                 </p>
                 <p>
-                    Each leaf node shows the <span className="font-semibold text-foreground">court martial rate</span> for soldiers who match all conditions along that branch. For example, a leaf reading "5.2%" means 5.2% of soldiers in that specific subgroup were court-martialled, roughly 3× the overall rate.
+                    Each leaf node shows the <span className="font-semibold text-foreground">court martial rate</span> for soldiers who match all conditions along that branch. For example, a leaf reading "5.2%" means 5.2% of soldiers in that specific subgroup were court-martialled, roughly 3x the overall rate.
                 </p>
                 <p>
-                  Because only about 1.7% of soldiers in the dataset were court-martialled, the model applies <span className="font-semibold text-foreground">balanced class weighting</span>. Each court-martialled soldier is weighted approximately 59× more than a non-court-martialled one during training. Without this, the model would simply predict "not court-martialled" for everyone and still achieve 98% accuracy, while being useless for identifying actual patterns.
+                  Because only about 1.7% of soldiers in the dataset were court-martialled, the model applies <span className="font-semibold text-foreground">balanced class weighting</span>. Each court-martialled soldier is weighted approximately 59x more than a non-court-martialled one during training. Without this, the model would simply predict "not court-martialled" for everyone and still achieve 98% accuracy, while being useless for identifying actual patterns.
                 </p>
                 <p>
                     The tree is trained on 80% of the data and tested on the remaining 20% to verify that the patterns it finds generalize to unseen soldiers, rather than simply memorizing the training set.
