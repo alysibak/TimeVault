@@ -31,5 +31,8 @@ dist-ssr
 venv/
 .venv/
 
-# Python cache folder(s)
-src\backend\machine-learning\naive-bayes\__pycache__
+# Python cache and compiled files
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
