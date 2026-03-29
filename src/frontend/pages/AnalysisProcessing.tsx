@@ -60,32 +60,50 @@ const AnalysisProcessing = () => {
     const features = searchParams.get("features") || "";
   const steps = methodSteps[method] || defaultSteps;
 
+  const needsApi = method === "decision_tree" || method === "logistic_regression";
   const [currentStep, setCurrentStep] = useState(0);
     const [complete, setComplete] = useState(false);
-  const [apiReady, setApiReady] = useState(method !== "decision_tree");
+  const [apiReady, setApiReady] = useState(!needsApi);
   const [apiError, setApiError] = useState<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const apiReadyRef = useRef(!needsApi);
+  const completeRef = useRef(false);
 
-  // For decision tree, trigger the backend to run the model and overwrite the JSON
+  const doNavigate = () => {
+    const featParam = features ? `&features=${features}` : "";
+    navigate(`/advanced-results?method=${method}${featParam}`, { replace: true });
+  };
+
   useEffect(() => {
-    if (method !== "decision_tree") return;
-    const featureList = features ? decodeURIComponent(features).split(",") : [];
-    fetch("/api/run-decision-tree", {
+    if (!needsApi) return;
+    const featureList = features ? decodeURIComponent(features).split(",") : null;
+
+    const apiUrl = method === "decision_tree"
+      ? "/api/run-decision-tree"
+      : "/api/run-logistic-regression";
+    const storageKey = method === "decision_tree"
+      ? "dt_live_results"
+      : "lr_live_results";
+
+    fetch(apiUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ features: featureList.length > 0 ? featureList : null }),
+      body: JSON.stringify({ features: featureList }),
     })
-      .then(res => {
-        if (!res.ok) return res.json().then(e => Promise.reject(e?.error || "Server error"));
-        return res.json();
+      .then(r => {
+        if (!r.ok) throw new Error(`Server returned ${r.status}`);
+        return r.json();
       })
-      .then(() => setApiReady(true))
+      .then(data => {
+        sessionStorage.setItem(storageKey, JSON.stringify(data));
+        apiReadyRef.current = true;
+        setApiReady(true);
+        if (completeRef.current) setTimeout(doNavigate, 600);
+      })
       .catch(err => {
-        setApiError(typeof err === "string" ? err : "Analysis failed. Make sure the backend is running.");
-        setApiReady(true); // unblock navigation so user can go back
+        setApiError(`Analysis failed: ${err.message}. Make sure the backend is running.`);
       });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [method, features]);
 
   useEffect(() => {
       timerRef.current = setInterval(() => {
@@ -93,7 +111,9 @@ const AnalysisProcessing = () => {
           const next = prev + 1;
             if (next >= steps.length) {
               if (timerRef.current) clearInterval(timerRef.current);
+              completeRef.current = true;
             setComplete(true);
+            if (apiReadyRef.current) setTimeout(doNavigate, 600);
               return prev;
           }
           return next;
@@ -105,17 +125,11 @@ const AnalysisProcessing = () => {
     };
   }, [steps.length]);
 
-  useEffect(() => {
-    if (complete && apiReady) {
-        const timeout = setTimeout(() => {
-          const featParam = features ? `&features=${features}` : "";
-        navigate(`/advanced-results?method=${method}${featParam}`, { replace: true });
-        }, 600);
-      return () => clearTimeout(timeout);
-    }
-  }, [complete, apiReady, navigate, method, features]);
-
-  const progressPercent = Math.min(((currentStep + (complete ? 1 : 0)) / steps.length) * 100, 100);
+  const fullyDone = complete && apiReady;
+  const stepsFinishedWaiting = complete && !apiReady;
+  const progressPercent = fullyDone
+    ? 100
+    : Math.min(((currentStep + (complete ? 1 : 0)) / steps.length) * 95, 95);
 
     const featureList = features ? decodeURIComponent(features).split(",") : [];
 
@@ -123,12 +137,18 @@ const AnalysisProcessing = () => {
     <PageLayout code="P-08" centered showBackToMenu={false} showHeader={false} showFooter={false}>
         <div className="panel w-full max-w-lg text-center py-10 px-8 shadow-lg space-y-6">
           <div>
-            <Loader2 className={`w-10 h-10 text-olive mx-auto mb-4 ${complete ? "" : "animate-spin"}`} />
+            <Loader2 className={`w-10 h-10 text-olive mx-auto mb-4 ${fullyDone ? "" : "animate-spin"}`} />
           <h2 className="text-lg font-serif font-bold mb-1">
-              {complete ? "Analysis Complete" : `Running ${methodLabels[method] || "Analysis"}…`}
+              {fullyDone
+                ? "Analysis Complete"
+                : stepsFinishedWaiting
+                  ? "Processing on server…"
+                  : `Running ${methodLabels[method] || "Analysis"}…`}
             </h2>
             <p className="text-xs text-muted-foreground font-body leading-relaxed max-w-sm mx-auto">
-                {methodDescriptions[method] || "Processing your analysis request."}
+                {stepsFinishedWaiting
+                  ? "The model is being trained with your selected features. This may take a moment depending on the number of features."
+                  : (methodDescriptions[method] || "Processing your analysis request.")}
               </p>
           </div>
 
@@ -144,12 +164,12 @@ const AnalysisProcessing = () => {
 
         <div>
             <div className="flex justify-between text-[10px] font-body text-muted-foreground mb-1.5">
-              <span>{complete ? "Complete" : `Step ${currentStep + 1} of ${steps.length}`}</span>
+              <span>{fullyDone ? "Complete" : stepsFinishedWaiting ? "Waiting for server…" : `Step ${currentStep + 1} of ${steps.length}`}</span>
                 <span>{Math.round(progressPercent)}%</span>
             </div>
             <div className="w-full h-2.5 border border-border bg-background rounded-sm overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-olive to-olive-light rounded-sm transition-all duration-500 ease-out"
+                  className={`h-full rounded-sm transition-all duration-500 ease-out ${stepsFinishedWaiting ? "bg-gradient-to-r from-olive to-olive-light animate-pulse" : "bg-gradient-to-r from-olive to-olive-light"}`}
                 style={{ width: `${progressPercent}%` }}
                 />
             </div>
@@ -177,6 +197,12 @@ const AnalysisProcessing = () => {
                   </div>
               );
             })}
+            {stepsFinishedWaiting && (
+              <div className="flex items-center gap-2.5 text-xs font-body py-1 text-foreground">
+                <Loader2 className="w-3.5 h-3.5 text-olive animate-spin flex-shrink-0" />
+                <span className="font-medium">Training model with selected features…</span>
+              </div>
+            )}
           </div>
 
           <div className="pt-2">

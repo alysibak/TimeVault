@@ -50,8 +50,8 @@ const Advanced = () => {
   const [attempted, setAttempted] = useState(false);
   const methodObj = methods.find((m) => m.id === selected);
   const allFeatures = methodObj ? methodObj.features.split(", ") : [];
-  const activeFeatures = allFeatures.filter(f => enabledFeatures[f] !== false);
-  const minFeatures = selected === "decision_tree" ? 2 : 1;
+  const activeFeatures = allFeatures.filter(f => enabledFeatures[f] === true);
+  const minFeatures = 1;
   const canRun  = selected !== null && activeFeatures.length >= minFeatures;
   const showError = attempted && !canRun;
 
@@ -62,7 +62,7 @@ const Advanced = () => {
   };
 
   const toggleFeature = (feat: string) => {
-    setEnabledFeatures(prev => ({ ...prev, [feat]: prev[feat] === false ? true : false }));
+    setEnabledFeatures(prev => ({ ...prev, [feat]: !prev[feat] }));
   };
 
   const handleRun = () => {
@@ -174,7 +174,7 @@ const Advanced = () => {
 
           <WireBox dashed={false} label="SELECT FEATURES">
             <p className="text-xs text-muted-foreground font-body -mt-1 mb-4">
-              Choose which features to include. Click to toggle on/off. At least {minFeatures} required.
+              Click to select which features to include. At least {minFeatures} required.
             </p>
             {showError && (
               <div className="mb-4 p-3 rounded-md bg-red-100 dark:bg-red-900/30 border border-red-300 dark:border-red-700 text-red-800 dark:text-red-300 text-sm font-body flex items-center gap-2">
@@ -183,7 +183,7 @@ const Advanced = () => {
             )}
             <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3">
               {allFeatures.map((f) => {
-                const isOn = enabledFeatures[f] !== false;
+                const isOn = enabledFeatures[f] === true;
                 return (<button key={f} onClick={() => toggleFeature(f)}
                     className={cn(
                       "group relative flex flex-col items-center gap-2 p-3 rounded-lg border-2 transition-all cursor-pointer text-center",

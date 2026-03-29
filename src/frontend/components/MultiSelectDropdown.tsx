@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { ChevronDown } from "lucide-react";
 import { WireCheckbox } from "./WireCheckbox";
@@ -18,6 +18,17 @@ export const MultiSelectDropdown = ({
 }: MultiSelectDropdownProps) => {
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
+    const wrapperRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+      if (!open) return;
+      const handleClickOutside = (e: MouseEvent) => {
+        if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node))
+          setOpen(false);
+      };
+      document.addEventListener("mousedown", handleClickOutside);
+      return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, [open]);
 
     const filtered = options.filter(o => o.label.toLowerCase().includes(search.toLowerCase()));
     const allSelected = filtered.length > 0 && filtered.every(o => selected.has(o.id));
@@ -27,7 +38,7 @@ export const MultiSelectDropdown = ({
         <label className="text-xs font-body font-semibold uppercase tracking-wide text-muted-foreground">
             {label} {selected.size > 0 && <span className="normal-case font-normal">({selected.size} selected)</span>}
         </label>
-        <div className="relative">
+        <div ref={wrapperRef} className="relative">
             <button
                 className="w-full text-left text-sm bg-card border border-border rounded-sm px-3 py-2 text-muted-foreground outline-none hover:border-olive/50 hover:shadow-sm transition-all duration-200 flex items-center justify-between"
               onClick={() => setOpen(!open)}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
@@ -30,6 +30,17 @@ export const AppHeader = () => {
     const { isAuthenticated } = useAuth();
     const { mode, setMode } = useTheme();
     const [menuOpen, setMenuOpen] = useState(false);
+    const headerRef = useRef<HTMLElement>(null);
+
+    useEffect(() => {
+      if (!menuOpen) return;
+      const handleClickOutside = (e: MouseEvent) => {
+        if (headerRef.current && !headerRef.current.contains(e.target as Node))
+          setMenuOpen(false);
+      };
+      document.addEventListener("mousedown", handleClickOutside);
+      return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, [menuOpen]);
 
     const isActive = (item: NavItem) => {
       const paths = item.matchPaths || [item.path];
@@ -40,7 +51,7 @@ export const AppHeader = () => {
     };
 
     return (
-      <header className="nav-bar rounded-md px-5 py-3 mb-6 sticky top-4 z-50">
+      <header ref={headerRef} className="nav-bar rounded-md px-5 py-3 mb-6 sticky top-4 z-50">
         <div className="flex items-center justify-between">
             <div className="flex items-center gap-8">
               <span
@@ -77,12 +88,12 @@ export const AppHeader = () => {
                     "text-parchment/70 hover:text-parchment hover:bg-parchment/10",
                     mode === "dark" && "bg-gold/20 text-gold"
                   )}
-                  title={mode === "light" ? "Switch to high contrast mode" : "Switch to standard mode"}
+                  title={mode === "light" ? "Switch to dark mode" : "Switch to light mode"}
               >
                 {mode === "dark" ? (
-                    <><Sun className="w-3.5 h-3.5" /><span className="hidden sm:inline">Standard</span></>
+                    <><Sun className="w-3.5 h-3.5" /><span className="hidden sm:inline">Light Mode</span></>
                 ) : (
-                    <><Moon className="w-3.5 h-3.5" /><span className="hidden sm:inline">High Contrast</span></>
+                    <><Moon className="w-3.5 h-3.5" /><span className="hidden sm:inline">Dark Mode</span></>
                 )}
               </button>
               <button

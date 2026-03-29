@@ -1,7 +1,7 @@
 import { PageLayout } from "@/components/PageLayout";
 import { WireBox, WireButton, WirePageCode } from "@/components/wireframe";
 import { useNavigate, useLocation, useSearchParams, Link } from "react-router-dom";
-import { FileText, Image, Download, BookOpen, Check } from "lucide-react";
+import { FileText, Image, Download, BookOpen, Check, ArrowLeft } from "lucide-react";
 import { jsPDF } from "jspdf";
 import { getExportPayload, type ExportPayload } from "@/lib/exportStore";
 import logo from "@/assets/timevault-logo.png";
@@ -239,13 +239,15 @@ function Export() {
 
     return (
       <PageLayout code="P-10" title="Export Data" subtitle="Download your analysis results as a PNG image or a detailed PDF report" maxWidth="max-w-2xl">
-        <Link
-          to="/user-manual#um-how-to"
-            className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
-        >
-          <BookOpen className="w-3.5 h-3.5" />
-            View in User Manual
-        </Link>
+        <div className="flex items-center gap-4 mb-2">
+          <Link
+            to="/user-manual#um-how-to"
+              className="inline-flex items-center gap-1.5 text-xs font-body text-olive hover:text-olive-light hover:bg-olive/10 transition-all duration-200 underline underline-offset-2 rounded-sm px-1 -mx-1 py-0.5"
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+              View in User Manual
+          </Link>
+        </div>
         <p className="text-sm text-muted-foreground font-body leading-relaxed mb-6">
           Choose how you'd like to save your results. PNG downloads the visualization as an image. PDF generates a formatted report including the visualization, key insights{mlPage ? ", model performance metrics," : ""} and analysis details.
         </p>
@@ -316,6 +318,11 @@ function Export() {
                 </div>
             </div>
           </WireBox>
+          <div className="flex justify-center mt-6">
+            <WireButton onClick={() => navigate(-1)} className="gap-2 text-sm py-2 px-4">
+              <ArrowLeft className="w-4 h-4" /> Back
+            </WireButton>
+          </div>
         <HelpFloatMenu manualSectionId="um-how-to" />
       </PageLayout>
     );

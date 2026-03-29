@@ -232,12 +232,13 @@ def run(selected_feature_names=None):
         json.dump(results, f, indent=2)
     print(f"\nResults saved to {out_path}")
 
-    # also copy to frontend so the UI can import it directly
     fe_data = os.path.join(os.path.dirname(__file__), '..', '..', '..', 'frontend', 'data')
     os.makedirs(fe_data, exist_ok=True)
     fe_copy = os.path.join(fe_data, 'logistic_regression_results.json')
     shutil.copy(out_path, fe_copy)
     print(f"Copied to {fe_copy}")
+
+    return results
 
 if __name__ == "__main__":
     args = parse_args()

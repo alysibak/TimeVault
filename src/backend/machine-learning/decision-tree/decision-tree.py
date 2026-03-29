@@ -194,10 +194,23 @@ def encode_features(df, feature_cols):
 # 3. Training the Decision Tree Classifier with class balancing to handle imbalanced data
 # --------------------------------------------------------------------------------------------
 
-def train_model(X_train, y_train):
-    """Train a DecisionTreeClassifier with balanced class weights."""
+def train_model(X_train, y_train, n_features=7):
+    """Train a DecisionTreeClassifier with balanced class weights.
+    max_depth scales with the number of selected features to give
+    the tree enough room when more features are available while
+    keeping it compact for fewer features.
+    """
+    if n_features <= 2:
+        depth = 4
+    elif n_features <= 4:
+        depth = 5
+    elif n_features <= 5:
+        depth = 6
+    else:
+        depth = 7
+
     model = DecisionTreeClassifier(
-        max_depth=5,
+        max_depth=depth,
         min_samples_leaf=200,
         class_weight="balanced",
         random_state=42,
@@ -263,19 +276,24 @@ def _get_feature_label(feature_idx, threshold, feature_cols):
     return f"{display} ≤ {int(threshold)}?"
 
 
-def _build_tree_lines(model, feature_cols):
+def _build_tree_lines(model, feature_cols, X, y):
     """
     Walk the trained tree and produce the text lines the frontend expects.
     Uses box-drawing characters for the tree structure.
+
+    Uses decision_path with real data (X, y) for accurate rates instead of
+    tree.value which is skewed by class_weight='balanced'. Also swaps yes/no
+    branches for one-hot encoded features to match the visual tree.
     """
     tree = model.tree_
+    node_indicator = model.decision_path(X)
     lines = []
 
     def _rate_str(node):
-        n_not_cm = tree.value[node][0][0]
-        n_cm = tree.value[node][0][1]
-        total = n_not_cm + n_cm
-        rate = (n_cm / total * 100) if total > 0 else 0
+        mask = node_indicator[:, node].toarray().ravel().astype(bool)
+        total = int(mask.sum())
+        cm = int(y[mask].sum())
+        rate = (cm / total * 100) if total > 0 else 0
         return f"{rate:.1f}%"
 
     def _recurse(node, prefix, is_last, branch_label):
@@ -293,17 +311,27 @@ def _build_tree_lines(model, feature_cols):
             child_prefix = prefix + ("    " if is_last else "│   ")
 
         if not is_leaf:
+            col_name = feature_cols[tree.feature[node]]
+            is_one_hot = any(col_name.startswith(p + "_") for p in _NOMINAL_COLS)
+
+            if is_one_hot:
+                yes_child = tree.children_right[node]
+                no_child = tree.children_left[node]
+            else:
+                yes_child = tree.children_left[node]
+                no_child = tree.children_right[node]
+
             if branch_label is not None:
                 question = _get_feature_label(
                     tree.feature[node], tree.threshold[node], feature_cols
                 )
                 lines.append(f"{child_prefix}├── {question}")
                 inner_prefix = child_prefix + "│   "
-                _recurse(tree.children_left[node], inner_prefix, False, "Yes")
-                _recurse(tree.children_right[node], inner_prefix, True, "No")
+                _recurse(yes_child, inner_prefix, False, "Yes")
+                _recurse(no_child, inner_prefix, True, "No")
             else:
-                _recurse(tree.children_left[node], child_prefix, False, "Yes")
-                _recurse(tree.children_right[node], child_prefix, True, "No")
+                _recurse(yes_child, child_prefix, False, "Yes")
+                _recurse(no_child, child_prefix, True, "No")
 
     _recurse(0, "", False, None)
     return lines
@@ -401,7 +429,7 @@ def _generate_findings(model, feature_cols, X, y, original_df, orig_feature_cols
         findings.append(
             f"Feature importance ranking: {', '.join(parts)}. "
             f"These percentages indicate how much each feature contributes to "
-            f"the model's splitting decisions — higher means the feature is "
+            f"the model's splitting decisions. Higher means the feature is "
             f"more useful for separating court-martialled from non-court-martialled soldiers."
         )
 
@@ -487,11 +515,11 @@ def run_decision_tree(selected_features=None):
         X, y, test_size=0.2, random_state=42, stratify=y
     )
 
-    model = train_model(X_train, y_train)
+    model = train_model(X_train, y_train, n_features=len(feature_cols))
 
     metrics = evaluate_model(model, X_test, y_test)
 
-    tree_lines = _build_tree_lines(model, encoded_cols)
+    tree_lines = _build_tree_lines(model, encoded_cols, X, y)
 
     tree_structure, baseline_rate = _build_tree_structure(model, encoded_cols, X, y)
 

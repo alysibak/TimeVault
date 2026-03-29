@@ -1,5 +1,5 @@
 import { useSearchParams, useNavigate, Link } from "react-router-dom";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import html2canvas from "html2canvas"
 import { setExportPayload } from "@/lib/exportStore"
 import { PageLayout } from "@/components/PageLayout";
@@ -7,7 +7,7 @@ import { WireBox, WireButton } from "@/components/wireframe";
 import { ChevronDown, ChevronUp, ArrowLeft, Maximize2, X, Download, BookOpen, AlignVerticalSpaceAround, AlignHorizontalSpaceAround, Code } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { HelpFloatMenu } from "@/components/HelpFloatMenu";
-import lrResults from "@/data/logistic_regression_results.json";
+import lrFallback from "@/data/logistic_regression_results.json";
 import dtResults from "@/data/decision_tree_results.json";
 import { VerticalTree, HorizontalTree, ExpandedContext, type TreeNode } from "@/components/DecisionTreeViz";
 
@@ -128,7 +128,7 @@ function buildTreeFindings(dt: DtResults): string[] {
       const low  = Math.min(root.yes.rate, root.no.rate);
       const ratio = low > 0 ? (high / low).toFixed(1) : "∞";
       findings.push(
-        `${feature} is the strongest predictor — as the root split it produces the largest single separation in court martial rates (${high}% vs ${low}%, a ${ratio}× difference).`
+        `${feature} is the strongest predictor. As the root split it produces the largest single separation in court martial rates (${high}% vs ${low}%, a ${ratio}× difference).`
       );
     }
   }
@@ -141,7 +141,7 @@ function buildTreeFindings(dt: DtResults): string[] {
     const spread  = (maxRate - minRate).toFixed(1);
     const ratio   = minRate > 0 ? (maxRate / minRate).toFixed(0) : null;
     const ratioClause = ratio
-      ? ` — approximately ${ratio}× higher at the extreme than the lowest-risk group`
+      ? `, approximately ${ratio}× higher at the extreme than the lowest-risk group`
       : "";
     findings.push(
       `Court martial rates across the ${leaves.length} leaf segments span ${spread} percentage points ` +
@@ -203,7 +203,7 @@ function buildTreeFindings(dt: DtResults): string[] {
     findings.push(
       `The largest leaf group covers ${largest.samples.toLocaleString()} soldiers (${largestPct}% of the dataset) ` +
       `with a court martial rate of ${largest.rate}%, while the smallest covers only ` +
-      `${smallest.samples.toLocaleString()} (${smallestPct}%) at ${smallest.rate}% — ` +
+      `${smallest.samples.toLocaleString()} (${smallestPct}%) at ${smallest.rate}%, ` +
       `highlighting that rare high-risk profiles are also small in population.`
     );
   }
@@ -221,87 +221,7 @@ function buildTreeFindings(dt: DtResults): string[] {
   return findings;
 }
 
-type TreeNodeData = {
-    label: string;
-    rate?: string;
-  children?: TreeNodeData[];
-};
-
-const treeStructure: TreeNodeData = {
-    label: "Rank ≤ Private?",
-    children: [
-      { label: "Yes", rate: "2.8%", children: [
-        { label: "Enlistment Year ≤ 1915?", children: [
-            { label: "Yes", rate: "4.1%", children: [
-              { label: "Occupation = Agriculture?", children: [
-                  { label: "Yes", rate: "5.2%" },
-                  { label: "No", rate: "3.4%" },
-              ]},
-          ]},
-          { label: "No", rate: "1.9%", children: [
-            { label: "Birthplace = Ontario?", children: [
-              { label: "Yes", rate: "2.3%" },
-                { label: "No", rate: "1.6%" },
-            ]},
-          ]},
-        ]},
-        { label: "Marital Status = Single?", children: [
-            { label: "Yes", rate: "3.1%" },
-            { label: "No", rate: "2.2%" },
-        ]},
-      ]},
-      { label: "No", rate: "0.4%", children: [
-          { label: "Rank = Corporal or Sergeant?", children: [
-            { label: "Yes", rate: "0.7%" },
-              { label: "No", rate: "0.2%" },
-          ]},
-          { label: "Occupation = Military & Government?", children: [
-              { label: "Yes", rate: "0.5%" },
-            { label: "No", rate: "0.1%" },
-        ]},
-      ]},
-    ],
-};
-
-const HTreeNode = ({node}: {node: TreeNodeData}) => {
-    const isQ = node.label.includes("?");
-    const kids = node.children;
-    return (
-      <div className="flex items-center">
-        <div className={cn(
-            "px-2.5 py-1.5 rounded border text-[11px] font-body whitespace-nowrap shrink-0 shadow-sm",
-            isQ ? "bg-olive/10 border-olive/30 font-medium"
-              : "bg-parchment border-border/60 text-muted-foreground"
-        )}>
-          {node.label}
-          {node.rate && <span className="ml-1.5 text-olive font-mono text-[10px] font-semibold">{node.rate}</span>}
-        </div>
-        {kids && kids.length > 0 && (<>
-          <div className="w-5 h-px bg-muted-foreground/30 shrink-0" />
-          <div className="flex flex-col">
-            {kids.map((child, i) => {
-                const isFirst = i === 0;
-                const isLast = i === kids.length - 1;
-                return (
-                  <div key={i} className="flex items-stretch">
-                    <div className="relative w-4 shrink-0">
-                      {!isFirst && <div className="absolute top-0 left-0 w-px h-1/2 bg-muted-foreground/30" />}
-                      {!isLast && <div className="absolute bottom-0 left-0 w-px h-1/2 bg-muted-foreground/30" />}
-                      <div className="absolute top-1/2 left-0 w-full h-px bg-muted-foreground/30" />
-                    </div>
-                    <div className="py-1.5">
-                        <HTreeNode node={child} />
-                    </div>
-                  </div>
-                );
-            })}
-          </div>
-        </>)}
-      </div>
-    );
-};
-
-const allLrCoefficients = lrResults.coefficients;
+const allLrCoefficients = lrFallback.coefficients;
 
 const fmtCoeff = (v: number) => (v > 0 ? "+" : "") + v.toFixed(2);
 const valLabel = (c: {feature: string; value: number}) => c.feature.split(": ").pop() || c.feature;
@@ -338,10 +258,11 @@ function groupByFeature(
 function buildRegressionFindings(
   filteredCoeffs: typeof allLrCoefficients,
   displayFeatures: string[],
-  excluded: string[]
+  excluded: string[],
+  lr: typeof lrFallback
 ) {
   const findings: string[] = [];
-  const {metrics, model_details} = lrResults;
+  const {metrics, model_details} = lr;
   const groups = groupByFeature(filteredCoeffs, displayFeatures);
   const sorted = [...filteredCoeffs].sort((a,b) => Math.abs(b.value) - Math.abs(a.value));
 
@@ -472,7 +393,6 @@ const AdvancedResults = () => {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [showDetails, setShowModelDetails] = useState(false);
-  const [liveDtResults, setLiveDtResults] = useState<typeof dtResults>(dtResults);
   const [coeffLabelSide, setCoeffLabelSide] = useState<"left"|"right">("left");
   const [coeffSort, setCoeffSort] = useState<"magnitude"|"positive"|"negative">("magnitude");
   const [matrixTransposed, setMatrixTransposed] = useState(false);
@@ -483,26 +403,34 @@ const AdvancedResults = () => {
   const selectedFeatures = featuresParam ? decodeURIComponent(featuresParam).split(",") : null;
   const info = methodInfo[method] || methodInfo.decision_tree;
 
-  // Fetch the freshly overwritten JSON from public/data/ each time results are shown
-  useEffect(() => {
-    if (method !== "decision_tree") return;
-    fetch(`/data/decision_tree_results.json?t=${Date.now()}`)
-      .then(r => r.json())
-      .then(data => setLiveDtResults(data))
-      .catch(() => {}); // silently keep the bundled fallback
-  }, [method]);
+  const liveDt = (() => {
+    try {
+      const stored = sessionStorage.getItem("dt_live_results");
+      if (stored) return JSON.parse(stored) as typeof dtResults;
+    } catch {}
+    return dtResults;
+  })();
 
-  const displayTreeLines = liveDtResults.tree_lines ?? [];
-  const displayTreeStructure = (liveDtResults.tree_structure ?? null) as TreeNode | null;
-  const displayMetrics = liveDtResults.metrics ?? {precision: 78, recall: 72, accuracy: 85};
-  const displayModelInfo = liveDtResults.model_info ??
+  const liveLr = (() => {
+    try {
+      const stored = sessionStorage.getItem("lr_live_results");
+      if (stored) return JSON.parse(stored) as typeof lrFallback;
+    } catch {}
+    return lrFallback;
+  })();
+
+  const displayTreeLines = liveDt.tree_lines ?? [];
+  const displayTreeStructure = (liveDt.tree_structure ?? null) as TreeNode | null;
+  const displayMetrics = liveDt.metrics ?? {precision: 78, recall: 72, accuracy: 85};
+  const displayModelInfo = liveDt.model_info ??
     {train_size: 48000, test_size: 12000, max_depth: 5, min_samples_leaf: 50, features: []};
-  const encodingGuide = (liveDtResults.encoding_guide ?? null) as Record<string, Record<string, number>> | null;
-  const baselineRate = (liveDtResults as Record<string, unknown>).baseline_rate as number | undefined;
+  const encodingGuide = (liveDt.encoding_guide ?? null) as Record<string, Record<string, number>> | null;
+  const baselineRate = (liveDt as Record<string, unknown>).baseline_rate as number | undefined;
 
-  const displayFeatures  = selectedFeatures ?? lrResults.features_used ?? allAvailableFeatures;
+  const lrCoefficients = liveLr.coefficients;
+  const displayFeatures  = selectedFeatures ?? liveLr.features_used ?? allAvailableFeatures;
   const excludedFeatures = allAvailableFeatures.filter(f => !displayFeatures.includes(f));
-  const filteredCoeffs   = filterCoefficients(allLrCoefficients, displayFeatures);
+  const filteredCoeffs   = filterCoefficients(lrCoefficients, displayFeatures);
   const sortedCoeffs = [...filteredCoeffs].sort((a,b) => {
       if (coeffSort === "positive") return b.value - a.value;
       if (coeffSort === "negative") return a.value - b.value;
@@ -512,15 +440,14 @@ const AdvancedResults = () => {
       ? Math.max(...filteredCoeffs.map(c => Math.abs(c.value)))  : 1;
 
   // Build findings from structured JSON tree
-  const treeFindings = buildTreeFindings(liveDtResults as unknown as DtResults);
+  const treeFindings = buildTreeFindings(liveDt as unknown as DtResults);
   const displayFindings = treeFindings;
 
   const regressionFindings = buildRegressionFindings(
-    filteredCoeffs, displayFeatures, excludedFeatures
+    filteredCoeffs, displayFeatures, excludedFeatures, liveLr
   );
-  // const bayesFindings = buildBayesFindings(confusionMatrix,offenceLabels);
   const filteredRefCats = Object.fromEntries(
-    Object.entries(lrResults.model_details.reference_categories)
+    Object.entries(liveLr.model_details.reference_categories)
       .filter(([k]) => displayFeatures.some(f => f.toLowerCase() === k || k.startsWith(f.toLowerCase())))
   );
 
@@ -584,7 +511,7 @@ const AdvancedResults = () => {
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <span className="w-3 h-3 rounded-sm bg-gold/20 border border-gold/40" />
-                    <span className="text-muted-foreground">1.3–2× more likely</span>
+                    <span className="text-muted-foreground">1.3-2× more likely</span>
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <span className="w-3 h-3 rounded-sm bg-card border border-border" />
@@ -592,7 +519,7 @@ const AdvancedResults = () => {
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <span className="w-3 h-3 rounded-sm bg-olive/20 border border-olive/40" />
-                    <span className="text-muted-foreground">1.4–3× less likely</span>
+                    <span className="text-muted-foreground">1.4-3× less likely</span>
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <span className="w-3 h-3 rounded-sm bg-teal/20 border border-teal/40" />
@@ -738,10 +665,10 @@ const AdvancedResults = () => {
                   A decision tree is a supervised classification algorithm. The model examines every selected feature and every possible split point, choosing the one that best separates court-martialled from non-court-martialled soldiers. This "best split" is measured using <span className="font-semibold text-foreground">Gini impurity</span>, a metric that quantifies how mixed a group is. A pure group (all court-martialled or all not) has a Gini of 0; a perfectly mixed group has a Gini of 0.5.
                 </p>
                 <p>
-                  After the first split, the algorithm repeats the process on each resulting subgroup, building a tree of if-then rules. The tree grows until it reaches a maximum depth (here, {displayModelInfo.max_depth} levels) or a subgroup becomes too small to split further (minimum {displayModelInfo.min_samples_leaf} soldiers per leaf). Features appearing higher in the tree are more important predictors overall.
+                  After the first split, the algorithm repeats the process on each resulting subgroup, building a tree of if-then rules. The tree grows until it reaches a maximum depth (here, {displayModelInfo.max_depth} levels) or a subgroup becomes too small to split further (minimum {displayModelInfo.min_samples_leaf} soldiers per leaf). The maximum depth <span className="font-semibold text-foreground">scales with the number of selected features</span>: fewer features use a shallower tree (4 levels for 1-2 features) to avoid overfitting, while more features allow a deeper tree (up to 7 levels for 6-7 features) so the model has enough room to capture meaningful interactions between them. Features appearing higher in the tree are more important predictors overall.
                 </p>
                 <p>
-                  <span className="font-semibold text-foreground">Reading the tree:</span> The tree is interactive — click any decision node to expand or collapse its branches. Each decision node asks a yes/no question about a single feature (e.g. "Rank ≤ Private?" or "Occupation = Labourer?"). Follow the "Yes" or "No" branch to see how the group is further divided. Categorical features like birthplace and occupation use <span className="font-semibold text-foreground">one-hot encoding</span>, so each split asks whether a soldier belongs to one specific category.
+                  <span className="font-semibold text-foreground">Reading the tree:</span> The tree is interactive. Click any decision node to expand or collapse its branches. Each decision node asks a yes/no question about a single feature (e.g. "Rank ≤ Private?" or "Occupation = Labourer?"). Follow the "Yes" or "No" branch to see how the group is further divided. Categorical features like birthplace and occupation use <span className="font-semibold text-foreground">one-hot encoding</span>, so each split asks whether a soldier belongs to one specific category.
                 </p>
                 <p>
                   <span className="font-semibold text-foreground">Leaf nodes</span> are the final outcomes. Each one shows the court martial rate for soldiers who match all conditions along that path, along with how that rate compares to the overall baseline{baselineRate != null ? ` of ${baselineRate}%` : ""}. Leaves are colour-coded: <span className="text-rust font-semibold">red</span> for groups with much higher risk than average, <span className="text-gold font-semibold">amber</span> for moderately higher, <span className="text-olive font-semibold">green</span> for lower risk, and <span className="text-teal font-semibold">teal</span> for much lower risk.
@@ -764,7 +691,7 @@ const AdvancedResults = () => {
                 <div className="space-y-3 pl-1">
                   <div className="border-l-2 border-olive/30 pl-3">
                     <p className="font-semibold text-foreground text-[11px] mb-1">Numerical features (Enlistment Year, Birth Year)</p>
-                    <p>These are already numbers, so the model can use them directly. Splits appear as threshold questions like <span className="font-mono text-foreground">"Enlistment Year ≤ 1916?"</span> — soldiers who enlisted in 1916 or earlier go one way, later enlisters go the other.</p>
+                    <p>These are already numbers, so the model can use them directly. Splits appear as threshold questions like <span className="font-mono text-foreground">"Enlistment Year ≤ 1916?"</span>. Soldiers who enlisted in 1916 or earlier go one way, later enlisters go the other.</p>
                   </div>
 
                   <div className="border-l-2 border-gold/30 pl-3">
@@ -779,17 +706,17 @@ const AdvancedResults = () => {
                         </span>
                       ))}
                     </div>
-                    <p className="mt-2">A split like <span className="font-mono text-foreground">"Rank ≤ Private?"</span> asks: "Is this soldier a Private (0) or lower?" — meaning Privates go to the "Yes" branch and all higher ranks (Corporal through General) go to "No".</p>
+                    <p className="mt-2">A split like <span className="font-mono text-foreground">"Rank ≤ Private?"</span> asks: "Is this soldier a Private (0) or lower?", meaning Privates go to the "Yes" branch and all higher ranks (Corporal through General) go to "No".</p>
                   </div>
 
                   <div className="border-l-2 border-teal/30 pl-3">
                     <p className="font-semibold text-foreground text-[11px] mb-1">Nominal features (Place of Birth, Occupation, Marital Status)</p>
-                    <p>These categories have no inherent order — "England" is not greater than "Scotland", and "Labourer" is not above "Farmer". Assigning arbitrary numbers (England = 1, Scotland = 2) would mislead the model into thinking Scotland {">"} England, creating false patterns.</p>
+                    <p>These categories have no inherent order. "England" is not greater than "Scotland", and "Labourer" is not above "Farmer". Assigning arbitrary numbers (England = 1, Scotland = 2) would mislead the model into thinking Scotland {">"} England, creating false patterns.</p>
                     <p className="mt-1.5">
                       Instead, the model uses <span className="font-semibold text-foreground">one-hot encoding</span>: each category becomes its own yes/no column. For example, "Place of Birth" with values like England, Scotland, and Ireland becomes three separate columns: <span className="font-mono text-foreground">Place_of_Birth_England</span>, <span className="font-mono text-foreground">Place_of_Birth_Scotland</span>, and <span className="font-mono text-foreground">Place_of_Birth_Ireland</span>. Each soldier gets a 1 in the column matching their birthplace and 0s everywhere else.
                     </p>
                     <p className="mt-1.5">
-                      This is why tree splits on these features appear as simple equality questions like <span className="font-mono text-foreground">"Place of Birth = England?"</span> rather than <span className="font-mono text-foreground">"Place of Birth ≤ England?"</span> — because the model is really asking "is this soldier's England column equal to 1?"
+                      This is why tree splits on these features appear as simple equality questions like <span className="font-mono text-foreground">"Place of Birth = England?"</span> rather than <span className="font-mono text-foreground">"Place of Birth ≤ England?"</span>, because the model is really asking "is this soldier's England column equal to 1?"
                     </p>
                   </div>
                 </div>
@@ -882,27 +809,30 @@ const AdvancedResults = () => {
                   <div className="space-y-4 text-sm font-body">
                     <div className="grid grid-cols-3 gap-4">
                         <div className="text-center p-3 bg-secondary/50 rounded-sm">
-                          <p className="text-2xl font-mono font-bold text-olive">{Math.round(lrResults.metrics.precision * 100)}%</p>
+                          <p className="text-2xl font-mono font-bold text-olive">{Math.round(liveLr.metrics.precision * 100)}%</p>
                           <p className="text-xs text-muted-foreground mt-1">Precision</p>
                         </div>
                         <div className="text-center p-3 bg-secondary/50 rounded-sm">
-                            <p className="text-2xl font-mono font-bold text-olive">{Math.round(lrResults.metrics.recall * 100)}%</p>
+                            <p className="text-2xl font-mono font-bold text-olive">{Math.round(liveLr.metrics.recall * 100)}%</p>
                             <p className="text-xs text-muted-foreground mt-1">Recall</p>
                         </div>
                       <div className="text-center p-3 bg-secondary/50 rounded-sm">
-                        <p className="text-2xl font-mono font-bold text-olive">{lrResults.metrics.auc.toFixed(2)}</p>
+                        <p className="text-2xl font-mono font-bold text-olive">{liveLr.metrics.auc.toFixed(2)}</p>
                         <p className="text-xs text-muted-foreground mt-1">AUC Score</p>
                       </div>
                     </div>
                     <p className="text-muted-foreground leading-relaxed mt-3">
-                        <span className="font-semibold text-foreground">Precision</span> is the fraction of soldiers flagged as court-martialled who actually were. <span className="font-semibold text-foreground">Recall</span> is the fraction of actual court-martialled soldiers the model successfully identifies. <span className="font-semibold text-foreground">AUC</span> (Area Under the ROC Curve) measures discrimination ability across all possible classification thresholds. {lrResults.metrics.auc.toFixed(2)} means the model ranks a randomly chosen court-martialled soldier higher than a non-court-martialled one {Math.round(lrResults.metrics.auc * 100)}% of the time.{Object.keys(filteredRefCats).length > 0 && (<> Coefficients are relative to reference categories: {Object.entries(filteredRefCats).map(([k,v]) => `${v} (${k})`).join(", ")}.</>)}{excludedFeatures.length > 0 && <> Showing {displayFeatures.length} of {allAvailableFeatures.length} features.</>}
+                        <span className="font-semibold text-foreground">Precision</span> is the fraction of soldiers flagged as court-martialled who actually were. <span className="font-semibold text-foreground">Recall</span> is the fraction of actual court-martialled soldiers the model successfully identifies. <span className="font-semibold text-foreground">AUC</span> (Area Under the ROC Curve) measures discrimination ability across all possible classification thresholds. {liveLr.metrics.auc.toFixed(2)} means the model ranks a randomly chosen court-martialled soldier higher than a non-court-martialled one {Math.round(liveLr.metrics.auc * 100)}% of the time.{Object.keys(filteredRefCats).length > 0 && (<> Coefficients are relative to reference categories: {Object.entries(filteredRefCats).map(([k,v]) => `${v} (${k})`).join(", ")}.</>)}{excludedFeatures.length > 0 && <> Showing {displayFeatures.length} of {allAvailableFeatures.length} features.</>}
                     </p>
                     <div className="pt-2 border-t border-border/50 mt-3">
                         <p className="text-xs text-muted-foreground">
-                            <span className="font-semibold text-foreground">Encoding:</span> One-hot ({lrResults.model_details.feature_columns} feature columns)
+                            <span className="font-semibold text-foreground">Encoding:</span> One-hot ({filteredCoeffs.length} of {liveLr.model_details.feature_columns} feature columns displayed)
                         </p>
                         <p className="text-xs text-muted-foreground mt-1">
-                          <span className="font-semibold text-foreground">Class weight:</span> Balanced (compensates for {(lrResults.model_details.court_martial_rate * 100).toFixed(1)}% court martial rate)
+                          <span className="font-semibold text-foreground">Class weight:</span> Balanced (compensates for {(liveLr.model_details.court_martial_rate * 100).toFixed(1)}% court martial rate)
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          <span className="font-semibold text-foreground">Train/test split:</span> 80/20 ({liveLr.model_details.train_size.toLocaleString()} / {liveLr.model_details.test_size.toLocaleString()} soldiers)
                         </p>
                     </div>
                   </div>
@@ -1094,10 +1024,10 @@ const AdvancedResults = () => {
                 {method === "decision_tree" && (
                   <>
                     <p><span className="font-semibold text-foreground">Task:</span> Binary classification (court-martialled vs not)</p>
-                    <p><span className="font-semibold text-foreground">Features:</span> Rank, Birthplace, Occupation, Marital Status, Enlistment Year, Birth Year</p>
+                    <p><span className="font-semibold text-foreground">Features:</span> {displayModelInfo.features.length > 0 ? displayModelInfo.features.join(", ") : displayFeatures.join(", ")} ({(displayModelInfo.features.length || displayFeatures.length)} of {allAvailableFeatures.length})</p>
                       <p><span className="font-semibold text-foreground">Encoding:</span> Label encoding (categorical features assigned integer values)</p>
                     <p><span className="font-semibold text-foreground">Class weight:</span> Balanced (each court-martialled soldier weighted ~59x)</p>
-                    <p><span className="font-semibold text-foreground">Max tree depth:</span> 5 levels</p>
+                    <p><span className="font-semibold text-foreground">Max tree depth:</span> {displayModelInfo.max_depth} levels</p>
                       <p><span className="font-semibold text-foreground">Split criterion:</span> Gini impurity</p>
                   </>
                 )}
@@ -1106,13 +1036,13 @@ const AdvancedResults = () => {
                       <p><span className="font-semibold text-foreground">Features used:</span> {displayFeatures.join(", ")} ({displayFeatures.length} of {allAvailableFeatures.length})</p>
                       {excludedFeatures.length > 0 &&
                         <p><span className="font-semibold text-foreground">Features excluded:</span> {excludedFeatures.join(", ")}</p>}
-                      <p><span className="font-semibold text-foreground">Encoding:</span> {lrResults.model_details.encoding} ({filteredCoeffs.length} feature columns displayed)</p>
-                      <p><span className="font-semibold text-foreground">Class weight:</span> {lrResults.model_details.class_weight}</p>
+                      <p><span className="font-semibold text-foreground">Encoding:</span> {liveLr.model_details.encoding} ({filteredCoeffs.length} feature columns displayed)</p>
+                      <p><span className="font-semibold text-foreground">Class weight:</span> {liveLr.model_details.class_weight}</p>
                       {Object.keys(filteredRefCats).length > 0 && (
                         <p><span className="font-semibold text-foreground">Reference categories:</span> {Object.entries(filteredRefCats).map(([k,v]) => `${v} (${k})`).join(", ")}</p>
                       )}
-                      <p><span className="font-semibold text-foreground">Dataset:</span> {lrResults.model_details.total_soldiers.toLocaleString()} soldiers ({lrResults.model_details.court_martialled_count} court-martialled, {(lrResults.model_details.court_martial_rate*100).toFixed(1)}% rate)</p>
-                      <p><span className="font-semibold text-foreground">Train/test split:</span> 80/20 ({lrResults.model_details.train_size.toLocaleString()} / {lrResults.model_details.test_size.toLocaleString()} soldiers)</p>
+                      <p><span className="font-semibold text-foreground">Dataset:</span> {liveLr.model_details.total_soldiers.toLocaleString()} soldiers ({liveLr.model_details.court_martialled_count} court-martialled, {(liveLr.model_details.court_martial_rate*100).toFixed(1)}% rate)</p>
+                      <p><span className="font-semibold text-foreground">Train/test split:</span> 80/20 ({liveLr.model_details.train_size.toLocaleString()} / {liveLr.model_details.test_size.toLocaleString()} soldiers)</p>
                 </>)}
               {method === "naive_bayes" && (
                 <>
@@ -1123,7 +1053,10 @@ const AdvancedResults = () => {
                     <p><span className="font-semibold text-foreground">Assumption:</span> Feature independence (naive assumption)</p>
                 </>
               )}
-              {method !== "logistic_regression" && (
+              {method === "decision_tree" && (
+                <p><span className="font-semibold text-foreground">Train/test split:</span> 80% / 20% ({displayModelInfo.train_size.toLocaleString()} / {displayModelInfo.test_size.toLocaleString()} soldiers)</p>
+              )}
+              {method === "naive_bayes" && (
                 <p><span className="font-semibold text-foreground">Train/test split:</span> 80% / 20%</p>
               )}
             </div>
@@ -1146,9 +1079,9 @@ const AdvancedResults = () => {
               const base = {title: info.label, subtitle: info.subtitle}
               let payload;
               if (method === "decision_tree") {
-                payload = {...base, insights: treeFindings, modelPerformance: [{label: "Precision", value: "78%"}, {label: "Recall", value: "72%"}, {label: "Accuracy", value: "85%"}], imageData}
+                payload = {...base, insights: treeFindings, modelPerformance: [{label: "Precision", value: `${displayMetrics.precision}%`}, {label: "Recall", value: `${displayMetrics.recall}%`}, {label: "Accuracy", value: `${displayMetrics.accuracy}%`}], imageData}
               } else if (method === "logistic_regression") {
-                payload = {...base, insights: regressionFindings, modelPerformance: [{label: "Precision", value: `${Math.round(lrResults.metrics.precision * 100)}%`}, {label: "Recall", value: `${Math.round(lrResults.metrics.recall * 100)}%`}, {label: "AUC Score", value: lrResults.metrics.auc.toFixed(2)}], imageData}
+                payload = {...base, insights: regressionFindings, modelPerformance: [{label: "Precision", value: `${Math.round(liveLr.metrics.precision * 100)}%`}, {label: "Recall", value: `${Math.round(liveLr.metrics.recall * 100)}%`}, {label: "AUC Score", value: liveLr.metrics.auc.toFixed(2)}], imageData}
               } else {
                 payload = {...base, insights: bayesFindings, modelPerformance: [{label: "Overall Accuracy", value: "64%"}, {label: "Top-3 Precision", value: "70%"}, {label: "Offence Classes", value: "11"}], imageData}
               }
