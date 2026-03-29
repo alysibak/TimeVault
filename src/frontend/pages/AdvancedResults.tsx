@@ -1,5 +1,5 @@
 import { useSearchParams, useNavigate, Link } from "react-router-dom";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import html2canvas from "html2canvas"
 import { setExportPayload } from "@/lib/exportStore"
 import { PageLayout } from "@/components/PageLayout";
@@ -472,6 +472,7 @@ const AdvancedResults = () => {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [showDetails, setShowModelDetails] = useState(false);
+  const [liveDtResults, setLiveDtResults] = useState<typeof dtResults>(dtResults);
   const [coeffLabelSide, setCoeffLabelSide] = useState<"left"|"right">("left");
   const [coeffSort, setCoeffSort] = useState<"magnitude"|"positive"|"negative">("magnitude");
   const [matrixTransposed, setMatrixTransposed] = useState(false);
@@ -482,14 +483,22 @@ const AdvancedResults = () => {
   const selectedFeatures = featuresParam ? decodeURIComponent(featuresParam).split(",") : null;
   const info = methodInfo[method] || methodInfo.decision_tree;
 
-  // pull decision tree data from pre-generated JSON (falls back to hardcoded defaults)
-  const displayTreeLines = dtResults.tree_lines ?? [];
-  const displayTreeStructure = (dtResults.tree_structure ?? null) as TreeNode | null;
-  const displayMetrics = dtResults.metrics ?? {precision: 78, recall: 72, accuracy: 85};
-  const displayModelInfo = dtResults.model_info ??
+  // Fetch the freshly overwritten JSON from public/data/ each time results are shown
+  useEffect(() => {
+    if (method !== "decision_tree") return;
+    fetch(`/data/decision_tree_results.json?t=${Date.now()}`)
+      .then(r => r.json())
+      .then(data => setLiveDtResults(data))
+      .catch(() => {}); // silently keep the bundled fallback
+  }, [method]);
+
+  const displayTreeLines = liveDtResults.tree_lines ?? [];
+  const displayTreeStructure = (liveDtResults.tree_structure ?? null) as TreeNode | null;
+  const displayMetrics = liveDtResults.metrics ?? {precision: 78, recall: 72, accuracy: 85};
+  const displayModelInfo = liveDtResults.model_info ??
     {train_size: 48000, test_size: 12000, max_depth: 5, min_samples_leaf: 50, features: []};
-  const encodingGuide = (dtResults.encoding_guide ?? null) as Record<string, Record<string, number>> | null;
-  const baselineRate = (dtResults as Record<string, unknown>).baseline_rate as number | undefined;
+  const encodingGuide = (liveDtResults.encoding_guide ?? null) as Record<string, Record<string, number>> | null;
+  const baselineRate = (liveDtResults as Record<string, unknown>).baseline_rate as number | undefined;
 
   const displayFeatures  = selectedFeatures ?? lrResults.features_used ?? allAvailableFeatures;
   const excludedFeatures = allAvailableFeatures.filter(f => !displayFeatures.includes(f));
@@ -503,7 +512,7 @@ const AdvancedResults = () => {
       ? Math.max(...filteredCoeffs.map(c => Math.abs(c.value)))  : 1;
 
   // Build findings from structured JSON tree
-  const treeFindings = buildTreeFindings(dtResults as unknown as DtResults);
+  const treeFindings = buildTreeFindings(liveDtResults as unknown as DtResults);
   const displayFindings = treeFindings;
 
   const regressionFindings = buildRegressionFindings(

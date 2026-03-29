@@ -1,0 +1,117 @@
+{
+  "tree_lines": [
+    "Rank \u2264 Cadet?",
+    "\u251c\u2500\u2500 Yes: Court martial rate = 45.7%",
+    "\u2502   \u251c\u2500\u2500 Rank \u2264 Sergeant?",
+    "\u2502   \u2502   \u251c\u2500\u2500 Yes: Court martial rate = 50.9%",
+    "\u2502   \u2502   \u2502   \u251c\u2500\u2500 Rank \u2264 Corporal?",
+    "\u2502   \u2502   \u2502   \u2502   \u251c\u2500\u2500 Yes: Court martial rate = 51.5%",
+    "\u2502   \u2502   \u2502   \u2502   \u2502   \u251c\u2500\u2500 Rank \u2264 Private?",
+    "\u2502   \u2502   \u2502   \u2502   \u2502   \u2502   \u251c\u2500\u2500 Yes: Court martial rate = 50.9%",
+    "\u2502   \u2502   \u2502   \u2502   \u2502   \u2502   \u2514\u2500\u2500 No: Court martial rate = 52.5%",
+    "\u2502   \u2502   \u2502   \u2502   \u2514\u2500\u2500 No: Court martial rate = 48.9%",
+    "\u2502   \u2502   \u2514\u2500\u2500 No: Court martial rate = 9.3%",
+    "\u2502   \u2502       \u251c\u2500\u2500 Rank \u2264 Lieutenant?",
+    "\u2502   \u2502       \u2502   \u251c\u2500\u2500 Yes: Court martial rate = 15.4%",
+    "\u2502   \u2502       \u2502   \u2514\u2500\u2500 No: Court martial rate = 0.0%",
+    "\u2514\u2500\u2500 No: Court martial rate = 50.9%",
+    "    \u251c\u2500\u2500 Rank \u2264 Unknown?",
+    "    \u2502   \u251c\u2500\u2500 Yes: Court martial rate = 50.9%",
+    "    \u2502   \u2514\u2500\u2500 No: Court martial rate = 58.7%"
+  ],
+  "tree_structure": {
+    "rate": 1.6,
+    "samples": 57319,
+    "question": "Rank \u2264 Cadet?",
+    "yes": {
+      "rate": 1.4,
+      "samples": 11205,
+      "question": "Rank \u2264 Sergeant?",
+      "yes": {
+        "rate": 1.8,
+        "samples": 8914,
+        "question": "Rank \u2264 Corporal?",
+        "yes": {
+          "rate": 1.8,
+          "samples": 6941,
+          "question": "Rank \u2264 Private?",
+          "yes": {
+            "rate": 1.8,
+            "samples": 4611,
+            "label": "Similar to average",
+            "ratio": 1.15
+          },
+          "no": {
+            "rate": 1.8,
+            "samples": 2330,
+            "label": "Similar to average",
+            "ratio": 1.15
+          }
+        },
+        "no": {
+          "rate": 1.6,
+          "samples": 1973,
+          "label": "Similar to average",
+          "ratio": 1.03
+        }
+      },
+      "no": {
+        "rate": 0.1,
+        "samples": 2291,
+        "question": "Rank \u2264 Lieutenant?",
+        "yes": {
+          "rate": 0.2,
+          "samples": 1295,
+          "label": "7.8\u00d7 less likely than average",
+          "ratio": 0.13
+        },
+        "no": {
+          "rate": 0.0,
+          "samples": 996,
+          "label": "No court martials in this group",
+          "ratio": 0.0
+        }
+      }
+    },
+    "no": {
+      "rate": 1.6,
+      "samples": 46114,
+      "question": "Rank \u2264 Unknown?",
+      "yes": {
+        "rate": 1.6,
+        "samples": 45776,
+        "label": "Similar to average",
+        "ratio": 1.03
+      },
+      "no": {
+        "rate": 1.8,
+        "samples": 338,
+        "label": "Similar to average",
+        "ratio": 1.15
+      }
+    }
+  },
+  "baseline_rate": 1.56,
+  "findings": [
+    "The model was trained on 57,319 soldiers, of whom 894 (1.6%) were court-martialled. This severe class imbalance means the model must work hard to distinguish the small minority of court-martialled soldiers from the vast majority who were not.",
+    "Feature importance ranking: Rank (100.0%). These percentages indicate how much each feature contributes to the model's splitting decisions \u2014 higher means the feature is more useful for separating court-martialled from non-court-martialled soldiers.",
+    "Breaking down by Rank: Corporal had the highest court martial rate at 1.8% (42 of 2,330), while Colonel had the lowest at 0.0% (0 of 96).",
+    "The model uses balanced class weighting to counteract the 98% majority class. This boosts recall (the ability to catch court-martialled soldiers) at the cost of precision, meaning more non-court-martialled soldiers get incorrectly flagged. This is a deliberate trade-off so the model does not simply predict 'not court-martialled' for everyone."
+  ],
+  "encoding_guide": null,
+  "metrics": {
+    "precision": 2,
+    "recall": 96,
+    "accuracy": 8
+  },
+  "model_info": {
+    "train_size": 45855,
+    "test_size": 11464,
+    "max_depth": 5,
+    "min_samples_leaf": 200,
+    "class_weight": "balanced",
+    "features": [
+      "Rank"
+    ]
+  }
+}
