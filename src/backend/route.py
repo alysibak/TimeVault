@@ -1,12 +1,15 @@
 # This file will be for connecting the backend database operations to the frontend. 
 import os
 import sys
+import json
+import importlib.util
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 
 script_dir = os.path.dirname(os.path.realpath(__file__))
 subdirectory_path = os.path.join(script_dir, 'database')
 subdirectory_second_path = os.path.join(script_dir, 'signin')
+dt_script_path = os.path.join(script_dir, 'machine-learning', 'decision-tree', 'decision-tree.py')
 sys.path.append(subdirectory_path)
 sys.path.append(subdirectory_second_path)
 
@@ -143,5 +146,38 @@ def offence_compare():
 
     return jsonify({'groupA': result_a, 'groupB': result_b})
 
+_ALLOWED_DT_FEATURES = {
+    "Rank", "Unit Type", "Birthplace", "Occupation",
+    "Marital Status", "Enlistment Year", "Birth Year",
+}
+
+@app.route('/api/run-decision-tree', methods=['POST'])
+def run_decision_tree_trigger():
+    data = request.get_json(silent=True) or {}
+    features = data.get('features', None)
+
+    if features is not None:
+        if not isinstance(features, list):
+            return jsonify({'error': 'features must be a list'}), 400
+        invalid = [f for f in features if f not in _ALLOWED_DT_FEATURES]
+        if invalid:
+            return jsonify({'error': f'Invalid features: {invalid}'}), 400
+        if len(features) == 0:
+            return jsonify({'error': 'At least one feature is required'}), 400
+
+    spec = importlib.util.spec_from_file_location('decision_tree', dt_script_path)
+    dt_module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(dt_module)
+
+    result = dt_module.run_decision_tree(selected_features=features)
+
+    # Write to public/data/ so Vite serves it at /data/decision_tree_results.json
+    public_data_dir = os.path.join(script_dir, '..', '..', 'public', 'data')
+    os.makedirs(public_data_dir, exist_ok=True)
+    with open(os.path.join(public_data_dir, 'decision_tree_results.json'), 'w', encoding='utf-8') as f:
+        json.dump(result, f, indent=2)
+
+    return jsonify({'status': 'done'})
+
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=True, port=5001)
