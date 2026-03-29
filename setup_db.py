@@ -308,7 +308,7 @@ def create_admin(conn_args: dict):
 
 
 def main():
-    print("\nWW1 Courts Martial — Database Setup")
+    print("\nWW1 Courts Martial - Database Setup")
     print("=====================================")
     print(f"Platform: {platform.system()} {platform.release()}")
 

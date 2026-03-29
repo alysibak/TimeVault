@@ -41,6 +41,6 @@ def health_check():
 if __name__ == "__main__":
     print("Starting Decision Tree API server on http://localhost:5001")
     print("Endpoints:")
-    print("  GET /api/decision-tree  — train model and return results")
-    print("  GET /api/health         — health check")
+    print("  GET /api/decision-tree  - train model and return results")
+    print("  GET /api/health         - health check")
     app.run(host="0.0.0.0", port=5001, debug=True)

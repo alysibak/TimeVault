@@ -7,7 +7,7 @@ const linkClass =
   "flex items-center gap-2 px-3 py-2.5 text-xs font-body text-navy hover:bg-olive/10 rounded-sm transition-colors underline underline-offset-2";
 
 type HelpFloatMenuProps = {
-  /** Anchor id on the User Manual page, e.g. `um-ml` → `/user-manual#um-ml` */
+  /** Anchor id on the User Manual page, e.g. `um-ml` -> `/user-manual#um-ml` */
   manualSectionId: string;
   className?: string;
 };
@@ -15,7 +15,10 @@ type HelpFloatMenuProps = {
 /**
  * Floating “?” control: opens a small menu to choose Dataset Info or the relevant User Manual section.
  */
-export function HelpFloatMenu({ manualSectionId, className }: HelpFloatMenuProps) {
+export function HelpFloatMenu({
+  manualSectionId,
+  className,
+}: HelpFloatMenuProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -80,7 +83,9 @@ export function HelpFloatMenu({ manualSectionId, className }: HelpFloatMenuProps
         onClick={() => setOpen((v) => !v)}
         className="w-16 h-16 rounded-full bg-white border border-border shadow-lg hover:shadow-xl flex items-center justify-center transition-all"
       >
-        <span className="text-3xl font-bold text-navy select-none leading-none">?</span>
+        <span className="text-3xl font-bold text-navy select-none leading-none">
+          ?
+        </span>
       </button>
     </div>
   );

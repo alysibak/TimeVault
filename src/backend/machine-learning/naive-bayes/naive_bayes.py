@@ -38,6 +38,16 @@ def get_csv_file_path():
     return os.path.normpath(csv_path)
 
 
+def get_frontend_data_path():
+    """Get path to frontend data folder for JSON output"""
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+    frontend_path = os.path.join(
+        current_dir, '..', '..', '..', 'frontend', 'data',
+        'pattern_analysis.json'
+    )
+    return os.path.normpath(frontend_path)
+
+
 def load_court_martial_data(csv_path=None):
     """Note: Expands multiple offence codes (i.e. "19, 6") into separate rows"""
     if csv_path is None:
@@ -701,11 +711,19 @@ def main(debug=None):
         patterns, summary, class_priors, label_encoder
     )
 
-    # export for the frontend
+    # export for the frontend - save to both backend and frontend locations
     json_path = export_patterns_json(
         patterns, summary, class_priors, label_encoder
     )
     log(f"\n    Exported pattern data: {json_path}")
+
+    # also save directly to frontend data folder
+    frontend_json_path = get_frontend_data_path()
+    export_patterns_json(
+        patterns, summary, class_priors, label_encoder,
+        output_path=frontend_json_path
+    )
+    log(f"    Exported to frontend: {frontend_json_path}")
 
     # visualizations
     log("\n[6] Generating visualizations...")

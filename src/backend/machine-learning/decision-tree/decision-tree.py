@@ -32,7 +32,7 @@ _DB_COL_MAP = {
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------
-# 1. Data loading — reads from PostgreSQL (joined_courtmartialled_soldiers table)
+# 1. Data loading - reads from PostgreSQL (joined_courtmartialled_soldiers table)
 # ---------------------------------------------------------------------------------------------------------------------------------
 
 def _get_db_connection():
@@ -260,7 +260,7 @@ def _build_tree_lines(model, encoders, feature_cols):
         is_leaf = tree.children_left[node] == -1
 
         if branch_label is None:
-            # Root node — show the question
+            # Root node - show the question
             question = _get_feature_label(
                 tree.feature[node], tree.threshold[node], encoders, feature_cols
             )
@@ -350,7 +350,7 @@ def _generate_findings(model, encoders, feature_cols, X, y):
         findings.append(
             f"Feature importance ranking: {', '.join(parts)}. "
             f"These percentages indicate how much each feature contributes to "
-            f"the model's splitting decisions — higher means the feature is "
+            f"the model's splitting decisions - higher means the feature is "
             f"more useful for separating court-martialled from non-court-martialled soldiers."
         )
 
@@ -389,7 +389,7 @@ def _generate_findings(model, encoders, feature_cols, X, y):
         findings.append(
             f"The most important split is on {root_display}. "
             f"Soldiers in the {higher_group} have a court martial rate of "
-            f"{higher_rate:.1f}%, compared to {lower_rate:.1f}% on the other side — "
+            f"{higher_rate:.1f}%, compared to {lower_rate:.1f}% on the other side - "
             f"a {higher_rate / lower_rate:.1f}x difference."
             if lower_rate > 0 else
             f"The most important split is on {root_display}. "
@@ -477,7 +477,7 @@ def _generate_findings(model, encoders, feature_cols, X, y):
 
 def run_decision_tree(selected_features=None):
     """
-    Full pipeline: load data → prepare → encode → split → train → evaluate → extract tree.
+    Full pipeline: load data -> prepare -> encode -> split -> train -> evaluate -> extract tree.
     selected_features: optional list of frontend feature names (e.g. ["Rank", "Birthplace"]).
     Returns a dictionary matching what the frontend expects.
     """
