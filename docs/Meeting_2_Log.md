@@ -48,7 +48,7 @@
   * Create a system that supports filtering, comparison, and visualization (infographic-style interface plus search).  
 *   
 * **Risks / open questions:**  
-  * Exact data fields and formats are unknown — will strongly influence which ideas are feasible.  
+  * Exact data fields and formats are unknown - will strongly influence which ideas are feasible.  
   * Clarify whether external datasets may be added or if only instructor-provided data must be used.
 
   ### **Decisions Made**

@@ -128,7 +128,9 @@ function VNode({ node, depth = 0 }: { node: TreeNode; depth?: number }) {
               <div className="flex flex-col items-center">
                 <div className={cn("w-px h-3", LINE)} />
                 <div className="w-7 h-7 rounded-full bg-card border-2 border-olive dark:border-olive-light flex items-center justify-center shadow-sm z-10">
-                  <span className="text-[9px] font-bold text-olive dark:text-olive-light">Yes</span>
+                  <span className="text-[9px] font-bold text-olive dark:text-olive-light">
+                    Yes
+                  </span>
                 </div>
                 <div className={cn("w-px h-3", LINE)} />
               </div>

@@ -194,5 +194,5 @@ Practice the full role-based flow.
 2.  **Branch:** `git checkout -b feature-<Initials>` (ensure you branch off `develop`!).
 3.  **The Race:** Both B & C edit the same file and push.
 4.  **Integration:** Both open Pull Requests to `develop`.
-    * *Note:* The second person to merge may encounter a conflict—practice solving it!
+    * *Note:* The second person to merge may encounter a conflict-practice solving it!
 5.  **Release:** Once `develop` is stable, Student A merges `develop` into `main`.

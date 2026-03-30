@@ -377,7 +377,7 @@ def _generate_findings(model, feature_cols, X, y, original_df, orig_feature_cols
         findings.append(
             f"Feature importance ranking: {', '.join(parts)}. "
             f"These percentages indicate how much each feature contributes to "
-            f"the model's splitting decisions — higher means the feature is "
+            f"the model's splitting decisions - higher means the feature is "
             f"more useful for separating court-martialled from non-court-martialled soldiers."
         )
 
@@ -443,9 +443,9 @@ def _generate_findings(model, feature_cols, X, y, original_df, orig_feature_cols
 
 def run_decision_tree(selected_features=None):
     """
-    Runs the full pipeline: load → label → encode → split → train → evaluate → format.
-    Pass a list of frontend feature names (e.g. ["Rank", "Birthplace"]) to limit features,
-    or leave it as None to use all six. Returns a dict the frontend can consume directly.
+    Full pipeline: load data -> prepare -> encode -> split -> train -> evaluate -> extract tree.
+    selected_features: optional list of frontend feature names (e.g. ["Rank", "Birthplace"]).
+    Returns a dictionary matching what the frontend expects.
     """
     feature_cols = _resolve_features(selected_features)
 
