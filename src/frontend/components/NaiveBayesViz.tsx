@@ -422,14 +422,18 @@ export const OFFENCE_COLORS: Record<string, string> = {
 };
 
 const tooltipStyle = {
-  fontSize: 11,
+  fontSize: 13,
   borderRadius: 4,
   borderColor: "hsl(var(--border))",
   backgroundColor: "hsl(var(--background))",
   color: "hsl(var(--foreground))",
 };
 
-const tickStyle = { fontSize: 10, fill: "hsl(var(--muted-foreground))" };
+// Axis tick numbers - should be readable but not dominate
+const tickStyle = { fontSize: 12, fill: "hsl(var(--muted-foreground))" };
+
+// Axis title style - slightly larger than tick numbers for hierarchy
+const axisLabelStyle = { fontSize: 13, fill: "hsl(var(--muted-foreground))" };
 
 function computeBaseline(feature: FeatureKey, value: string): number {
   let baseline = 0;
@@ -460,22 +464,22 @@ export function OffenceDistributionChart() {
 
   return (
     <>
-      <ResponsiveContainer width="100%" height={data.length * 42 + 40}>
-        <BarChart data={data} layout="vertical" margin={{ left: 10, right: 90, top: 8, bottom: 8 }}>
+      <ResponsiveContainer width="100%" height={data.length * 46 + 50}>
+        <BarChart data={data} layout="vertical" margin={{ left: 10, right: 100, top: 8, bottom: 16 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
           <XAxis
             type="number"
             tick={tickStyle}
             tickFormatter={(v: number) => `${(v / 100).toFixed(2)}`}
             domain={[0, "auto"]}
-            label={{ value: "Proportion of All Records", position: "insideBottom", offset: -2, fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+            label={{ value: "Proportion of All Records", position: "insideBottom", offset: -6, ...axisLabelStyle }}
           />
           <YAxis
             type="category"
             dataKey="name"
-            width={150}
-            tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
-            label={{ value: "Offence Type", angle: -90, position: "insideLeft", offset: 10, fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+            width={160}
+            tick={{ fontSize: 13, fill: "hsl(var(--muted-foreground))" }}
+            label={{ value: "Offence Type", angle: -90, position: "insideLeft", offset: 10, ...axisLabelStyle }}
           />
           <Tooltip
             contentStyle={tooltipStyle}
@@ -488,7 +492,7 @@ export function OffenceDistributionChart() {
             radius={[0, 3, 3, 0]}
             label={{
               position: "right",
-              fontSize: 10,
+              fontSize: 12,
               fill: "hsl(var(--foreground))",
               formatter: (_: number, entry: { name: string; prior: number; count: number }) => {
                 if (typeof entry === "object" && entry.count !== undefined)
@@ -559,7 +563,7 @@ interface TopPatternLiftsChartProps {
   initialLimit?: number;
 }
 
-const BAR_HEIGHT = 40;
+const BAR_HEIGHT = 44;
 const DEFAULT_INITIAL_LIMIT = 8;
 
 export function TopPatternLiftsChart({ features, initialLimit = DEFAULT_INITIAL_LIMIT }: TopPatternLiftsChartProps) {
@@ -611,20 +615,20 @@ export function TopPatternLiftsChart({ features, initialLimit = DEFAULT_INITIAL_
 
   return (
     <div>
-      <ResponsiveContainer width="100%" height={displayData.length * BAR_HEIGHT + 60}>
-        <BarChart data={displayData} layout="vertical" margin={{ left: 10, right: 50, top: 24, bottom: 8 }}>
+      <ResponsiveContainer width="100%" height={displayData.length * BAR_HEIGHT + 70}>
+        <BarChart data={displayData} layout="vertical" margin={{ left: 10, right: 55, top: 28, bottom: 16 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
           <XAxis
             type="number"
             tick={tickStyle}
             domain={[0, "auto"]}
-            label={{ value: "Lift vs Baseline (x)", position: "insideBottom", offset: -2, fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+            label={{ value: "Lift vs Baseline (x)", position: "insideBottom", offset: -6, ...axisLabelStyle }}
           />
           <YAxis
             type="category"
             dataKey="label"
-            width={280}
-            tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
+            width={290}
+            tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
           />
           <Tooltip
             contentStyle={tooltipStyle}
@@ -639,7 +643,7 @@ export function TopPatternLiftsChart({ features, initialLimit = DEFAULT_INITIAL_
           <Bar
             dataKey="lift"
             radius={[0, 3, 3, 0]}
-            label={{ position: "right", fontSize: 11, fill: "hsl(var(--foreground))", formatter: (v: number) => `${v.toFixed(1)}x` }}
+            label={{ position: "right", fontSize: 12, fill: "hsl(var(--foreground))", formatter: (v: number) => `${v.toFixed(1)}x` }}
           >
             {displayData.map((_, i) => (
               <Cell key={i} fill={liftGradient(i, allData.length)} />
@@ -652,7 +656,7 @@ export function TopPatternLiftsChart({ features, initialLimit = DEFAULT_INITIAL_
             strokeDasharray="6 3"
             label={{
               value: "BASELINE (1.0x)",
-              fontSize: 10,
+              fontSize: 11,
               fill: "#b45309",
               position: "top",
               fontWeight: 600,
@@ -708,6 +712,8 @@ export function TopPatternLiftsChart({ features, initialLimit = DEFAULT_INITIAL_
 
 interface ConditionalHeatmapProps {
   feature: FeatureKey;
+  viewMode?: HeatmapViewMode;
+  onViewModeChange?: (mode: HeatmapViewMode) => void;
 }
 
 function ylOrRdColor(t: number): string {
@@ -728,7 +734,7 @@ function ylOrRdColor(t: number): string {
   return `rgb(${225 - Math.round(s * 80)}, ${90 - Math.round(s * 60)}, ${40 - Math.round(s * 20)})`;
 }
 
-type HeatmapViewMode = "raw" | "lift";
+export type HeatmapViewMode = "raw" | "lift";
 
 // Hook to detect dark mode
 function useIsDarkMode(): boolean {
@@ -751,8 +757,26 @@ function useIsDarkMode(): boolean {
   return isDark;
 }
 
-export function ConditionalHeatmap({ feature }: ConditionalHeatmapProps) {
-  const [viewMode, setViewMode] = useState<HeatmapViewMode>("raw");
+export function ConditionalHeatmap({ feature, viewMode: controlledViewMode, onViewModeChange }: ConditionalHeatmapProps) {
+  // Support both controlled and uncontrolled modes.
+  // When in controlled mode (viewMode prop is provided), we ALWAYS use it.
+  // The internal state is only used as fallback for uncontrolled mode.
+  // Initialize internal state from the controlled value to handle remounts correctly.
+  const isControlled = controlledViewMode !== undefined;
+  const [internalViewMode, setInternalViewMode] = useState<HeatmapViewMode>(
+    controlledViewMode ?? "raw"
+  );
+
+  // In controlled mode, always use the controlled value. Never fall back to internal state.
+  const viewMode = isControlled ? controlledViewMode : internalViewMode;
+
+  const setViewMode = (mode: HeatmapViewMode) => {
+    if (onViewModeChange) {
+      onViewModeChange(mode);
+    } else {
+      setInternalViewMode(mode);
+    }
+  };
   const isDarkMode = useIsDarkMode();
 
   const { offenceNames, featureValues, grid, maxProb, maxLift } = useMemo(() => {
@@ -875,10 +899,10 @@ export function ConditionalHeatmap({ feature }: ConditionalHeatmapProps) {
     <div className="overflow-x-auto">
       {/* View mode toggle */}
       <div className="flex items-center gap-2 mb-4">
-        <span className="text-xs text-muted-foreground font-body mr-1">View:</span>
+        <span className="text-sm text-muted-foreground font-body mr-1">View:</span>
         <button
           onClick={() => setViewMode("raw")}
-          className={`text-[11px] px-3 py-1.5 rounded border font-body transition-colors ${
+          className={`text-[13px] px-3 py-1.5 rounded border font-body transition-colors ${
             viewMode === "raw"
               ? "bg-olive/15 border-olive/40 text-foreground font-semibold"
               : "border-border/50 text-muted-foreground hover:text-foreground hover:bg-olive/5 hover:border-olive/30"
@@ -888,7 +912,7 @@ export function ConditionalHeatmap({ feature }: ConditionalHeatmapProps) {
         </button>
         <button
           onClick={() => setViewMode("lift")}
-          className={`text-[11px] px-3 py-1.5 rounded border font-body transition-colors ${
+          className={`text-[13px] px-3 py-1.5 rounded border font-body transition-colors ${
             viewMode === "lift"
               ? "bg-olive/15 border-olive/40 text-foreground font-semibold"
               : "border-border/50 text-muted-foreground hover:text-foreground hover:bg-olive/5 hover:border-olive/30"
@@ -896,16 +920,16 @@ export function ConditionalHeatmap({ feature }: ConditionalHeatmapProps) {
         >
           vs Baseline
         </button>
-        <span className="text-[10px] text-muted-foreground/60 ml-2 italic">
+        <span className="text-xs text-muted-foreground/60 ml-2 italic">
           {viewMode === "raw" ? "Showing composition within each offence" : "Showing over/under-representation vs population"}
         </span>
       </div>
 
-      <table className="w-full text-xs font-body" style={{ borderCollapse: "separate", borderSpacing: 0 }}>
+      <table className="w-full text-sm font-body" style={{ borderCollapse: "separate", borderSpacing: 0 }}>
         <thead>
           <tr className="border-b border-border">
             <th
-              className="text-left py-2 px-2 pr-4 text-muted-foreground font-semibold sticky left-0 z-10 min-w-[130px] border-r-2 border-border"
+              className="text-left py-2.5 px-2 pr-4 text-muted-foreground font-semibold sticky left-0 z-10 min-w-[140px] border-r-2 border-border"
               style={{ backgroundColor: "hsl(var(--background))" }}
             >
               Offence Class
@@ -913,8 +937,8 @@ export function ConditionalHeatmap({ feature }: ConditionalHeatmapProps) {
             {featureValues.map((v) => (
               <th
                 key={v}
-                className="text-center py-2 px-3 text-muted-foreground font-semibold font-body whitespace-nowrap"
-                style={{ minWidth: "100px" }}
+                className="text-center py-2.5 px-3 text-muted-foreground font-semibold font-body whitespace-nowrap"
+                style={{ minWidth: "105px" }}
               >
                 {v}
               </th>
@@ -925,7 +949,7 @@ export function ConditionalHeatmap({ feature }: ConditionalHeatmapProps) {
           {offenceNames.map((offence) => (
             <tr key={offence} className="border-b border-border/40">
               <td
-                className="py-1.5 px-2 pr-4 text-[11px] font-body whitespace-nowrap sticky left-0 z-10 font-medium text-foreground border-r-2 border-border"
+                className="py-2 px-2 pr-4 text-[13px] font-body whitespace-nowrap sticky left-0 z-10 font-medium text-foreground border-r-2 border-border"
                 style={{ backgroundColor: "hsl(var(--background))" }}
               >
                 {offence}
@@ -960,7 +984,7 @@ export function ConditionalHeatmap({ feature }: ConditionalHeatmapProps) {
                 return (
                   <td
                     key={val}
-                    className="text-center py-1.5 px-1.5 font-mono text-[11px] font-semibold"
+                    className="text-center py-2 px-1.5 font-mono text-[13px] font-semibold"
                     style={{ backgroundColor: bg, color: textColor }}
                     title={viewMode === "raw"
                       ? `P(${val} | ${offence}) = ${(prob * 100).toFixed(1)}%`
@@ -977,7 +1001,7 @@ export function ConditionalHeatmap({ feature }: ConditionalHeatmapProps) {
       </table>
 
       {/* Legend */}
-      <div className="flex items-center justify-end gap-1.5 mt-2 text-[10px] text-muted-foreground font-body">
+      <div className="flex items-center justify-end gap-1.5 mt-2 text-xs text-muted-foreground font-body">
         {viewMode === "raw" ? (
           <>
             <span>Low</span>
@@ -1084,14 +1108,14 @@ export function PerCapitaStackedChart({ feature }: PerCapitaStackedChartProps) {
     const { payload } = props;
     if (!payload) return null;
     return (
-      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1.5 px-4 mt-6">
+      <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 px-4 mt-6">
         {payload.map((entry, index) => (
           <div key={`legend-${index}`} className="flex items-center gap-1.5">
             <div
-              className="w-3 h-3 rounded-sm flex-shrink-0"
+              className="w-3.5 h-3.5 rounded-sm flex-shrink-0"
               style={{ backgroundColor: entry.color }}
             />
-            <span className="text-[11px] font-body text-muted-foreground whitespace-nowrap">
+            <span className="text-[13px] font-body text-muted-foreground whitespace-nowrap">
               {OFFENCE_SHORT_LABELS[entry.value] || entry.value}
             </span>
           </div>
@@ -1102,25 +1126,25 @@ export function PerCapitaStackedChart({ feature }: PerCapitaStackedChartProps) {
 
   return (
     <div>
-      <ResponsiveContainer width="100%" height={data.length * 42 + 110}>
-        <BarChart data={data} layout="vertical" margin={{ left: 10, right: 20, top: 8, bottom: 60 }} stackOffset="expand" barSize={22}>
+      <ResponsiveContainer width="100%" height={data.length * 46 + 120}>
+        <BarChart data={data} layout="vertical" margin={{ left: 10, right: 20, top: 8, bottom: 70 }} stackOffset="expand" barSize={24}>
           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
           <XAxis
             type="number"
             tick={tickStyle}
             tickFormatter={(v: number) => `${(v * 100).toFixed(0)}%`}
             domain={[0, 1]}
-            label={{ value: "Proportion of Records", position: "insideBottom", offset: -12, fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+            label={{ value: "Proportion of Records", position: "insideBottom", offset: -12, ...axisLabelStyle }}
           />
           <YAxis
             type="category"
             dataKey="name"
-            width={140}
-            tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
+            width={150}
+            tick={{ fontSize: 13, fill: "hsl(var(--muted-foreground))" }}
           />
           <Tooltip
             contentStyle={tooltipStyle}
-            formatter={(v: number, name: string) => [`${(v * 100).toFixed(1)}%`, name]}
+            formatter={(v: number, name: string) => [`${v.toFixed(1)}%`, name]}
           />
           <Legend
             content={renderLegend}

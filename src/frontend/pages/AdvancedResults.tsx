@@ -7,7 +7,7 @@ import { WireBox, WireButton } from "@/components/wireframe";
 import { ChevronDown, ChevronUp, ArrowLeft, Maximize2, X, Download, BookOpen, AlignVerticalSpaceAround, AlignHorizontalSpaceAround, Code } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { HelpFloatMenu } from "@/components/HelpFloatMenu";
-import { OffenceDistributionChart, TopPatternLiftsChart, ConditionalHeatmap, PerCapitaStackedChart, generateKeyFindings, computeModelMetrics } from "@/components/NaiveBayesViz";
+import { OffenceDistributionChart, TopPatternLiftsChart, ConditionalHeatmap, PerCapitaStackedChart, generateKeyFindings, computeModelMetrics, type HeatmapViewMode } from "@/components/NaiveBayesViz";
 import lrResults from "@/data/logistic_regression_results.json";
 import { VerticalTree, HorizontalTree, ExpandedContext, type TreeNode } from "@/components/DecisionTreeViz";
 
@@ -27,12 +27,12 @@ const ExpandableViz = ({ label, filterLabel, children }: {
   if (expanded) {
     return (
       <ExpandedContext.Provider value={true}>
-      <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm overflow-auto p-8 md:p-12">
-        <div className="max-w-7xl mx-auto">
+        <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm overflow-auto p-8 md:p-12">
+          <div className="max-w-7xl mx-auto">
             <div className="flex items-center justify-between mb-6">
               <div className="flex flex-col">
-                <span className="text-lg font-serif font-bold text-foreground">{label}</span>
-                {filterLabel && <span className="text-xs font-body text-muted-foreground mt-0.5 normal-case tracking-normal">{filterLabel}</span>}
+                <span className="text-xl font-serif font-bold text-foreground">{label}</span>
+                {filterLabel && <span className="text-sm font-body text-muted-foreground mt-1 normal-case tracking-normal">{filterLabel}</span>}
               </div>
               <button onClick={() => setExpanded(false)}
                 className="flex items-center gap-2 px-4 py-2 text-sm font-body border border-border rounded-md hover:bg-secondary hover:border-olive/40 hover:shadow-sm transition-all duration-200">
@@ -40,16 +40,17 @@ const ExpandableViz = ({ label, filterLabel, children }: {
               </button>
             </div>
             {children}
+          </div>
         </div>
-      </div>
       </ExpandedContext.Provider>
     );
   }
 
   return (
-    <WireBox dashed={false} label={label}>
+    <ExpandedContext.Provider value={false}>
+      <WireBox dashed={false} label={label}>
         <div className="flex items-start justify-between -mt-2 mb-3">
-          {filterLabel && <p className="text-[10px] font-body text-muted-foreground normal-case tracking-normal pr-8">{filterLabel}</p>}
+          {filterLabel && <p className="text-xs font-body text-muted-foreground normal-case tracking-normal pr-8">{filterLabel}</p>}
           <button onClick={() => setExpanded(true)}
             className="p-1.5 text-muted-foreground hover:text-foreground transition-colors flex-shrink-0 -mt-1"
             title="Expand fullscreen">
@@ -59,7 +60,8 @@ const ExpandableViz = ({ label, filterLabel, children }: {
         <div>
           {children}
         </div>
-    </WireBox>
+      </WireBox>
+    </ExpandedContext.Provider>
   );
 };
 
@@ -331,6 +333,7 @@ const AdvancedResults = () => {
 
   const [selectedBayesFeature, setSelectedBayesFeature] = useState<BayesFeatureKey>(initialBayesFeature);
   const [activeHeatmap, setActiveHeatmap] = useState<BayesFeatureKey>(initialBayesFeature);
+  const [heatmapViewMode, setHeatmapViewMode] = useState<HeatmapViewMode>("raw");
   const [activeStacked, setActiveStacked] = useState<BayesFeatureKey>(initialBayesFeature);
 
   // Sync state when URL params change (e.g., navigating back and forth)
@@ -742,12 +745,12 @@ const AdvancedResults = () => {
             </ExpandableViz>
 
             {/* Left sidebar selector - visible on xl screens */}
-            <div className="fixed left-4 top-1/2 -translate-y-1/2 z-40 bg-background/95 backdrop-blur-sm border border-border rounded-lg shadow-lg p-3 hidden xl:block">
+            <div className="fixed left-4 top-1/2 -translate-y-1/2 z-40 bg-background/95 backdrop-blur-sm border border-border rounded-lg shadow-lg p-3.5 hidden xl:block">
               <div className="flex flex-col gap-2">
-                <span className="text-[10px] text-muted-foreground font-body font-semibold uppercase tracking-wide text-center mb-1">Feature</span>
+                <span className="text-xs text-muted-foreground font-body font-semibold uppercase tracking-wide text-center mb-1">Feature</span>
                 {availableBayesFeatures.map(f => (
                   <button key={f} onClick={() => selectBayesFeature(f)}
-                    className={cn("text-[11px] px-3 py-1.5 rounded-md border font-body transition-colors text-center whitespace-nowrap",
+                    className={cn("text-[13px] px-3 py-2 rounded-md border font-body transition-colors text-center whitespace-nowrap",
                       selectedBayesFeature === f ? "bg-olive/20 border-olive/50 text-foreground font-semibold" : "border-border/50 text-muted-foreground hover:text-foreground hover:bg-olive/5 hover:border-olive/30"
                     )}>{f === "rank" ? "Rank" : f === "unit_type" ? "Unit Type" : "Enlistment Year"}</button>
                 ))}
@@ -756,10 +759,10 @@ const AdvancedResults = () => {
 
             {/* Inline selector fallback - visible on smaller screens */}
             <div className="flex items-center gap-2 mt-6 mb-2 xl:hidden">
-              <span className="text-xs text-muted-foreground font-body font-semibold mr-1">Analyze features:</span>
+              <span className="text-sm text-muted-foreground font-body font-semibold mr-1">Analyze features:</span>
               {availableBayesFeatures.map(f => (
                 <button key={f} onClick={() => selectBayesFeature(f)}
-                  className={cn("text-[11px] px-4 py-1.5 rounded border font-body transition-colors",
+                  className={cn("text-[13px] px-4 py-2 rounded border font-body transition-colors",
                     selectedBayesFeature === f ? "bg-olive/15 border-olive/40 text-foreground font-semibold" : "border-border/50 text-muted-foreground hover:text-foreground hover:bg-olive/5 hover:border-olive/30"
                   )}>{f === "rank" ? "Rank" : f === "unit_type" ? "Unit Type" : "Enlistment Year"}</button>
               ))}
@@ -772,7 +775,7 @@ const AdvancedResults = () => {
             </ExpandableViz>
 
             <ExpandableViz label={`CONDITIONAL PROBABILITIES: ${featureLabelUpper(activeHeatmap)}`} filterLabel={`P(feature value | offence class) - within each offence type, how are ${activeHeatmap === "rank" ? "ranks" : activeHeatmap === "unit_type" ? "unit types" : "enlistment years"} distributed?`}>
-              <ConditionalHeatmap feature={activeHeatmap} />
+              <ConditionalHeatmap feature={activeHeatmap} viewMode={heatmapViewMode} onViewModeChange={setHeatmapViewMode} />
             </ExpandableViz>
 
             <ExpandableViz label={`OFFENCE BREAKDOWN BY ${featureLabelUpper(activeStacked)}`} filterLabel={`Within each ${featureLabel(activeStacked).toLowerCase()}, what proportion of offences falls into each category?`}>
@@ -796,32 +799,32 @@ const AdvancedResults = () => {
                 <div className="grid grid-cols-4 gap-4">
                     <div className="text-center p-3 bg-secondary/50 rounded-sm">
                         <p className="text-2xl font-mono font-bold text-olive">{(bayesMetrics.totalRecords / 1000).toFixed(1)}k</p>
-                        <p className="text-xs text-muted-foreground mt-1">Records Analyzed</p>
+                        <p className="text-sm text-muted-foreground mt-1">Records Analyzed</p>
                     </div>
                     <div className="text-center p-3 bg-secondary/50 rounded-sm">
                         <p className="text-2xl font-mono font-bold text-olive">{bayesMetrics.classCount}</p>
-                        <p className="text-xs text-muted-foreground mt-1">Offence Classes</p>
+                        <p className="text-sm text-muted-foreground mt-1">Offence Classes</p>
                     </div>
                     <div className="text-center p-3 bg-secondary/50 rounded-sm">
                       <p className="text-2xl font-mono font-bold text-olive">{bayesMetrics.featureCount}</p>
-                      <p className="text-xs text-muted-foreground mt-1">Features Analyzed</p>
+                      <p className="text-sm text-muted-foreground mt-1">Features Analyzed</p>
                     </div>
                   <div className="text-center p-3 bg-secondary/50 rounded-sm">
                       <p className="text-2xl font-mono font-bold text-olive">{bayesMetrics.strongPatterns}</p>
-                      <p className="text-xs text-muted-foreground mt-1">Patterns Found</p>
+                      <p className="text-sm text-muted-foreground mt-1">Patterns Found</p>
                   </div>
                 </div>
                 <p className="text-muted-foreground leading-relaxed mt-3">
                     Who you were shaped the trouble you faced. <span className="font-semibold text-foreground">Sergeants and officers</span> were far more likely to be charged with drunkenness, while <span className="font-semibold text-foreground">Privates</span> made up most absence and insubordination cases. Where you served and when you enlisted also mattered-soldiers in combat units and early volunteers showed different patterns than those in support roles or later recruits.
                   </p>
                 <div className="pt-2 border-t border-border/50 mt-3">
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                       <span className="font-semibold text-foreground">Data source:</span> Court martial records ({bayesMetrics.totalRecords.toLocaleString()} proceedings)
                   </p>
-                  <p className="text-xs text-muted-foreground mt-1">
+                  <p className="text-sm text-muted-foreground mt-1">
                     <span className="font-semibold text-foreground">Method:</span> CategoricalNB pattern discovery mode
                   </p>
-                  <p className="text-xs text-muted-foreground mt-1">
+                  <p className="text-sm text-muted-foreground mt-1">
                     <span className="font-semibold text-foreground">Significant patterns:</span> {bayesMetrics.significantPairs} of {bayesMetrics.totalPairs} feature-class pairs
                   </p>
                 </div>
@@ -830,7 +833,7 @@ const AdvancedResults = () => {
           </div>
 
           <WireBox dashed={false} label="HOW THIS ANALYSIS WORKS">
-              <div className="space-y-3 text-xs font-body text-muted-foreground leading-relaxed">
+              <div className="space-y-3 text-sm font-body text-muted-foreground leading-relaxed">
                 <p>
                   Naive Bayes is a probabilistic classifier based on <span className="font-semibold text-foreground">Bayes' theorem</span>. This analysis uses it in <span className="font-semibold text-foreground">pattern discovery mode</span>: rather than just predicting offences, it builds detailed probability tables showing how each demographic feature is distributed within each offence category. We analyzed <span className="font-semibold text-foreground">{bayesMetrics.totalRecords.toLocaleString()} court martial records</span> across <span className="font-semibold text-foreground">{bayesMetrics.classCount} offence categories</span> and <span className="font-semibold text-foreground">{bayesMetrics.featureCount} demographic features</span> (rank, unit type, and enlistment year).
                 </p>

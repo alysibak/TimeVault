@@ -49,7 +49,9 @@ def get_frontend_data_path():
 
 
 def load_court_martial_data(csv_path=None):
-    """Note: Expands multiple offence codes (i.e. "19, 6") into separate rows"""
+    """Note: Expands multiple offence codes (i.e. "19, 6") into separate rows.
+    Returns tuple of (dataframe, raw_record_count) where raw_record_count is
+    the number of unique court martial proceedings before expansion."""
     if csv_path is None:
         csv_path = get_csv_file_path()
 
@@ -78,7 +80,7 @@ def load_court_martial_data(csv_path=None):
         )
 
     raw_count = len(df)
-    log(f"    Raw CSV rows: {raw_count:,}")
+    log(f"    Raw CSV rows (court martial records): {raw_count:,}")
 
     # split multi-offence rows like "19, 6" into separate rows
     df['offence'] = df['offence'].astype(str)
@@ -105,7 +107,7 @@ def load_court_martial_data(csv_path=None):
 
     log(f"    After expanding multi-offence rows: {len(df):,}")
 
-    return df
+    return df, raw_count
 
 
 # OFFENCE CODE MAPPING
@@ -409,7 +411,7 @@ def print_pattern_analysis(patterns, summary, class_priors, label_encoder):
 
 
 def export_patterns_json(patterns, summary, class_priors,
-                          label_encoder,
+                          label_encoder, total_records,
                           output_path="pattern_analysis.json"):
     """Dump everything to JSON so the frontend can render it however it wants"""
 
@@ -418,8 +420,9 @@ def export_patterns_json(patterns, summary, class_priors,
     export = {
         "model": "CategoricalNB",
         "mode": "pattern_discovery",
+        "total_records": total_records,
         "description": (
-            "Conditional probability tables learned from 15k+ court "
+            "Conditional probability tables learned from 11k+ court "
             "martial records using Naive Bayes. "
             "'probability' = P(feature_value | offence_class). "
             "'rate_vs_baseline' (lift) = P(value|class) / P(value). "
@@ -666,7 +669,7 @@ def main(debug=None):
 
     # load data
     log("\n[1] Loading data from CSV...")
-    df = load_court_martial_data()
+    df, raw_record_count = load_court_martial_data()
 
     # map codes to categories
     log("\n[2] Mapping offence codes to categories...")
@@ -712,15 +715,16 @@ def main(debug=None):
     )
 
     # export for the frontend - save to both backend and frontend locations
+    # use raw_record_count (actual court martial proceedings) not expanded count
     json_path = export_patterns_json(
-        patterns, summary, class_priors, label_encoder
+        patterns, summary, class_priors, label_encoder, raw_record_count
     )
     log(f"\n    Exported pattern data: {json_path}")
 
     # also save directly to frontend data folder
     frontend_json_path = get_frontend_data_path()
     export_patterns_json(
-        patterns, summary, class_priors, label_encoder,
+        patterns, summary, class_priors, label_encoder, raw_record_count,
         output_path=frontend_json_path
     )
     log(f"    Exported to frontend: {frontend_json_path}")

@@ -1,8 +1,8 @@
 {
   "model": "CategoricalNB",
   "mode": "pattern_discovery",
-  "total_records": 15608,
-  "description": "Conditional probability tables learned from 15k+ court martial records using Naive Bayes. 'probability' = P(feature_value | offence_class). 'rate_vs_baseline' (lift) = P(value|class) / P(value). Trained on full dataset (no train/test split) for maximum stability of probability estimates.",
+  "total_records": 11237,
+  "description": "Conditional probability tables learned from 11k+ court martial records using Naive Bayes. 'probability' = P(feature_value | offence_class). 'rate_vs_baseline' (lift) = P(value|class) / P(value). Trained on full dataset (no train/test split) for maximum stability of probability estimates.",
   "classes": {
     "Absence/Desertion": {
       "prior": 0.3435,
