@@ -911,7 +911,7 @@ const AdvancedResults = () => {
                       </div>
                     </div>
                     <p className="text-muted-foreground leading-relaxed mt-3">
-                      Logistic regression assigns a <span className="font-semibold text-foreground">coefficient (weight)</span> to each feature value, measuring how much it increases or decreases the odds of court martial. Positive coefficients (green bars) indicate higher risk, negative (red) indicate lower. The model achieved <span className="font-semibold text-foreground">{Math.round(liveLr.metrics.precision * 100)}% precision</span> and <span className="font-semibold text-foreground">{Math.round(liveLr.metrics.recall * 100)}% recall</span> on unseen test data.
+                      Logistic regression assigns a <span className="font-semibold text-foreground">coefficient (weight)</span> to each feature value, measuring how much it increases or decreases the odds of court martial. Positive coefficients (blue bars) indicate higher risk, negative (red) indicate lower.
                     </p>
                     <div className="pt-2 border-t border-border/50 mt-3">
                         <p className="text-sm text-muted-foreground">
