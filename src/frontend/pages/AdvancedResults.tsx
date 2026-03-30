@@ -663,7 +663,7 @@ const AdvancedResults = () => {
                       </div>
                     </div>
                     <p className="text-muted-foreground leading-relaxed mt-3">
-                      The decision tree splits soldiers into subgroups by asking yes/no questions about their demographics. Each leaf node represents a group with a distinct court martial rate. Groups with rates well above the <span className="font-semibold text-foreground">{baselineRate ?? "1.6"}% baseline</span> reveal higher-risk profiles, while those below it identify lower-risk populations. The tree achieved <span className="font-semibold text-foreground">{displayMetrics.precision}% precision</span> and <span className="font-semibold text-foreground">{displayMetrics.recall}% recall</span> on unseen test data.
+                      The decision tree splits soldiers into subgroups by asking yes/no questions about their demographics. Each leaf node represents a group with a distinct court martial rate. Groups with rates well above the <span className="font-semibold text-foreground">{baselineRate ?? "1.6"}% baseline</span> reveal higher-risk profiles, while those below it identify lower-risk populations. The tree achieved <span className="font-semibold text-foreground">{displayMetrics.recall}% recall</span> on unseen test data.
                     </p>
                     <div className="pt-2 border-t border-border/50 mt-3">
                       <p className="text-sm text-muted-foreground">
@@ -671,9 +671,6 @@ const AdvancedResults = () => {
                       </p>
                       <p className="text-sm text-muted-foreground mt-1">
                         <span className="font-semibold text-foreground">Train/test split:</span> 80/20 ({displayModelInfo.train_size.toLocaleString()} / {displayModelInfo.test_size.toLocaleString()} soldiers)
-                      </p>
-                      <p className="text-sm text-muted-foreground mt-1">
-                        <span className="font-semibold text-foreground">Accuracy:</span> {displayMetrics.accuracy}% overall classification rate
                       </p>
                     </div>
                 </div>
