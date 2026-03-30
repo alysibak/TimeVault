@@ -1,4 +1,5 @@
 import { PageLayout } from "@/components/PageLayout";
+import { AdminHeader } from "@/components/AdminHeader";
 import { WireBox, WireButton } from "@/components/wireframe";
 import { useNavigate, useLocation, useSearchParams, Link } from "react-router-dom";
 import { FileText, Image, Download, BookOpen, Check, ArrowLeft } from "lucide-react";
@@ -9,16 +10,28 @@ import { HelpFloatMenu } from "@/components/HelpFloatMenu";
 const isMLSource = (source: string) =>
   source === "decision_tree" || source === "logistic_regression" || source === "naive_bayes";
 
-function downloadPNG(imageData: string) {
+const SOURCE_FILENAMES: Record<string, string> = {
+  offence_trends: "timevault-offence-trend-analysis",
+  compare: "timevault-double-category-comparison",
+  decision_tree: "timevault-decision-tree",
+  logistic_regression: "timevault-logistic-regression",
+  naive_bayes: "timevault-naive-bayes",
+};
+
+function getFilename(source: string) {
+  return SOURCE_FILENAMES[source] || "timevault-export";
+}
+
+function downloadPNG(imageData: string, source: string) {
   const link = document.createElement("a");
   link.href = imageData;
-  link.download = "timevault-export.png";
+  link.download = `${getFilename(source)}.png`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
 }
 
-function downloadPDF(data: ExportPayload) {
+function downloadPDF(data: ExportPayload, source: string) {
   const doc = new jsPDF();
   const pw = doc.internal.pageSize.getWidth();
   const ph = doc.internal.pageSize.getHeight();
@@ -141,7 +154,7 @@ function downloadPDF(data: ExportPayload) {
   doc.setFontSize(8);
   doc.text("TimeVault - CEF Courts Martial Analysis Platform", margin, y);
 
-  doc.save("timevault-export.pdf");
+  doc.save(`${getFilename(source)}.pdf`);
 }
 
 
@@ -159,17 +172,17 @@ function Export() {
 
     const handleDownloadPNG = () => {
       if (!exportData?.imageData) return;
-      downloadPNG(exportData.imageData);
+      downloadPNG(exportData.imageData, source);
     };
 
     const handleDownloadPDF = () => {
         if (!exportData) return;
-        downloadPDF(exportData);
+        downloadPDF(exportData, source);
     };
 
     if (isAdmin) {
         return (
-            <PageLayout code="P-21" title="Export" subtitle="Export analysis results from any module as PNG images or formatted PDF reports" showBackToMenu={true} backButtonPath="/admin-dashboard" backButtonLabel="Back to Admin Dashboard" maxWidth="max-w-2xl">
+            <PageLayout code="P-21" title="Export" subtitle="Export analysis results from any module as PNG images or formatted PDF reports" showBackToMenu={true} backButtonPath="/admin-dashboard" backButtonLabel="Back to Admin Dashboard" maxWidth="max-w-2xl" headerOverride={<AdminHeader />}>
 
                 <WireBox dashed={false} label="HOW EXPORTS WORK" accent="olive">
                     <p className="text-sm text-muted-foreground font-body leading-relaxed mb-4">

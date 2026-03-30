@@ -170,8 +170,8 @@ export function generateKeyFindings(selectedFeatures?: FeatureKey[]): Finding[] 
 
   for (const [offence, classData] of Object.entries(getClasses())) {
     for (const feature of featureTypes) {
-      const featureData = classData.features[feature];
-      if (!featureData.significant) continue;
+      const featureData = classData.features?.[feature];
+      if (!featureData || !featureData.significant) continue;
 
       for (const entry of featureData.full_distribution) {
         const lift = entry.rate_vs_baseline ?? 1;
@@ -337,7 +337,8 @@ export function computeModelMetrics(): ModelMetrics {
 
   for (const cls of classNames) {
     for (const feat of features) {
-      const featureData = getClasses()[cls].features[feat];
+      const featureData = getClasses()[cls]?.features?.[feat];
+      if (!featureData) continue;
       if (featureData.significant) significantCount++;
 
       for (const entry of featureData.full_distribution) {
@@ -977,19 +978,11 @@ export function ConditionalHeatmap({ feature, viewMode: controlledViewMode, onVi
                 if (viewMode === "raw") {
                   const intensity = maxProb > 0 ? prob / maxProb : 0;
                   bg = rawColor(intensity);
-                  // In dark mode, use white text earlier since backgrounds are darker
-                  textColor = isDarkMode
-                    ? (intensity > 0.3 ? "#fff" : "hsl(var(--foreground))")
-                    : (intensity > 0.7 ? "#fff" : "hsl(var(--foreground))");
+                  textColor = "#fff";
                   displayValue = `${Math.round(prob * 100)}%`;
                 } else {
                   bg = liftColor(lift);
-                  // Dark text for light backgrounds, light text for dark backgrounds
-                  const liftIntensity = lift < 1 ? (1 - lift) : Math.min((lift - 1) / (maxLift - 1), 1);
-                  // In dark mode, backgrounds are darker so use white text earlier
-                  textColor = isDarkMode
-                    ? (liftIntensity > 0.25 ? "#fff" : "hsl(var(--foreground))")
-                    : (liftIntensity > 0.35 ? "#fff" : "hsl(var(--foreground))");
+                  textColor = "#fff";
                   displayValue = `${lift.toFixed(2)}×`;
                 }
 

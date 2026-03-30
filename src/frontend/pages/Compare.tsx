@@ -75,15 +75,27 @@ const Compare = () => {
     const cat2Options = categories.filter(c => c !== doubleCat1);
 
     const handleSwap = () => {
-        const tmpUnit = unitA; setUnitA(unitB); setUnitB(tmpUnit);
-        const tmpRank = rankA; setRankA(rankB); setRankB(tmpRank);
-        const tmpProvince = provinceA; setProvinceA(provinceB); setProvinceB(tmpProvince);
-        const tmpOccupation = occupationA; setOccupationA(occupationB); setOccupationB(tmpOccupation);
-        const tmpMarriage = marriageA; setMarriageA(marriageB); setMarriageB(tmpMarriage);
-        const tmpTS = timeStartA; setTimeStartA(timeStartB); setTimeStartB(tmpTS);
-        const tmpTE = timeEndA; setTimeEndA(timeEndB); setTimeEndB(tmpTE);
-        const tmpAS = ageStartA; setAgeStartA(ageStartB); setAgeStartB(tmpAS);
-        const tmpAE = ageEndA; setAgeEndA(ageEndB); setAgeEndB(tmpAE);
+        const prevUnitA = new Set(unitA); const prevUnitB = new Set(unitB);
+        const prevRankA = new Set(rankA); const prevRankB = new Set(rankB);
+        const prevProvinceA = new Set(provinceA); const prevProvinceB = new Set(provinceB);
+        const prevOccupationA = new Set(occupationA); const prevOccupationB = new Set(occupationB);
+        const prevMarriageA = new Set(marriageA); const prevMarriageB = new Set(marriageB);
+        const prevOffenceA = new Set(offenceA); const prevOffenceB = new Set(offenceB);
+        const prevTSA = timeStartA; const prevTSB = timeStartB;
+        const prevTEA = timeEndA; const prevTEB = timeEndB;
+        const prevASA = ageStartA; const prevASB = ageStartB;
+        const prevAEA = ageEndA; const prevAEB = ageEndB;
+
+        setUnitA(prevUnitB); setUnitB(prevUnitA);
+        setRankA(prevRankB); setRankB(prevRankA);
+        setProvinceA(prevProvinceB); setProvinceB(prevProvinceA);
+        setOccupationA(prevOccupationB); setOccupationB(prevOccupationA);
+        setMarriageA(prevMarriageB); setMarriageB(prevMarriageA);
+        setOffenceA(prevOffenceB); setOffenceB(prevOffenceA);
+        setTimeStartA(prevTSB); setTimeStartB(prevTSA);
+        setTimeEndA(prevTEB); setTimeEndB(prevTEA);
+        setAgeStartA(prevASB); setAgeStartB(prevASA);
+        setAgeEndA(prevAEB); setAgeEndB(prevAEA);
     };
 
     const handlers = (

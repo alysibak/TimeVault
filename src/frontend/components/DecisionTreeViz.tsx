@@ -2,7 +2,6 @@ import { cn } from "@/lib/utils";
 import { useRef, useEffect, useState, createContext, useContext } from "react";
 import { ChevronDown, ChevronRight, ChevronUp, ChevronLeft } from "lucide-react";
 
-/** Context set by ExpandableViz so children know when fullscreen */
 export const ExpandedContext = createContext(false);
 
 export interface TreeNode {
@@ -15,7 +14,6 @@ export interface TreeNode {
   no?: TreeNode;
 }
 
-// shared line colour
 const LINE = "bg-border dark:bg-muted-foreground/30";
 
 function rateColor(ratio: number | undefined) {
@@ -36,17 +34,15 @@ function leafStyle(ratio: number | undefined) {
   return "border-border bg-card"
 }
 
-// builds human-readable description for leaf nodes based on their ratio to the average
 function ratioDescription(ratio: number | undefined): string {
   if (ratio == null) return "";
   if (ratio >= 1.3)
-    return `${ratio.toFixed(1)}× more likely than average to be court-martialled`;
+    return `${ratio.toFixed(1)}x more likely than average to be court-martialled`;
   if (ratio <= 0.7)
-    return `${(1 / ratio).toFixed(1)}× less likely than average to be court-martialled`;
+    return `${(1 / ratio).toFixed(1)}x less likely than average to be court-martialled`;
   return "Similar to average court martial rates";
 }
 
-// scales tree to fit the container without horizontal scrolling
 function FitContainer({ children }: { children: React.ReactNode }) {
   const outerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
@@ -57,20 +53,19 @@ function FitContainer({ children }: { children: React.ReactNode }) {
     if (!outer || !inner) return;
 
     function recalc() {
-      inner!.style.transform = "none"; // reset so we measure natural size
+      inner!.style.transform = "none";
 
       const containerW = outer!.clientWidth;
       const naturalW = inner!.scrollWidth;
       const naturalH = inner!.scrollHeight;
       if (naturalW <= 0 || containerW <= 0) return;
 
-      const availableH = window.innerHeight - 120; // viewport minus header/controls
+      const availableH = window.innerHeight - 120;
       const scaleByW = containerW / naturalW;
       const scaleByH = availableH > 0 ? availableH / naturalH : 1;
-      const s = Math.max(Math.min(scaleByW, scaleByH, 1), 0.45); // floor at 0.45 so text stays readable
+      const s = Math.max(Math.min(scaleByW, scaleByH, 1), 0.45);
       inner!.style.transform = `scale(${s})`;
       inner!.style.transformOrigin = "top left";
-      // collapse outer to scaled height so there's no big gap below
       outer!.style.height = `${Math.ceil(naturalH * s) + 16}px`;
     }
 
@@ -87,7 +82,27 @@ function FitContainer({ children }: { children: React.ReactNode }) {
   );
 }
 
-// ── Vertical tree (top to bottom) ──
+function NodeTooltip({ node, isLeaf }: { node: TreeNode; isLeaf: boolean }) {
+  if (isLeaf) {
+    const riskLevel = node.ratio == null ? "Average" : node.ratio >= 2 ? "High risk" : node.ratio >= 1.3 ? "Elevated risk" : node.ratio <= 0.3 ? "Very low risk" : node.ratio <= 0.7 ? "Below average" : "Near average";
+    return (
+      <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 px-4 py-2.5 bg-foreground text-background rounded-md opacity-0 group-hover/node:opacity-100 transition-opacity duration-200 pointer-events-none z-50 shadow-lg whitespace-nowrap text-xs">
+        <p className="font-semibold mb-1">{riskLevel}</p>
+        <p>Court martial rate: <span className="font-mono">{node.rate}%</span></p>
+        <p>Sample size: <span className="font-mono">{node.samples.toLocaleString()}</span> soldiers</p>
+        {node.ratio != null && <p>vs baseline: <span className="font-mono">{node.ratio.toFixed(1)}x</span></p>}
+      </div>
+    );
+  }
+  return (
+    <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 px-4 py-2.5 bg-foreground text-background rounded-md opacity-0 group-hover/node:opacity-100 transition-opacity duration-200 pointer-events-none z-50 shadow-lg whitespace-nowrap text-xs">
+      <p className="font-semibold mb-1">{node.question}</p>
+      <p>Soldiers at this split: <span className="font-mono">{node.samples.toLocaleString()}</span></p>
+      <p>Court martial rate: <span className="font-mono">{node.rate}%</span></p>
+      <p className="text-background/60 mt-1 italic">Click to expand/collapse</p>
+    </div>
+  );
+}
 
 function VNode({ node, depth = 0 }: { node: TreeNode; depth?: number }) {
   const isLeaf = !node.question;
@@ -98,18 +113,19 @@ function VNode({ node, depth = 0 }: { node: TreeNode; depth?: number }) {
       <div
         onClick={isLeaf ? undefined : () => setOpen(o => !o)}
         className={cn(
-          "rounded-xl px-4 py-3 text-center shadow-md border transition-colors min-w-[130px] max-w-[200px]",
-          depth === 0 ? "bg-gold/90 dark:bg-gold/80 border-gold text-foreground"
+          "group/node relative rounded-[20px] px-5 py-3.5 text-center shadow-sm border-2 transition-all min-w-[140px] max-w-[210px]",
+          depth === 0 ? "bg-amber-100/60 dark:bg-amber-900/20 border-amber-300/50 dark:border-amber-700/40 text-foreground"
             : isLeaf ? cn("text-foreground", leafStyle(node.ratio))
-            : "bg-olive text-parchment border-olive dark:bg-olive/90",
-          !isLeaf && "cursor-pointer hover:shadow-lg",
+            : "bg-stone-100/70 dark:bg-stone-800/30 text-foreground border-stone-300/60 dark:border-stone-600/40",
+          !isLeaf && "cursor-pointer hover:shadow-md",
         )}
       >
+        <NodeTooltip node={node} isLeaf={isLeaf} />
         {node.question ? (
           <div className="flex flex-col items-center gap-1">
             <p className="text-[11px] font-semibold leading-snug">{node.question}</p>
-            {open ? <ChevronUp className="w-3.5 h-3.5 opacity-60" />
-                   : <ChevronDown className="w-3.5 h-3.5 opacity-60" />}
+            {open ? <ChevronUp className="w-3.5 h-3.5 opacity-50" />
+                   : <ChevronDown className="w-3.5 h-3.5 opacity-50" />}
           </div>
         ) : (<>
             <p className={cn("text-sm font-mono", rateColor(node.ratio))}>{node.rate}%</p>
@@ -118,25 +134,20 @@ function VNode({ node, depth = 0 }: { node: TreeNode; depth?: number }) {
         </>)}
       </div>
 
-      {/* children (only when expanded) */}
       {!isLeaf && node.yes && node.no && open && (<>
           <div className={cn("w-px h-5", LINE)} />
           <div className="flex">
-            {/* YES branch (left) */}
             <div className="flex flex-col items-center relative px-3 pt-0">
               <div className={cn("absolute top-0 left-1/2 right-0 h-px", LINE)} />
               <div className="flex flex-col items-center">
                 <div className={cn("w-px h-3", LINE)} />
                 <div className="w-7 h-7 rounded-full bg-card border-2 border-olive dark:border-olive-light flex items-center justify-center shadow-sm z-10">
-                  <span className="text-[9px] font-bold text-olive dark:text-olive-light">
-                    Yes
-                  </span>
+                  <span className="text-[9px] font-bold text-olive dark:text-olive-light">Yes</span>
                 </div>
                 <div className={cn("w-px h-3", LINE)} />
               </div>
               <VNode node={node.yes} depth={depth+1} />
             </div>
-            {/* NO branch (right) */}
             <div className="flex flex-col items-center relative px-3 pt-0">
               <div className={cn("absolute top-0 left-0 right-1/2 h-px", LINE)} />
               <div className="flex flex-col items-center">
@@ -162,8 +173,6 @@ export function VerticalTree({ root }: { root: TreeNode }) {
   </div>
 }
 
-// ── Horizontal tree (left to right) ──
-
 function HNode({ node, depth = 0 }: { node: TreeNode; depth?: number }) {
   const isLeaf = !node.question
   const [open, setOpen] = useState(depth < 1)
@@ -173,17 +182,18 @@ function HNode({ node, depth = 0 }: { node: TreeNode; depth?: number }) {
       <div
         onClick={isLeaf ? undefined : () => setOpen(o => !o)}
         className={cn(
-          "rounded-xl px-4 py-3 text-center shadow-md border transition-colors min-w-[130px] max-w-[200px] flex-shrink-0",
-          depth === 0 ? "bg-gold/90 dark:bg-gold/80 border-gold text-foreground"
+          "group/node relative rounded-[20px] px-5 py-3.5 text-center shadow-sm border-2 transition-all min-w-[140px] max-w-[210px] flex-shrink-0",
+          depth === 0 ? "bg-amber-100/60 dark:bg-amber-900/20 border-amber-300/50 dark:border-amber-700/40 text-foreground"
             : isLeaf ? cn("text-foreground", leafStyle(node.ratio))
-            : "bg-olive text-parchment border-olive dark:bg-olive/90",
-          !isLeaf && "cursor-pointer hover:shadow-lg",
+            : "bg-stone-100/70 dark:bg-stone-800/30 text-foreground border-stone-300/60 dark:border-stone-600/40",
+          !isLeaf && "cursor-pointer hover:shadow-md",
         )}>
+        <NodeTooltip node={node} isLeaf={isLeaf} />
         {node.question ? (
           <div className="flex flex-col items-center gap-1">
             <p className="text-[11px] font-semibold leading-snug">{node.question}</p>
-            {open ? <ChevronLeft className="w-3.5 h-3.5 opacity-60"/>
-                   : <ChevronRight className="w-3.5 h-3.5 opacity-60"/>}
+            {open ? <ChevronLeft className="w-3.5 h-3.5 opacity-50"/>
+                   : <ChevronRight className="w-3.5 h-3.5 opacity-50"/>}
           </div>
         ) : (<>
           <p className={cn("text-sm font-mono", rateColor(node.ratio))}>{node.rate}%</p>
@@ -195,7 +205,6 @@ function HNode({ node, depth = 0 }: { node: TreeNode; depth?: number }) {
       {!isLeaf && node.yes && node.no && open && (<>
         <div className={cn("h-px w-5 flex-shrink-0", LINE)} />
         <div className="flex flex-col gap-3 border-l-2 border-border dark:border-muted-foreground/30">
-          {/* yes branch */}
           <div className="flex items-center">
             <div className={cn("h-px w-3 flex-shrink-0", LINE)} />
             <div className="w-7 h-7 rounded-full bg-card border-2 border-olive dark:border-olive-light flex items-center justify-center shadow-sm flex-shrink-0">
@@ -204,7 +213,6 @@ function HNode({ node, depth = 0 }: { node: TreeNode; depth?: number }) {
             <div className={cn("h-px w-3 flex-shrink-0", LINE)} />
             <HNode node={node.yes} depth={depth+1} />
           </div>
-          {/* no branch */}
           <div className="flex items-center">
             <div className={cn("h-px w-3 flex-shrink-0", LINE)} />
             <div className="w-7 h-7 rounded-full bg-card border-2 border-rust flex items-center justify-center shadow-sm flex-shrink-0">

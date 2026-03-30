@@ -633,31 +633,38 @@ const AdvancedResults = () => {
                   ))}
                 </ul>
             </WireBox>
-              <WireBox dashed={false} accent="gold" label="MODEL PERFORMANCE">
+              <WireBox dashed={false} accent="gold" label="ANALYSIS SUMMARY">
                 <div className="space-y-4 text-sm font-body">
-                    <div className="grid grid-cols-3 gap-4">
+                    <div className="grid grid-cols-4 gap-4">
                       <div className="text-center p-3 bg-secondary/50 rounded-sm">
-                        <p className="text-2xl font-mono font-bold text-olive">{displayMetrics.precision}%</p>
-                        <p className="text-xs text-muted-foreground mt-1">Precision</p>
+                        <p className="text-2xl font-mono font-bold text-olive">{((displayModelInfo.train_size + displayModelInfo.test_size) / 1000).toFixed(1)}k</p>
+                        <p className="text-sm text-muted-foreground mt-1">Soldiers Analyzed</p>
                       </div>
                       <div className="text-center p-3 bg-secondary/50 rounded-sm">
-                          <p className="text-2xl font-mono font-bold text-olive">{displayMetrics.recall}%</p>
-                          <p className="text-xs text-muted-foreground mt-1">Recall</p>
+                        <p className="text-2xl font-mono font-bold text-olive">{displayModelInfo.max_depth}</p>
+                        <p className="text-sm text-muted-foreground mt-1">Tree Depth</p>
                       </div>
                       <div className="text-center p-3 bg-secondary/50 rounded-sm">
-                        <p className="text-2xl font-mono font-bold text-olive">{displayMetrics.accuracy}%</p>
-                        <p className="text-xs text-muted-foreground mt-1">Accuracy</p>
+                          <p className="text-2xl font-mono font-bold text-olive">{(selectedFeatures ?? displayModelInfo.features ?? []).length}</p>
+                          <p className="text-sm text-muted-foreground mt-1">Features Used</p>
+                      </div>
+                      <div className="text-center p-3 bg-secondary/50 rounded-sm">
+                        <p className="text-2xl font-mono font-bold text-olive">{baselineRate ?? "1.6"}%</p>
+                        <p className="text-sm text-muted-foreground mt-1">Baseline Rate</p>
                       </div>
                     </div>
                     <p className="text-muted-foreground leading-relaxed mt-3">
-                      <span className="font-semibold text-foreground">Precision</span> measures how many soldiers the model flags as court-martialled who actually were. <span className="font-semibold text-foreground">Recall</span> measures how many actual court-martialled soldiers the model catches. <span className="font-semibold text-foreground">Accuracy</span> is the overall correct classification rate across both groups. Class weighting is applied to handle the highly imbalanced court martial rate.
+                      The decision tree splits soldiers into subgroups by asking yes/no questions about their demographics. Each leaf node represents a group with a distinct court martial rate. Groups with rates well above the <span className="font-semibold text-foreground">{baselineRate ?? "1.6"}% baseline</span> reveal higher-risk profiles, while those below it identify lower-risk populations. The tree achieved <span className="font-semibold text-foreground">{displayMetrics.precision}% precision</span> and <span className="font-semibold text-foreground">{displayMetrics.recall}% recall</span> on unseen test data.
                     </p>
                     <div className="pt-2 border-t border-border/50 mt-3">
-                      <p className="text-xs text-muted-foreground">
-                        <span className="font-semibold text-foreground">Train/test split:</span> 80% / 20% ({displayModelInfo.train_size.toLocaleString()} / {displayModelInfo.test_size.toLocaleString()} soldiers)
+                      <p className="text-sm text-muted-foreground">
+                        <span className="font-semibold text-foreground">Data source:</span> CEF enlistment and court martial records ({(displayModelInfo.train_size + displayModelInfo.test_size).toLocaleString()} soldiers)
                       </p>
-                      <p className="text-xs text-muted-foreground mt-1">
-                          <span className="font-semibold text-foreground">Max depth:</span> {displayModelInfo.max_depth} levels
+                      <p className="text-sm text-muted-foreground mt-1">
+                        <span className="font-semibold text-foreground">Train/test split:</span> 80/20 ({displayModelInfo.train_size.toLocaleString()} / {displayModelInfo.test_size.toLocaleString()} soldiers)
+                      </p>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        <span className="font-semibold text-foreground">Accuracy:</span> {displayMetrics.accuracy}% overall classification rate
                       </p>
                     </div>
                 </div>
@@ -802,6 +809,10 @@ const AdvancedResults = () => {
                       {displayCoeffs.map((c) => {
                           const pct = (Math.abs(c.value) / maxCoeff) * 100;
                           const isPositive = c.value > 0;
+                          const oddsRatio = Math.exp(c.value);
+                          const oddsText = isPositive
+                            ? `${oddsRatio.toFixed(2)}x higher odds of court martial`
+                            : `${(1 / oddsRatio).toFixed(2)}x lower odds of court martial`;
                         const labelSpan = (<span className={cn(
                           "min-w-[260px] text-xs text-muted-foreground flex-shrink-0",
                           coeffLabelSide === "left" ? "text-right" : "text-left"
@@ -816,17 +827,23 @@ const AdvancedResults = () => {
                             </span>
                           );
                         return (
-                          <div key={c.feature} className="flex items-center gap-3 text-sm font-body">
+                          <div key={c.feature} className="group/bar relative flex items-center gap-3 text-sm font-body">
                             {coeffLabelSide === "left" ? labelSpan : valueSpan}
                               <div className="flex-1 flex items-center h-7 relative">
                                 <div className="absolute left-1/2 top-0 bottom-0 w-px bg-border" />
                                 {isPositive ? (
-                                  <div className="absolute left-1/2 h-5 rounded-r-sm bg-olive/70" style={{ width: `${pct / 2}%` }} />
+                                  <div className="absolute left-1/2 h-5 rounded-r-sm bg-olive/70 transition-all group-hover/bar:bg-olive/90" style={{ width: `${pct / 2}%` }} />
                                 ) : (
-                                    <div className="absolute h-5 rounded-l-sm bg-rust/70" style={{ width: `${pct / 2}%`, right: "50%" }} />
+                                    <div className="absolute h-5 rounded-l-sm bg-rust/70 transition-all group-hover/bar:bg-rust/90" style={{ width: `${pct / 2}%`, right: "50%" }} />
                                 )}
                               </div>
                             {coeffLabelSide === "left" ? valueSpan : labelSpan}
+                            <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 px-4 py-2.5 bg-foreground text-background rounded-md opacity-0 group-hover/bar:opacity-100 transition-opacity duration-200 pointer-events-none z-50 shadow-lg whitespace-nowrap text-xs">
+                              <p className="font-semibold mb-1">{c.feature}</p>
+                              <p>Coefficient: <span className="font-mono">{isPositive ? "+" : ""}{c.value.toFixed(3)}</span></p>
+                              <p>Odds ratio: <span className="font-mono">{oddsRatio.toFixed(2)}x</span></p>
+                              <p className={isPositive ? "text-green-300" : "text-red-300"}>{oddsText}</p>
+                            </div>
                           </div>
                         );
                       })}
@@ -868,34 +885,38 @@ const AdvancedResults = () => {
                     ))}
                 </ul>
               </WireBox>
-              <WireBox dashed={false} accent="gold" label="MODEL PERFORMANCE">
+              <WireBox dashed={false} accent="gold" label="ANALYSIS SUMMARY">
                   <div className="space-y-4 text-sm font-body">
-                    <div className="grid grid-cols-3 gap-4">
+                    <div className="grid grid-cols-4 gap-4">
                         <div className="text-center p-3 bg-secondary/50 rounded-sm">
-                          <p className="text-2xl font-mono font-bold text-olive">{Math.round(liveLr.metrics.precision * 100)}%</p>
-                          <p className="text-xs text-muted-foreground mt-1">Precision</p>
+                          <p className="text-2xl font-mono font-bold text-olive">{(liveLr.model_details.total_soldiers / 1000).toFixed(1)}k</p>
+                          <p className="text-sm text-muted-foreground mt-1">Soldiers Analyzed</p>
                         </div>
                         <div className="text-center p-3 bg-secondary/50 rounded-sm">
-                            <p className="text-2xl font-mono font-bold text-olive">{Math.round(liveLr.metrics.recall * 100)}%</p>
-                            <p className="text-xs text-muted-foreground mt-1">Recall</p>
+                            <p className="text-2xl font-mono font-bold text-olive">{filteredCoeffs.length}</p>
+                            <p className="text-sm text-muted-foreground mt-1">Feature Values</p>
                         </div>
                       <div className="text-center p-3 bg-secondary/50 rounded-sm">
                         <p className="text-2xl font-mono font-bold text-olive">{liveLr.metrics.auc.toFixed(2)}</p>
-                        <p className="text-xs text-muted-foreground mt-1">AUC Score</p>
+                        <p className="text-sm text-muted-foreground mt-1">AUC Score</p>
+                      </div>
+                      <div className="text-center p-3 bg-secondary/50 rounded-sm">
+                        <p className="text-2xl font-mono font-bold text-olive">{(liveLr.model_details.court_martial_rate * 100).toFixed(1)}%</p>
+                        <p className="text-sm text-muted-foreground mt-1">Baseline Rate</p>
                       </div>
                     </div>
                     <p className="text-muted-foreground leading-relaxed mt-3">
-                        <span className="font-semibold text-foreground">Precision</span> is the fraction of soldiers flagged as court-martialled who actually were. <span className="font-semibold text-foreground">Recall</span> is the fraction of actual court-martialled soldiers the model successfully identifies. <span className="font-semibold text-foreground">AUC</span> (Area Under the ROC Curve) measures discrimination ability across all possible classification thresholds. {liveLr.metrics.auc.toFixed(2)} means the model ranks a randomly chosen court-martialled soldier higher than a non-court-martialled one {Math.round(liveLr.metrics.auc * 100)}% of the time.{Object.keys(filteredRefCats).length > 0 && (<> Coefficients are relative to reference categories: {Object.entries(filteredRefCats).map(([k,v]) => `${v} (${k})`).join(", ")}.</>)}{excludedFeatures.length > 0 && <> Showing {displayFeatures.length} of {allAvailableFeatures.length} features.</>}
+                      Logistic regression assigns a <span className="font-semibold text-foreground">coefficient (weight)</span> to each feature value, measuring how much it increases or decreases the odds of court martial. Positive coefficients (green bars) indicate higher risk, negative (red) indicate lower. The model achieved an <span className="font-semibold text-foreground">AUC of {liveLr.metrics.auc.toFixed(2)}</span>, meaning it correctly ranks a court-martialled soldier above a non-court-martialled one {Math.round(liveLr.metrics.auc * 100)}% of the time, with <span className="font-semibold text-foreground">{Math.round(liveLr.metrics.precision * 100)}% precision</span> and <span className="font-semibold text-foreground">{Math.round(liveLr.metrics.recall * 100)}% recall</span>.
                     </p>
                     <div className="pt-2 border-t border-border/50 mt-3">
-                        <p className="text-xs text-muted-foreground">
-                            <span className="font-semibold text-foreground">Encoding:</span> One-hot ({filteredCoeffs.length} of {liveLr.model_details.feature_columns} feature columns displayed)
+                        <p className="text-sm text-muted-foreground">
+                          <span className="font-semibold text-foreground">Data source:</span> CEF enlistment and court martial records ({liveLr.model_details.total_soldiers.toLocaleString()} soldiers)
                         </p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          <span className="font-semibold text-foreground">Class weight:</span> Balanced (compensates for {(liveLr.model_details.court_martial_rate * 100).toFixed(1)}% court martial rate)
-                        </p>
-                        <p className="text-xs text-muted-foreground mt-1">
+                        <p className="text-sm text-muted-foreground mt-1">
                           <span className="font-semibold text-foreground">Train/test split:</span> 80/20 ({liveLr.model_details.train_size.toLocaleString()} / {liveLr.model_details.test_size.toLocaleString()} soldiers)
+                        </p>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          <span className="font-semibold text-foreground">Encoding:</span> One-hot ({filteredCoeffs.length} of {liveLr.model_details.feature_columns} columns) with balanced class weighting
                         </p>
                     </div>
                   </div>
@@ -1097,10 +1118,21 @@ const AdvancedResults = () => {
               const el = document.getElementById("export-capture")
               let imageData: string | undefined
               if(el) {
+                  const overflowEls = el.querySelectorAll<HTMLElement>(".overflow-auto, .overflow-hidden, .overflow-x-auto")
+                  const saved: { el: HTMLElement; ov: string; h: string }[] = []
+                  overflowEls.forEach(node => {
+                    saved.push({ el: node, ov: node.style.overflow, h: node.style.height })
+                    node.style.overflow = "visible"
+                    node.style.height = "auto"
+                  })
+                  const savedElOv = el.style.overflow
+                  el.style.overflow = "visible"
                   try {
-                    const canvas = await html2canvas(el, {backgroundColor: "#ffffff", scale: 2, useCORS: true, logging: false})
+                    const canvas = await html2canvas(el, {backgroundColor: "#ffffff", scale: 2, useCORS: true, logging: false, scrollX: 0, scrollY: -window.scrollY})
                     imageData = canvas.toDataURL("image/png")
                   } catch(e) { console.warn("Chart capture failed:", e) }
+                  saved.forEach(({ el: node, ov, h }) => { node.style.overflow = ov; node.style.height = h })
+                  el.style.overflow = savedElOv
               }
               const base = {title: info.label, subtitle: info.subtitle}
               let payload;

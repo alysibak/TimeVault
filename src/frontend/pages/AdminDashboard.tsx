@@ -1,17 +1,11 @@
 import { useNavigate } from "react-router-dom";
 import { PageLayout } from "@/components/PageLayout";
+import { AdminHeader } from "@/components/AdminHeader";
 import { WireBox, WireButton } from "@/components/wireframe";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { BarChart3, GitCompare, Search, Database, BookOpen, LogOut, FileText, ScrollText, Shield, Server, Brain } from "lucide-react";
+import { Database, FileText, ScrollText, Shield, Brain, Server } from "lucide-react";
 
-const analysisModules = [
-    { icon: BarChart3, title: "Offence Trends", desc: "Browse offence frequencies and demographic breakdowns across courts martial records.", path: "/overview", color: "from-olive to-olive-light", badgeColor: "bg-olive/10 text-olive" },
-    { icon: GitCompare, title: "Compare", desc: "Side-by-side comparison of disciplinary patterns between two soldier groups.", path: "/compare", color: "from-navy to-slate-blue", badgeColor: "bg-navy/10 text-navy" },
-    { icon: Search, title: "ML Analysis", desc: "Decision tree, logistic regression, or naive bayes pattern discovery.", path: "/advanced", color: "from-teal to-sage", badgeColor: "bg-teal/10 text-teal" },
-    { icon: Database, title: "Dataset Info", desc: "Data sources, temporal coverage, known limitations, and ethical use.", path: "/metadata", color: "from-slate-blue to-navy", badgeColor: "bg-navy/10 text-navy" },
-    { icon: BookOpen, title: "User Manual", desc: "Guide to each module, offence codes, and interpreting results.", path: "/user-manual", color: "from-sage to-olive", badgeColor: "bg-sage/10 text-sage" },
-];
 
 const AdminDashboard = () => {
     const navigate = useNavigate();
@@ -25,7 +19,7 @@ const AdminDashboard = () => {
     };
 
     return (
-        <PageLayout code="P-19" title="Admin Dashboard" subtitle="System overview, database status, and analysis tools" showBackToMenu={false}>
+        <PageLayout code="P-19" title="Admin Dashboard" subtitle="System overview, database status, and analysis tools" showBackToMenu={false} headerOverride={<AdminHeader />}>
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <WireBox dashed={false} className="text-center p-4">
@@ -113,33 +107,9 @@ const AdminDashboard = () => {
                 </div>
             </WireBox>
 
-            <WireBox dashed={false} label="ANALYSIS MODULES">
-                <p className="text-xs text-muted-foreground font-body mb-4 leading-relaxed">
-                    The same modules available to all users. Click any card to open the module.
-                </p>
-                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {analysisModules.map((m) => (
-                        <div
-                            key={m.path}
-                            className="panel cursor-pointer hover:shadow-lg hover:-translate-y-1 hover:border-olive/50 hover:bg-card/80 transition-all duration-200 group relative overflow-hidden p-4"
-                            onClick={() => navigate(m.path)}
-                        >
-                            <div className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${m.color}`} />
-                            <div className="flex items-center gap-2 mb-1.5 pt-0.5">
-                                <div className={`w-7 h-7 rounded-md ${m.badgeColor} flex items-center justify-center group-hover:scale-110 transition-transform`}>
-                                    <m.icon className="w-3.5 h-3.5" />
-                                </div>
-                                <h3 className="font-serif font-semibold text-xs group-hover:text-olive transition-colors">{m.title}</h3>
-                            </div>
-                            <p className="text-[11px] text-muted-foreground font-body leading-relaxed">{m.desc}</p>
-                        </div>
-                    ))}
-                </div>
-            </WireBox>
-
             <div className="flex justify-center gap-3">
                 <WireButton onClick={doSignOut} className="gap-1.5">
-                    <LogOut className="w-3.5 h-3.5" /> Sign Out
+                    Back to Sign In
                 </WireButton>
             </div>
         </PageLayout>
