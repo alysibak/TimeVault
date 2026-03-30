@@ -326,9 +326,11 @@ export interface ModelMetrics {
 /**
  * Computes model metrics from the pattern analysis data.
  */
-export function computeModelMetrics(): ModelMetrics {
+export function computeModelMetrics(selectedFeatures?: FeatureKey[]): ModelMetrics {
   const classNames = Object.keys(getClasses());
-  const features: FeatureKey[] = ['rank', 'unit_type', 'enlistment_year'];
+  const features: FeatureKey[] = selectedFeatures && selectedFeatures.length > 0
+    ? selectedFeatures
+    : ['rank', 'unit_type', 'enlistment_year'];
 
   let significantCount = 0;
   let strongPatternCount = 0;
@@ -729,6 +731,15 @@ interface ConditionalHeatmapProps {
   onViewModeChange?: (mode: HeatmapViewMode) => void;
 }
 
+function textColorForBg(bgColor: string): string {
+  const match = bgColor.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
+  if (!match) return "#000";
+  const [, r, g, b] = match.map(Number);
+  // Perceived luminance formula
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.55 ? "#1a1a1a" : "#fff";
+}
+
 function ylOrRdColor(t: number): string {
   const clamp = Math.max(0, Math.min(1, t));
   if (clamp < 0.25) {
@@ -978,11 +989,11 @@ export function ConditionalHeatmap({ feature, viewMode: controlledViewMode, onVi
                 if (viewMode === "raw") {
                   const intensity = maxProb > 0 ? prob / maxProb : 0;
                   bg = rawColor(intensity);
-                  textColor = "#fff";
+                  textColor = textColorForBg(bg);
                   displayValue = `${Math.round(prob * 100)}%`;
                 } else {
                   bg = liftColor(lift);
-                  textColor = "#fff";
+                  textColor = textColorForBg(bg);
                   displayValue = `${lift.toFixed(2)}×`;
                 }
 

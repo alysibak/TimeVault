@@ -240,13 +240,13 @@ def map_offence_codes(df):
 
 # MODEL FITTING
 
-def prepare_and_fit(df):
+def prepare_and_fit(df, feature_cols_override=None):
     """Encode features and fit the NB model on ALL data.
     No train/test split - we're doing pattern discovery, not prediction.
     Using the full dataset gives the most stable probability estimates,
     especially for small classes like Custody (163 records)"""
 
-    feature_cols = ['rank', 'unit_type', 'enlistment_year']
+    feature_cols = feature_cols_override or ['rank', 'unit_type', 'enlistment_year']
     target_col = 'offence_grouped'
 
     # need enlistment_year as string for the categorical encoder
@@ -677,7 +677,7 @@ def run(selected_features=None):
     df, raw_record_count = load_court_martial_data()
     df = map_offence_codes(df)
 
-    model, feature_encoder, label_encoder, feature_cols = prepare_and_fit(df)
+    model, feature_encoder, label_encoder, feature_cols = prepare_and_fit(df, feature_cols_override)
 
     patterns = extract_learned_probabilities(
         model, feature_encoder, label_encoder, feature_cols
