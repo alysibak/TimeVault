@@ -23,8 +23,9 @@ from database.compare_page_database import (
     double_compare_marital, double_compare_marital_and_year,
     double_compare_birthplace_and_marital
 )
-from signin import auth_bp 
+from signin import auth_bp, decode_token
 from database.offence_trends_page_database import get_common_offences, get_offence_distribution, get_trends_over_time, get_breakdown_by_group
+from helper import get_db_connection
 
 app = Flask(__name__)
 CORS(app)
@@ -230,6 +231,83 @@ def run_naive_bayes_trigger():
 
     result = nb_module.run(selected_features=features)
     return jsonify(result)
+
+def _get_user_from_token():
+    auth_header = request.headers.get("Authorization", "")
+    if not auth_header.startswith("Bearer "):
+        return None
+    payload = decode_token(auth_header[7:])
+    return payload
+
+@app.route('/api/reports', methods=['GET'])
+def get_reports():
+    payload = _get_user_from_token()
+    if not payload:
+        return jsonify({'error': 'Unauthorized'}), 401
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute(
+            "SELECT id, name, type, created_at FROM user_reports WHERE user_id = %s ORDER BY created_at DESC",
+            (payload['user_id'],)
+        )
+        rows = cur.fetchall()
+        cur.close()
+        conn.close()
+        reports = [
+            {"id": str(r[0]), "name": r[1], "type": r[2], "created_at": r[3].isoformat()}
+            for r in rows
+        ]
+        return jsonify(reports), 200
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/reports', methods=['POST'])
+def create_report():
+    payload = _get_user_from_token()
+    if not payload:
+        return jsonify({'error': 'Unauthorized'}), 401
+    data = request.json
+    name = data.get('name', '').strip()
+    report_type = data.get('type', '').strip()
+    if not name or not report_type:
+        return jsonify({'error': 'name and type are required'}), 400
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute(
+            "INSERT INTO user_reports (user_id, name, type) VALUES (%s, %s, %s) RETURNING id, created_at",
+            (payload['user_id'], name, report_type)
+        )
+        row = cur.fetchone()
+        conn.commit()
+        cur.close()
+        conn.close()
+        return jsonify({"id": str(row[0]), "name": name, "type": report_type, "created_at": row[1].isoformat()}), 201
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/reports/<int:report_id>', methods=['DELETE'])
+def delete_report(report_id):
+    payload = _get_user_from_token()
+    if not payload:
+        return jsonify({'error': 'Unauthorized'}), 401
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute(
+            "DELETE FROM user_reports WHERE id = %s AND user_id = %s",
+            (report_id, payload['user_id'])
+        )
+        conn.commit()
+        deleted = cur.rowcount
+        cur.close()
+        conn.close()
+        if deleted == 0:
+            return jsonify({'error': 'Report not found'}), 404
+        return jsonify({'ok': True}), 200
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
 
 if __name__ == '__main__':
     app.run(debug=True, port=5001)

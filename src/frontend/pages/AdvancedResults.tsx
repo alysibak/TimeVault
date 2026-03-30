@@ -7,6 +7,7 @@ import { WireBox, WireButton } from "@/components/wireframe";
 import { ChevronDown, ChevronUp, ArrowLeft, Maximize2, X, Download, BookOpen, AlignVerticalSpaceAround, AlignHorizontalSpaceAround, Code } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { HelpFloatMenu } from "@/components/HelpFloatMenu";
+import { SaveToDashboard } from "@/components/SaveToDashboard";
 import { OffenceDistributionChart, TopPatternLiftsChart, ConditionalHeatmap, PerCapitaStackedChart, generateKeyFindings, computeModelMetrics, type HeatmapViewMode } from "@/components/NaiveBayesViz";
 import lrFallback from "@/data/logistic_regression_results.json";
 import dtResults from "@/data/decision_tree_results.json";
@@ -597,7 +598,7 @@ const AdvancedResults = () => {
                 <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-olive/10 border border-olive/25">
                   <span className="inline-block w-4 h-4 rounded-full bg-olive/30 border-2 border-olive/50 flex-shrink-0" />
                   <span className="text-sm font-body text-foreground/80">
-                    <span className="font-semibold">Interactive:</span> Click any coloured circle to expand or collapse its branches
+                    <span className="font-semibold">Interactive:</span> Click any of the boxes to expand or collapse its branches
                   </span>
                 </div>
               )}
@@ -1114,25 +1115,32 @@ const AdvancedResults = () => {
           <WireButton onClick={() => navigate("/advanced")} className="gap-2 text-sm py-2.5 px-6">
             <ArrowLeft className="w-4 h-4" /> Change Method
           </WireButton>
+            <SaveToDashboard reportName={`${info.label} Analysis`} reportType="ML Analysis" />
             <WireButton filled accent className="gap-2 text-sm py-2.5 px-6" onClick={async() => {
               const el = document.getElementById("export-capture")
               let imageData: string | undefined
               if(el) {
-                  const overflowEls = el.querySelectorAll<HTMLElement>(".overflow-auto, .overflow-hidden, .overflow-x-auto")
-                  const saved: { el: HTMLElement; ov: string; h: string }[] = []
-                  overflowEls.forEach(node => {
-                    saved.push({ el: node, ov: node.style.overflow, h: node.style.height })
+                  const targets = el.querySelectorAll<HTMLElement>(".overflow-auto, .overflow-hidden, .overflow-x-auto, .overflow-y-auto")
+                  const saved: { el: HTMLElement; ov: string; h: string; w: string; mh: string; mw: string; pos: string }[] = []
+                  targets.forEach(node => {
+                    saved.push({ el: node, ov: node.style.overflow, h: node.style.height, w: node.style.width, mh: node.style.maxHeight, mw: node.style.maxWidth, pos: node.style.position })
                     node.style.overflow = "visible"
                     node.style.height = "auto"
+                    node.style.width = "auto"
+                    node.style.maxHeight = "none"
+                    node.style.maxWidth = "none"
+                    node.style.position = "relative"
                   })
-                  const savedElOv = el.style.overflow
+                  const savedEl = { ov: el.style.overflow, w: el.style.width, mw: el.style.maxWidth }
                   el.style.overflow = "visible"
+                  el.style.width = "auto"
+                  el.style.maxWidth = "none"
                   try {
-                    const canvas = await html2canvas(el, {backgroundColor: "#ffffff", scale: 2, useCORS: true, logging: false, scrollX: 0, scrollY: -window.scrollY})
+                    const canvas = await html2canvas(el, {backgroundColor: "#ffffff", scale: 2, useCORS: true, logging: false, scrollX: 0, scrollY: -window.scrollY, windowWidth: el.scrollWidth, windowHeight: el.scrollHeight})
                     imageData = canvas.toDataURL("image/png")
                   } catch(e) { console.warn("Chart capture failed:", e) }
-                  saved.forEach(({ el: node, ov, h }) => { node.style.overflow = ov; node.style.height = h })
-                  el.style.overflow = savedElOv
+                  saved.forEach(({ el: node, ov, h, w, mh, mw, pos }) => { node.style.overflow = ov; node.style.height = h; node.style.width = w; node.style.maxHeight = mh; node.style.maxWidth = mw; node.style.position = pos })
+                  el.style.overflow = savedEl.ov; el.style.width = savedEl.w; el.style.maxWidth = savedEl.mw
               }
               const base = {title: info.label, subtitle: info.subtitle}
               let payload;

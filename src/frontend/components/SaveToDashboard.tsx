@@ -1,13 +1,15 @@
 import { useState, useEffect, useRef } from "react";
 import { Bookmark } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 
 interface SaveToDashboardProps {
     reportName: string;
     reportType: string;
     parameters?: Record<string, unknown>;
 }
-export const SaveToDashboard = ({ reportName, reportType, parameters }: SaveToDashboardProps) => {
+export const SaveToDashboard = ({ reportName, reportType }: SaveToDashboardProps) => {
+    const { isAuthenticated } = useAuth();
     const { toast } = useToast();
     const [saved, setSaved] = useState(false);
     const timerRef = useRef<ReturnType<typeof setTimeout>>();
@@ -16,23 +18,30 @@ export const SaveToDashboard = ({ reportName, reportType, parameters }: SaveToDa
       return () => { if (timerRef.current) clearTimeout(timerRef.current); };
     }, []);
 
-    const save = () => {
+    if (!isAuthenticated) return null;
+
+    const save = async () => {
       setSaved(true);
-      const existing = JSON.parse(sessionStorage.getItem("dashboard_reports") || "[]");
-        const newReport = {
-            id: String(Date.now()),
-            name: reportName,
-            type: reportType,
-            status: "completed",
-            is_saved: true,
-            created_at: new Date().toISOString(),
-        };
-      existing.push(newReport);
-      sessionStorage.setItem("dashboard_reports", JSON.stringify(existing));
-        toast({
-          title: "Saved!",
-          description: "Report added to your dashboard.",
-        });
+      const token = localStorage.getItem("auth_token");
+      if (token) {
+        try {
+          const res = await fetch("/api/reports", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ name: reportName, type: reportType }),
+          });
+          if (!res.ok) {
+            setSaved(false);
+            toast({ title: "Error", description: "Failed to save report." });
+            return;
+          }
+        } catch {
+          setSaved(false);
+          toast({ title: "Error", description: "Could not reach the server." });
+          return;
+        }
+      }
+      toast({ title: "Saved!", description: "Report added to your dashboard." });
       timerRef.current = setTimeout(() => setSaved(false), 2500);
     };
 

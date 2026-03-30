@@ -69,12 +69,21 @@ const UserDashboard = () => {
     const [queries, setSavedQueries] = useState<SavedQuery[]>([]);
     const [loading, setLoading] = useState(true);
     useEffect(() => {
-        if (!authLoading) {
-            const stored = JSON.parse(sessionStorage.getItem("dashboard_reports") || "[]");
-            setReports(stored.length > 0 ? stored : demoReports);
+        if (authLoading) return;
+        const token = localStorage.getItem("auth_token");
+        if (!token) {
+            setReports(demoReports);
             setSavedQueries(demoQueries);
             setLoading(false);
+            return;
         }
+        fetch("/api/reports", { headers: { Authorization: `Bearer ${token}` } })
+          .then(res => res.ok ? res.json() : [])
+          .then((data: { id: string; name: string; type: string; created_at: string }[]) => {
+              setReports(data.map(r => ({ ...r, status: "completed", is_saved: true })));
+          })
+          .catch(() => setReports([]))
+          .finally(() => { setSavedQueries(demoQueries); setLoading(false); });
     }, [authLoading]);
 
     const doSignOut = async () => {
@@ -83,9 +92,13 @@ const UserDashboard = () => {
         navigate("/");
     };
 
-    const removeReport = (id: string) => {
-        setReports(prev => prev.map(r => r.id === id ? { ...r, is_saved: false } : r));
+    const removeReport = async (id: string) => {
+        setReports(prev => prev.filter(r => r.id !== id));
         toast({ title: "Removed", description: "Report removed from saved items" });
+        const token = localStorage.getItem("auth_token");
+        if (token) {
+            try { await fetch(`/api/reports/${id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } }); } catch { /* best-effort */ }
+        }
     };
     const removeQuery = (id: string) => {
         setSavedQueries(prev => prev.filter(q => q.id !== id));
@@ -217,8 +230,8 @@ const UserDashboard = () => {
                     </WireButton>
                   </div>
               ) : (
-                <div className="space-y-3">
-                    {reports.slice(0, 5).map((r) => {
+                <div className="space-y-3 max-h-[28rem] overflow-y-auto pr-1">
+                    {reports.slice(0, 10).map((r) => {
                       const tag = getTag(r.type);
                       return (
                         <div key={r.id} className="p-3 border border-border rounded-sm hover:border-olive/30 hover:shadow-sm transition-all duration-200 cursor-pointer" onClick={() => navigate(getReportRoute(r))}>
@@ -257,8 +270,8 @@ const UserDashboard = () => {
                     </p>
                 </div>
               ) : (
-                <div className="space-y-3">
-                  {pinned.slice(0, 3).map((r) => {
+                <div className="space-y-3 max-h-[28rem] overflow-y-auto pr-1">
+                  {pinned.slice(0, 10).map((r) => {
                       const tag = getTag(r.type);
                     return (
                         <div key={r.id} className="p-3 border border-gold/30 rounded-sm bg-gold/5 cursor-pointer hover:border-gold/50 hover:shadow-sm transition-all duration-200" onClick={() => navigate(getReportRoute(r))}>
@@ -280,7 +293,7 @@ const UserDashboard = () => {
                         </div>
                     );
                   })}
-                    {queries.slice(0, 3).map((q) => {
+                    {queries.slice(0, 10).map((q) => {
                       const tag = getTag(q.query_type);
                         return (
                       <div key={q.id} className="p-3 border border-gold/30 rounded-sm bg-gold/5">
@@ -309,7 +322,7 @@ const UserDashboard = () => {
 
           <div className="flex justify-center gap-3">
               <WireButton onClick={doSignOut} className="gap-1.5">
-                <LogOut className="w-3.5 h-3.5" /> Sign Out
+                <LogOut className="w-3.5 h-3.5" /> Back to Sign In
               </WireButton>
           </div>
 
