@@ -15,7 +15,7 @@ nb_script_path = os.path.join(script_dir, 'machine-learning', 'naive-bayes', 'na
 sys.path.append(subdirectory_path)
 sys.path.append(subdirectory_second_path)
 
-from compare_page_database import (
+from database.compare_page_database import (
     single_compare_list, single_compare_year,
     single_compare_place_of_birth, single_compare_marital_status,
     double_compare, double_compare_single_year, double_compare_both_years,
@@ -24,7 +24,7 @@ from compare_page_database import (
     double_compare_birthplace_and_marital
 )
 from signin import auth_bp 
-from offence_trends_page_database import get_common_offences, get_offence_distribution, get_trends_over_time, get_breakdown_by_group
+from database.offence_trends_page_database import get_common_offences, get_offence_distribution, get_trends_over_time, get_breakdown_by_group
 
 app = Flask(__name__)
 CORS(app)
