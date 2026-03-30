@@ -375,7 +375,6 @@ function buildRegressionFindings(
 
 
 const AdvancedResults = () => {
-  const bayesMetrics = useMemo(() => computeModelMetrics(), []);
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [showDetails, setShowModelDetails] = useState(false);
@@ -392,8 +391,17 @@ const AdvancedResults = () => {
     [featuresParam]
   );
 
-  // Available Bayes features (always all three)
-  const availableBayesFeatures: BayesFeatureKey[] = ["rank", "unit_type", "enlistment_year"];
+  // Available Bayes features - filtered by what the user selected
+  const availableBayesFeatures: BayesFeatureKey[] = useMemo(() => {
+    const allFeatures: BayesFeatureKey[] = ["rank", "unit_type", "enlistment_year"];
+    if (!selectedFeatures || method !== "naive_bayes") return allFeatures;
+    const mapped = selectedFeatures
+      .map(f => DISPLAY_TO_BAYES_KEY[f])
+      .filter((k): k is BayesFeatureKey => !!k);
+    return mapped.length > 0 ? mapped : allFeatures;
+  }, [selectedFeatures, method]);
+
+  const bayesMetrics = useMemo(() => computeModelMetrics(availableBayesFeatures), [availableBayesFeatures]);
 
   // Compute initial selected feature from URL params (single-select)
   const initialBayesFeature = useMemo((): BayesFeatureKey => {
@@ -950,36 +958,80 @@ const AdvancedResults = () => {
 
       {method === "naive_bayes" && (
           <>
+            <nav className="sticky top-16 z-40 -mx-1 px-1 py-2">
+              <div className="flex items-center gap-1 bg-card/90 backdrop-blur border border-border rounded-md px-3 py-2 shadow-sm overflow-x-auto">
+                <span className="text-[10px] font-body text-muted-foreground uppercase tracking-wide mr-2 flex-shrink-0">Jump to:</span>
+                {[
+                  { id: "nb-distribution", label: "Distribution" },
+                  { id: "nb-lifts", label: "Top Lifts" },
+                  { id: "nb-heatmap", label: "Heatmap" },
+                  { id: "nb-breakdown", label: "Breakdown" },
+                  { id: "nb-findings", label: "Findings" },
+                  { id: "nb-method", label: "Method" },
+                  { id: "nb-details", label: "Details" },
+                ].map((s) => (
+                  <button
+                    key={s.id}
+                    onClick={() => document.getElementById(s.id)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                    className="text-xs font-body px-3 py-1.5 rounded-sm border border-border text-muted-foreground hover:text-foreground hover:border-olive/50 hover:bg-olive/10 transition-all whitespace-nowrap"
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            </nav>
+
             <div id="export-capture">
+            <div id="nb-distribution" className="scroll-mt-28" />
             <ExpandableViz label="OFFENCE DISTRIBUTION" filterLabel="Proportion of each offence category in the courts martial dataset">
               <OffenceDistributionChart />
             </ExpandableViz>
 
-            <div className="flex items-center gap-2 mt-6 mb-2">
-              <span className="text-sm text-muted-foreground font-body font-semibold mr-1">Analyze features:</span>
-              {availableBayesFeatures.map(f => (
-                <button key={f} onClick={() => selectBayesFeature(f)}
-                  className={cn("text-[13px] px-4 py-2 rounded border font-body transition-colors",
-                    selectedBayesFeature === f ? "bg-olive/15 border-olive/40 text-foreground font-semibold" : "border-border/50 text-muted-foreground hover:text-foreground hover:bg-olive/5 hover:border-olive/30"
-                  )}>{f === "rank" ? "Rank" : f === "unit_type" ? "Unit Type" : "Enlistment Year"}</button>
-              ))}
+            <div id="nb-lifts" className="scroll-mt-28" />
+            <div className="relative mt-6">
+              {}
+              <div className="fixed left-4 top-1/2 -translate-y-1/2 w-32 hidden xl:block z-30">
+                <span className="text-[10px] font-body uppercase tracking-widest text-muted-foreground block mb-2">Analyze</span>
+                <div className="flex flex-col gap-1.5">
+                  {availableBayesFeatures.map(f => (
+                    <button key={f} onClick={() => selectBayesFeature(f)}
+                      className={cn("text-[13px] px-3 py-1.5 rounded border font-body transition-colors text-left",
+                        selectedBayesFeature === f ? "bg-olive/15 border-olive/40 text-foreground font-semibold" : "border-border/50 text-muted-foreground hover:text-foreground hover:bg-olive/5 hover:border-olive/30"
+                      )}>{featureLabel(f)}</button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Inline fallback for smaller screens */}
+              <div className="flex items-center gap-2 mb-4 xl:hidden">
+                <span className="text-[10px] font-body uppercase tracking-widest text-muted-foreground mr-1">Analyze:</span>
+                {availableBayesFeatures.map(f => (
+                  <button key={f} onClick={() => selectBayesFeature(f)}
+                    className={cn("text-[13px] px-3 py-1.5 rounded border font-body transition-colors",
+                      selectedBayesFeature === f ? "bg-olive/15 border-olive/40 text-foreground font-semibold" : "border-border/50 text-muted-foreground hover:text-foreground hover:bg-olive/5 hover:border-olive/30"
+                    )}>{featureLabel(f)}</button>
+                ))}
+              </div>
+
+              <ExpandableViz
+                label={`TOP PATTERN LIFTS: ${featureLabelUpper(selectedBayesFeature)}`}
+                filterLabel={`Strongest overrepresentations for ${featureLabel(selectedBayesFeature).toLowerCase()} - how much more common a value is within an offence class compared to the overall population`}>
+                <TopPatternLiftsChart features={[selectedBayesFeature]} />
+              </ExpandableViz>
+
+              <div id="nb-heatmap" className="scroll-mt-28" />
+              <ExpandableViz label={`CONDITIONAL PROBABILITIES: ${featureLabelUpper(activeHeatmap)}`} filterLabel={`P(feature value | offence class) - within each offence type, how are ${activeHeatmap === "rank" ? "ranks" : activeHeatmap === "unit_type" ? "unit types" : "enlistment years"} distributed?`}>
+                <ConditionalHeatmap feature={activeHeatmap} viewMode={heatmapViewMode} onViewModeChange={setHeatmapViewMode} />
+              </ExpandableViz>
+
+              <div id="nb-breakdown" className="scroll-mt-28" />
+              <ExpandableViz label={`OFFENCE BREAKDOWN BY ${featureLabelUpper(activeStacked)}`} filterLabel={`Within each ${featureLabel(activeStacked).toLowerCase()}, what proportion of offences falls into each category?`}>
+                <PerCapitaStackedChart feature={activeStacked} />
+              </ExpandableViz>
+            </div>
             </div>
 
-            <ExpandableViz
-              label={`TOP PATTERN LIFTS: ${featureLabelUpper(selectedBayesFeature)}`}
-              filterLabel={`Strongest overrepresentations for ${featureLabel(selectedBayesFeature).toLowerCase()} - how much more common a value is within an offence class compared to the overall population`}>
-              <TopPatternLiftsChart features={[selectedBayesFeature]} />
-            </ExpandableViz>
-
-            <ExpandableViz label={`CONDITIONAL PROBABILITIES: ${featureLabelUpper(activeHeatmap)}`} filterLabel={`P(feature value | offence class) - within each offence type, how are ${activeHeatmap === "rank" ? "ranks" : activeHeatmap === "unit_type" ? "unit types" : "enlistment years"} distributed?`}>
-              <ConditionalHeatmap feature={activeHeatmap} viewMode={heatmapViewMode} onViewModeChange={setHeatmapViewMode} />
-            </ExpandableViz>
-
-            <ExpandableViz label={`OFFENCE BREAKDOWN BY ${featureLabelUpper(activeStacked)}`} filterLabel={`Within each ${featureLabel(activeStacked).toLowerCase()}, what proportion of offences falls into each category?`}>
-              <PerCapitaStackedChart feature={activeStacked} />
-            </ExpandableViz>
-            </div>
-
+          <div id="nb-findings" className="scroll-mt-28" />
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
               <WireBox dashed={false} accent="olive" label="KEY FINDINGS">
                 <ul className="space-y-4 text-sm font-body text-muted-foreground">
@@ -1029,6 +1081,7 @@ const AdvancedResults = () => {
             </WireBox>
           </div>
 
+          <div id="nb-method" className="scroll-mt-28" />
           <WireBox dashed={false} label="HOW THIS ANALYSIS WORKS">
               <div className="space-y-3 text-sm font-body text-muted-foreground leading-relaxed">
                 <p>
@@ -1048,6 +1101,7 @@ const AdvancedResults = () => {
           </>
       )}
 
+      <div id="nb-details" className="scroll-mt-28" />
       <div className="panel mt-8 p-5">
           <div className="flex items-center justify-between cursor-pointer"
             onClick={() => setShowModelDetails(!showDetails)}>
@@ -1090,7 +1144,7 @@ const AdvancedResults = () => {
                 <>
                     <p><span className="font-semibold text-foreground">Task:</span> Pattern discovery across {bayesMetrics.classCount} offence categories</p>
                     <p><span className="font-semibold text-foreground">Data source:</span> Court martial records ({bayesMetrics.totalRecords.toLocaleString()} proceedings)</p>
-                  <p><span className="font-semibold text-foreground">Features:</span> Rank, Unit Type, Enlistment Year ({bayesMetrics.featureCount} demographic features)</p>
+                  <p><span className="font-semibold text-foreground">Features:</span> {availableBayesFeatures.map(f => featureLabel(f)).join(", ")} ({bayesMetrics.featureCount} demographic feature{bayesMetrics.featureCount !== 1 ? "s" : ""})</p>
                     <p><span className="font-semibold text-foreground">Algorithm:</span> CategoricalNB (pattern discovery mode)</p>
                     <p><span className="font-semibold text-foreground">Metrics:</span> Conditional probabilities and lift (rate vs baseline)</p>
                     <p><span className="font-semibold text-foreground">Overrepresentation threshold:</span> Lift ≥ 1.3× baseline</p>
