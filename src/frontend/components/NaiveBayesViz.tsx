@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Lightbulb, ChevronDown, ChevronUp } from "lucide-react";
 import {
   BarChart,
@@ -760,23 +760,19 @@ function ylOrRdColor(t: number): string {
 
 export type HeatmapViewMode = "raw" | "lift";
 
-// Hook to detect dark mode
 function useIsDarkMode(): boolean {
   const [isDark, setIsDark] = useState(() => {
     if (typeof window === 'undefined') return false;
-    return document.documentElement.classList.contains('dark') ||
-           window.matchMedia('(prefers-color-scheme: dark)').matches;
+    return document.documentElement.classList.contains('dark');
   });
 
-  // Listen for theme changes
-  useState(() => {
-    if (typeof window === 'undefined') return;
+  useEffect(() => {
     const observer = new MutationObserver(() => {
       setIsDark(document.documentElement.classList.contains('dark'));
     });
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     return () => observer.disconnect();
-  });
+  }, []);
 
   return isDark;
 }

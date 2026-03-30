@@ -1,505 +1,107 @@
 {
   "features_used": [
     "Rank",
-    "Unit Type",
-    "Birthplace"
+    "Unit Type"
   ],
   "coefficients": [
     {
       "feature": "Unit Type: Unknown",
-      "value": -12.7794
+      "value": -12.5701
     },
     {
       "feature": "Rank: Captain",
-      "value": -5.4174
+      "value": -5.2752
     },
     {
       "feature": "Rank: Major",
-      "value": -4.8873
-    },
-    {
-      "feature": "Rank: Colonel",
-      "value": -3.9745
+      "value": -4.7616
     },
     {
       "feature": "Rank: Lieutenant",
-      "value": -3.9253
+      "value": -3.8706
+    },
+    {
+      "feature": "Rank: Colonel",
+      "value": -3.8205
     },
     {
       "feature": "Unit Type: Infantry",
-      "value": 3.435
-    },
-    {
-      "feature": "Unit Type: Cavalry & Mounted",
-      "value": -3.2857
+      "value": 3.4489
     },
     {
       "feature": "Unit Type: Reserves & Training",
-      "value": 3.2032
+      "value": 3.2622
+    },
+    {
+      "feature": "Unit Type: Cavalry & Mounted",
+      "value": -3.0863
     },
     {
       "feature": "Unit Type: Service",
-      "value": 2.9263
+      "value": 2.8748
     },
     {
       "feature": "Unit Type: Engineers & Signals",
-      "value": 2.5114
+      "value": 2.5185
     },
     {
       "feature": "Unit Type: Artillery",
-      "value": 2.3005
+      "value": 2.249
     },
     {
       "feature": "Unit Type: Medical",
-      "value": 1.6719
-    },
-    {
-      "feature": "Birthplace: Alberta",
-      "value": 1.3262
-    },
-    {
-      "feature": "Unit Type: Machine Gun Corps",
-      "value": 1.25
+      "value": 1.7154
     },
     {
       "feature": "Unit Type: Forestry Corps",
-      "value": 1.229
+      "value": 1.2294
     },
     {
-      "feature": "Birthplace: Ontario",
-      "value": 1.1513
-    },
-    {
-      "feature": "Rank: Corporal",
-      "value": 1.1126
+      "feature": "Unit Type: Machine Gun Corps",
+      "value": 1.2054
     },
     {
       "feature": "Rank: Sergeant",
-      "value": 0.9499
+      "value": 0.9478
     },
     {
-      "feature": "Birthplace: Ireland",
-      "value": 0.9147
-    },
-    {
-      "feature": "Birthplace: Nova Scotia",
-      "value": 0.7579
-    },
-    {
-      "feature": "Birthplace: New Brunswick",
-      "value": -0.6951
-    },
-    {
-      "feature": "Birthplace: Manitoba",
-      "value": -0.6761
-    },
-    {
-      "feature": "Birthplace: United States",
-      "value": 0.6692
-    },
-    {
-      "feature": "Birthplace: British Columbia",
-      "value": -0.653
-    },
-    {
-      "feature": "Birthplace: Saskatchewan",
-      "value": 0.6144
-    },
-    {
-      "feature": "Birthplace: Scotland",
-      "value": 0.6114
-    },
-    {
-      "feature": "Birthplace: Switzerland",
-      "value": 0.5976
-    },
-    {
-      "feature": "Rank: Sergeant-Major",
-      "value": 0.5815
+      "feature": "Rank: Corporal",
+      "value": 0.8276
     },
     {
       "feature": "Rank: General",
-      "value": -0.5622
+      "value": -0.5113
     },
     {
-      "feature": "Birthplace: England",
-      "value": 0.4754
-    },
-    {
-      "feature": "Unit Type: Headquarters",
-      "value": 0.4044
-    },
-    {
-      "feature": "Unit Type: Police",
-      "value": 0.3554
+      "feature": "Rank: Sergeant-Major",
+      "value": 0.4899
     },
     {
       "feature": "Rank: Private",
-      "value": 0.3533
+      "value": 0.4244
     },
     {
-      "feature": "Birthplace: France",
-      "value": -0.2462
+      "feature": "Unit Type: Headquarters",
+      "value": 0.419
     },
     {
-      "feature": "Birthplace: Prince Edward Island",
-      "value": -0.2381
-    },
-    {
-      "feature": "Birthplace: Newfoundland",
-      "value": -0.2151
-    },
-    {
-      "feature": "Birthplace: Norway",
-      "value": -0.1761
-    },
-    {
-      "feature": "Birthplace: Sweden",
-      "value": -0.1724
-    },
-    {
-      "feature": "Birthplace: Channel Islands",
-      "value": -0.1556
-    },
-    {
-      "feature": "Birthplace: West Indies",
-      "value": -0.151
-    },
-    {
-      "feature": "Birthplace: Wales",
-      "value": -0.1496
-    },
-    {
-      "feature": "Birthplace: Isle of Man",
-      "value": -0.1317
-    },
-    {
-      "feature": "Birthplace: Macedonia",
-      "value": -0.1298
-    },
-    {
-      "feature": "Birthplace: Quebec",
-      "value": 0.1174
-    },
-    {
-      "feature": "Birthplace: India",
-      "value": -0.1077
-    },
-    {
-      "feature": "Birthplace: Denmark",
-      "value": -0.0915
-    },
-    {
-      "feature": "Birthplace: Mexico",
-      "value": 0.0888
-    },
-    {
-      "feature": "Birthplace: Australia",
-      "value": 0.0723
-    },
-    {
-      "feature": "Birthplace: Asia",
-      "value": 0.0609
-    },
-    {
-      "feature": "Birthplace: Canada",
-      "value": -0.0593
-    },
-    {
-      "feature": "Birthplace: Iceland",
-      "value": -0.0404
-    },
-    {
-      "feature": "Birthplace: Serbia",
-      "value": -0.036
-    },
-    {
-      "feature": "Birthplace: Egypt",
-      "value": 0.0234
-    },
-    {
-      "feature": "Birthplace: Austria",
-      "value": -0.0215
-    },
-    {
-      "feature": "Birthplace: Jamaica",
-      "value": 0.021
-    },
-    {
-      "feature": "Birthplace: Montenegro",
-      "value": -0.0195
-    },
-    {
-      "feature": "Birthplace: Spain",
-      "value": -0.0183
-    },
-    {
-      "feature": "Birthplace: Bulgaria",
-      "value": -0.0177
-    },
-    {
-      "feature": "Birthplace: Persia",
-      "value": -0.0176
-    },
-    {
-      "feature": "Birthplace: Netherlands",
-      "value": -0.0174
-    },
-    {
-      "feature": "Birthplace: Italy",
-      "value": -0.0169
-    },
-    {
-      "feature": "Birthplace: Poland",
-      "value": 0.0168
-    },
-    {
-      "feature": "Birthplace: Germany",
-      "value": -0.0156
-    },
-    {
-      "feature": "Birthplace: United Kingdom",
-      "value": 0.0146
-    },
-    {
-      "feature": "Birthplace: Russia",
-      "value": 0.0144
-    },
-    {
-      "feature": "Birthplace: British Guiana",
-      "value": -0.0125
-    },
-    {
-      "feature": "Birthplace: Belgium",
-      "value": -0.0116
-    },
-    {
-      "feature": "Birthplace: British West Indies",
-      "value": 0.0091
-    },
-    {
-      "feature": "Birthplace: Holland",
-      "value": -0.0074
-    },
-    {
-      "feature": "Birthplace: New Zealand",
-      "value": 0.0067
-    },
-    {
-      "feature": "Birthplace: South Africa",
-      "value": -0.0057
-    },
-    {
-      "feature": "Birthplace: Malta",
-      "value": -0.0054
-    },
-    {
-      "feature": "Birthplace: Romania",
-      "value": 0.0042
-    },
-    {
-      "feature": "Birthplace: Greece",
-      "value": -0.0038
-    },
-    {
-      "feature": "Birthplace: Finland",
-      "value": -0.0033
-    },
-    {
-      "feature": "Birthplace: Bermuda",
-      "value": -0.0026
-    },
-    {
-      "feature": "Birthplace: Hungary",
-      "value": -0.0026
-    },
-    {
-      "feature": "Birthplace: Syria",
-      "value": -0.0024
-    },
-    {
-      "feature": "Birthplace: Barbados",
-      "value": -0.0017
-    },
-    {
-      "feature": "Birthplace: Bohemia",
-      "value": -0.0017
-    },
-    {
-      "feature": "Birthplace: China",
-      "value": -0.0016
-    },
-    {
-      "feature": "Birthplace: Japan",
-      "value": -0.0013
-    },
-    {
-      "feature": "Birthplace: Armenia",
-      "value": -0.0012
-    },
-    {
-      "feature": "Birthplace: Turkey",
-      "value": -0.0011
-    },
-    {
-      "feature": "Birthplace: Bahamas",
-      "value": -0.0009
-    },
-    {
-      "feature": "Birthplace: Northwest Territories",
-      "value": -0.0007
-    },
-    {
-      "feature": "Birthplace: Great Britain",
-      "value": -0.0007
-    },
-    {
-      "feature": "Birthplace: Austria-Hungary",
-      "value": -0.0005
-    },
-    {
-      "feature": "Birthplace: Brazil",
-      "value": -0.0005
-    },
-    {
-      "feature": "Birthplace: Chile",
-      "value": -0.0005
-    },
-    {
-      "feature": "Birthplace: Gibraltar",
-      "value": -0.0005
-    },
-    {
-      "feature": "Birthplace: Arabia",
-      "value": -0.0004
-    },
-    {
-      "feature": "Birthplace: Argentina",
-      "value": -0.0004
-    },
-    {
-      "feature": "Birthplace: Burma",
-      "value": -0.0004
-    },
-    {
-      "feature": "Birthplace: Singapore",
-      "value": -0.0004
-    },
-    {
-      "feature": "Birthplace: South America",
-      "value": -0.0004
-    },
-    {
-      "feature": "Birthplace: Isle of Mann",
-      "value": -0.0003
-    },
-    {
-      "feature": "Birthplace: Moravia",
-      "value": -0.0003
-    },
-    {
-      "feature": "Birthplace: Panama",
-      "value": -0.0003
-    },
-    {
-      "feature": "Birthplace: Algeria",
-      "value": -0.0002
-    },
-    {
-      "feature": "Birthplace: Ceylon",
-      "value": -0.0002
-    },
-    {
-      "feature": "Birthplace: Cuba",
-      "value": -0.0002
-    },
-    {
-      "feature": "Birthplace: Lebanon",
-      "value": -0.0002
-    },
-    {
-      "feature": "Birthplace: Macao",
-      "value": -0.0002
-    },
-    {
-      "feature": "Birthplace: North Africa",
-      "value": -0.0002
-    },
-    {
-      "feature": "Birthplace: Northern Ireland",
-      "value": -0.0002
-    },
-    {
-      "feature": "Birthplace: Portugal",
-      "value": -0.0002
-    },
-    {
-      "feature": "Birthplace: Portuguese Central Africa",
-      "value": -0.0002
-    },
-    {
-      "feature": "Birthplace: Puerto Rico",
-      "value": -0.0002
-    },
-    {
-      "feature": "Birthplace: Siam",
-      "value": -0.0002
-    },
-    {
-      "feature": "Birthplace: Sint Maarten",
-      "value": -0.0002
-    },
-    {
-      "feature": "Birthplace: Trinidad",
-      "value": -0.0002
-    },
-    {
-      "feature": "Birthplace: Ukraine",
-      "value": -0.0002
-    },
-    {
-      "feature": "Birthplace: Venezuela",
-      "value": -0.0002
-    },
-    {
-      "feature": "Birthplace: Afghanistan",
-      "value": 0.0
-    },
-    {
-      "feature": "Birthplace: Bolivia",
-      "value": 0.0
-    },
-    {
-      "feature": "Birthplace: Falkland Islands",
-      "value": 0.0
-    },
-    {
-      "feature": "Birthplace: Peru",
-      "value": 0.0
-    },
-    {
-      "feature": "Birthplace: Philippines",
-      "value": 0.0
-    },
-    {
-      "feature": "Birthplace: Yukon",
-      "value": 0.0
+      "feature": "Unit Type: Police",
+      "value": 0.381
     }
   ],
   "metrics": {
     "precision": 0.7745,
     "recall": 1.0,
     "accuracy": 0.994,
-    "auc": 0.9999
+    "auc": 0.9998
   },
   "model_details": {
     "encoding": "one-hot",
-    "feature_columns": 120,
+    "feature_columns": 21,
     "class_weight": "balanced",
     "max_iter": 1000,
     "reference_categories": {
-      "rank": "Cadet",
-      "place of birth": "Other"
+      "rank": "Cadet"
     },
     "train_size": 45855,
     "test_size": 11464,

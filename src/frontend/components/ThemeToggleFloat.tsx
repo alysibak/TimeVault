@@ -14,10 +14,10 @@ export function ThemeToggleFloat() {
               "bg-card/80 backdrop-blur-sm border border-border",
             "text-muted-foreground hover:text-foreground hover:bg-card hover:shadow-lg hover:border-olive/40 hover:scale-105"
         )}
-          title={mode === "light" ? "Switch to high contrast mode" : "Switch to standard mode"}
+          title={mode === "light" ? "Switch to night mode" : "Switch to light mode"}
       >
           {mode === "dark" ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-        <span>{mode === "dark" ? "Standard" : "High Contrast"}</span>
+        <span>{mode === "dark" ? "Light Mode" : "Night Mode"}</span>
       </button>
   );
 }

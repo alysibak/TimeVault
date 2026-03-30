@@ -896,7 +896,7 @@ const AdvancedResults = () => {
               </WireBox>
               <WireBox dashed={false} accent="gold" label="ANALYSIS SUMMARY">
                   <div className="space-y-4 text-sm font-body">
-                    <div className="grid grid-cols-4 gap-4">
+                    <div className="grid grid-cols-3 gap-4">
                         <div className="text-center p-3 bg-secondary/50 rounded-sm">
                           <p className="text-2xl font-mono font-bold text-olive">{(liveLr.model_details.total_soldiers / 1000).toFixed(1)}k</p>
                           <p className="text-sm text-muted-foreground mt-1">Soldiers Analyzed</p>
@@ -906,16 +906,12 @@ const AdvancedResults = () => {
                             <p className="text-sm text-muted-foreground mt-1">Feature Values</p>
                         </div>
                       <div className="text-center p-3 bg-secondary/50 rounded-sm">
-                        <p className="text-2xl font-mono font-bold text-olive">{liveLr.metrics.auc.toFixed(2)}</p>
-                        <p className="text-sm text-muted-foreground mt-1">AUC Score</p>
-                      </div>
-                      <div className="text-center p-3 bg-secondary/50 rounded-sm">
                         <p className="text-2xl font-mono font-bold text-olive">{(liveLr.model_details.court_martial_rate * 100).toFixed(1)}%</p>
                         <p className="text-sm text-muted-foreground mt-1">Baseline Rate</p>
                       </div>
                     </div>
                     <p className="text-muted-foreground leading-relaxed mt-3">
-                      Logistic regression assigns a <span className="font-semibold text-foreground">coefficient (weight)</span> to each feature value, measuring how much it increases or decreases the odds of court martial. Positive coefficients (green bars) indicate higher risk, negative (red) indicate lower. The model achieved an <span className="font-semibold text-foreground">AUC of {liveLr.metrics.auc.toFixed(2)}</span>, meaning it correctly ranks a court-martialled soldier above a non-court-martialled one {Math.round(liveLr.metrics.auc * 100)}% of the time, with <span className="font-semibold text-foreground">{Math.round(liveLr.metrics.precision * 100)}% precision</span> and <span className="font-semibold text-foreground">{Math.round(liveLr.metrics.recall * 100)}% recall</span>.
+                      Logistic regression assigns a <span className="font-semibold text-foreground">coefficient (weight)</span> to each feature value, measuring how much it increases or decreases the odds of court martial. Positive coefficients (green bars) indicate higher risk, negative (red) indicate lower. The model achieved <span className="font-semibold text-foreground">{Math.round(liveLr.metrics.precision * 100)}% precision</span> and <span className="font-semibold text-foreground">{Math.round(liveLr.metrics.recall * 100)}% recall</span> on unseen test data.
                     </p>
                     <div className="pt-2 border-t border-border/50 mt-3">
                         <p className="text-sm text-muted-foreground">
@@ -948,9 +944,6 @@ const AdvancedResults = () => {
                   <p>
                     The model uses <span className="font-semibold text-foreground">balanced class weighting</span> to handle the low court martial rate (~1.7%). The dataset is split 80/20 into training and test sets. The model learns coefficients from the training set and is evaluated on unseen test data to prevent overfitting.
                   </p>
-                    <p>
-                      The <span className="font-semibold text-foreground">AUC (Area Under the Curve)</span> score measures how well the model distinguishes between the two groups across all possible thresholds. An AUC of 0.5 means no better than random; 1.0 means perfect separation. Values above 0.7 are generally considered useful for identifying meaningful patterns.
-                    </p>
                 </div>
               </WireBox>
         </>
@@ -1201,7 +1194,7 @@ const AdvancedResults = () => {
               if (method === "decision_tree") {
                 payload = {...base, insights: treeFindings, modelPerformance: [{label: "Precision", value: `${displayMetrics.precision}%`}, {label: "Recall", value: `${displayMetrics.recall}%`}, {label: "Accuracy", value: `${displayMetrics.accuracy}%`}], imageData}
               } else if (method === "logistic_regression") {
-                payload = {...base, insights: regressionFindings, modelPerformance: [{label: "Precision", value: `${Math.round(liveLr.metrics.precision * 100)}%`}, {label: "Recall", value: `${Math.round(liveLr.metrics.recall * 100)}%`}, {label: "AUC Score", value: liveLr.metrics.auc.toFixed(2)}], imageData}
+                payload = {...base, insights: regressionFindings, modelPerformance: [{label: "Precision", value: `${Math.round(liveLr.metrics.precision * 100)}%`}, {label: "Recall", value: `${Math.round(liveLr.metrics.recall * 100)}%`}], imageData}
               } else {
                 payload = {...base, insights: bayesFindings.map(f => f.text), modelPerformance: [{label: "Total Records", value: `${(bayesMetrics.totalRecords / 1000).toFixed(1)}k`}, {label: "Patterns Found", value: String(bayesMetrics.strongPatterns)}, {label: "Offence Classes", value: String(bayesMetrics.classCount)}], imageData}
               }
