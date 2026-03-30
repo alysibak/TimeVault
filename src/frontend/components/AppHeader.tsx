@@ -56,7 +56,7 @@ export const AppHeader = () => {
             <div className="flex items-center gap-8">
               <span
                 className="flex items-center gap-2 cursor-pointer hover:opacity-80 hover:scale-105 transition-all duration-200"
-                  onClick={() => navigate("/")}
+                  onClick={() => navigate(isAuthenticated ? "/user-dashboard" : "/guest-menu")}
               >
                   <img src={logo} alt="TimeVault logo" className="w-7 h-7" />
                 <span className="font-serif font-bold text-sm text-gold tracking-widest">TIMEVAULT</span>

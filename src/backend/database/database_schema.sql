@@ -38,6 +38,14 @@ CREATE INDEX idx_lname1 ON ww1_enlistment (LName);
 CREATE INDEX idx_lname2 ON ww1_court_martial (LName);
 CREATE INDEX idx_offence ON ww1_court_martial (Offence);
 
+CREATE TABLE user_reports (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    type TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
 -- This table stores the result of joining enlistment and court martial records
 CREATE TABLE joined_courtmartialled_soldiers AS
 SELECT DISTINCT e.* FROM ww1_enlistment e

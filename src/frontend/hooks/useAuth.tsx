@@ -126,6 +126,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         localStorage.removeItem(TOKEN_KEY);
         localStorage.removeItem(USER_KEY);
         sessionStorage.removeItem("demo_mode");
+        sessionStorage.removeItem("dt_live_results");
+        sessionStorage.removeItem("lr_live_results");
+        sessionStorage.removeItem("nb_live_results");
+        sessionStorage.removeItem("offence_trends_filters");
         setUser(null);
         setIsDemoMode(false);
         return { error: null };

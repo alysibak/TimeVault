@@ -2,7 +2,7 @@ import { PageLayout } from "@/components/PageLayout";
 import { AdminHeader } from "@/components/AdminHeader";
 import { WireBox, WireButton } from "@/components/wireframe";
 import { useNavigate, useLocation, useSearchParams, Link } from "react-router-dom";
-import { FileText, Image, Download, BookOpen, Check, ArrowLeft } from "lucide-react";
+import { FileText, Image as ImageIcon, Download, BookOpen, Check, ArrowLeft } from "lucide-react";
 import { jsPDF } from "jspdf";
 import { getExportPayload, type ExportPayload } from "@/lib/exportStore";
 import { HelpFloatMenu } from "@/components/HelpFloatMenu";
@@ -31,7 +31,20 @@ function downloadPNG(imageData: string, source: string) {
   document.body.removeChild(link);
 }
 
-function downloadPDF(data: ExportPayload, source: string) {
+function pdfSafe(text: string): string {
+  return text
+    .replace(/\u2264/g, "<=")   // ≤
+    .replace(/\u2265/g, ">=")   // ≥
+    .replace(/\u00d7/g, "x")    // ×
+    .replace(/\u221e/g, "Infinity") // ∞
+    .replace(/\u2013/g, "-")    // en dash
+    .replace(/\u2014/g, "-")    // em dash
+    .replace(/\u2019/g, "'")    // right single quote
+    .replace(/\u201c/g, '"')    // left double quote
+    .replace(/\u201d/g, '"');   // right double quote
+}
+
+async function downloadPDF(data: ExportPayload, source: string) {
   const doc = new jsPDF();
   const pw = doc.internal.pageSize.getWidth();
   const ph = doc.internal.pageSize.getHeight();
@@ -61,7 +74,7 @@ function downloadPDF(data: ExportPayload, source: string) {
   doc.setTextColor(26, 26, 26);
   doc.setFontSize(18);
   doc.setFont("helvetica", "bold");
-  const titleLines = doc.splitTextToSize(data.title, cw);
+  const titleLines = doc.splitTextToSize(pdfSafe(data.title), cw);
   doc.text(titleLines, margin, y);
   y += titleLines.length * 8 + 2;
 
@@ -69,7 +82,7 @@ function downloadPDF(data: ExportPayload, source: string) {
     doc.setTextColor(100, 100, 100);
     doc.setFontSize(11);
     doc.setFont("helvetica", "normal");
-    doc.text(data.subtitle, margin, y);
+    doc.text(pdfSafe(data.subtitle), margin, y);
     y += 7;
   }
 
@@ -82,16 +95,51 @@ function downloadPDF(data: ExportPayload, source: string) {
   );
   y += 12;
 
-  // visualization image if we have one
   if (data.imageData) {
     try {
         const imgProps = doc.getImageProperties(data.imageData);
         const imgW = cw;
         const imgH = (imgProps.height / imgProps.width) * imgW;
-        const clampedH = Math.min(imgH, ph - margin * 2 - 20);
-        checkPage(clampedH + 10);
-        doc.addImage(data.imageData, "PNG", margin, y, imgW, clampedH);
-        y += clampedH + 10;
+        const fullSliceH = ph - margin * 2 - 10;
+        const firstAvail = ph - y - margin - 5;
+
+        if (imgH <= firstAvail) {
+          doc.addImage(data.imageData, "PNG", margin, y, imgW, imgH);
+          y += imgH + 10;
+        } else {
+          const canvas = document.createElement("canvas");
+          const ctx = canvas.getContext("2d")!;
+          const img = new Image();
+          img.src = data.imageData;
+          await new Promise<void>((res) => { img.onload = () => res(); if (img.complete) res(); });
+
+          const srcW = imgProps.width;
+          const srcH = imgProps.height;
+          const pxPerDocUnit = srcH / imgH;
+          let srcY = 0;
+          let first = true;
+
+          while (srcY < srcH) {
+            const availH = first ? firstAvail : fullSliceH;
+            const sliceHPx = Math.min(Math.floor(availH * pxPerDocUnit), srcH - srcY);
+            const sliceDocH = sliceHPx / pxPerDocUnit;
+
+            canvas.width = srcW;
+            canvas.height = sliceHPx;
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, srcW, sliceHPx);
+            ctx.drawImage(img, 0, srcY, srcW, sliceHPx, 0, 0, srcW, sliceHPx);
+
+            const sliceData = canvas.toDataURL("image/png");
+
+            if (!first) { doc.addPage(); y = margin; }
+            doc.addImage(sliceData, "PNG", margin, y, imgW, sliceDocH);
+            y += sliceDocH + 5;
+
+            srcY += sliceHPx;
+            first = false;
+          }
+        }
     } catch(e) {
       console.warn("Failed to embed image in PDF:", e);
     }
@@ -110,7 +158,7 @@ function downloadPDF(data: ExportPayload, source: string) {
   doc.setFont("helvetica", "normal");
 
   data.insights.forEach((insight, i) => {
-    const lines = doc.splitTextToSize(`${i+1}.  ${insight}`, cw - 5);
+    const lines = doc.splitTextToSize(`${i+1}.  ${pdfSafe(insight)}`, cw - 5);
     checkPage(lines.length * 5 + 4);
     doc.text(lines, margin, y);
     y += lines.length * 5 + 4;
@@ -191,7 +239,7 @@ function Export() {
                     <div className="grid grid-cols-2 gap-4">
                         <div className="border border-border rounded-sm p-3 text-center">
                             <div className="w-10 h-10 mx-auto mb-2 rounded-lg bg-gradient-to-br from-olive to-teal flex items-center justify-center shadow-sm">
-                                <Image className="w-4 h-4 text-parchment" />
+                                <ImageIcon className="w-4 h-4 text-parchment" />
                             </div>
                             <p className="font-serif font-semibold text-sm">PNG</p>
                             <p className="text-[11px] text-muted-foreground font-body mt-1">High-resolution visualization image, ideal for presentations</p>
@@ -269,7 +317,7 @@ function Export() {
               <div className="panel text-center relative overflow-hidden hover:shadow-lg hover:-translate-y-1 hover:border-olive/40 transition-all duration-200">
                     <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-olive to-teal" />
                     <div className="w-12 h-12 mx-auto mb-3 mt-1 rounded-lg bg-gradient-to-br from-olive to-teal flex items-center justify-center shadow-sm">
-                      <Image className="w-5 h-5 text-parchment" />
+                      <ImageIcon className="w-5 h-5 text-parchment" />
                     </div>
                     <p className="font-serif font-medium text-sm">Save as PNG</p>
                      <p className="text-xs text-muted-foreground mt-1 mb-4 font-body">

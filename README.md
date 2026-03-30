@@ -53,6 +53,59 @@ Three ML methods are available:
 - Python 3.8+
 - PostgreSQL
 
+## Setting Up PostgreSQL
+
+Before anything else, you need PostgreSQL installed and running on your machine. The setup is slightly different depending on your operating system.
+
+### Windows
+
+1. Download the installer from the [official PostgreSQL site](https://www.postgresql.org/download/windows/) and run it. The interactive installer from EDB is the easiest option.
+2. During installation, it will ask you to set a password for the default `postgres` user. Remember this password, you will need it later for the `.env` file.
+3. Leave the default port as `5432` unless you have a reason to change it.
+4. Once installed, PostgreSQL runs as a Windows service automatically. You can verify it is running by opening **pgAdmin** (installed alongside PostgreSQL) or by running `psql -U postgres` in a terminal. If the `psql` command is not found, you may need to add PostgreSQL's `bin` folder (e.g. `C:\Program Files\PostgreSQL\16\bin`) to your system PATH.
+
+### macOS
+
+The simplest approach is to install via Homebrew:
+
+```bash
+brew install postgresql@16
+brew services start postgresql@16
+```
+
+This installs PostgreSQL and starts it as a background service that persists across reboots. By default on macOS, the `postgres` user may not have a password set. You can create one by running:
+
+```bash
+psql postgres -c "ALTER USER postgres PASSWORD 'your-password-here';"
+```
+
+Alternatively, you can download [Postgres.app](https://postgresapp.com/) if you prefer a GUI-based setup.
+
+### Linux (Ubuntu/Debian)
+
+```bash
+sudo apt update
+sudo apt install postgresql postgresql-contrib
+```
+
+PostgreSQL starts automatically after installation. Switch to the `postgres` system user to set a password:
+
+```bash
+sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'your-password-here';"
+```
+
+On Fedora or RHEL-based distros, replace `apt` with `dnf` and the package name is the same.
+
+### Verifying the installation
+
+Regardless of your OS, you should be able to connect with:
+
+```bash
+psql -U postgres -h localhost
+```
+
+If that drops you into the PostgreSQL prompt, you are good to go. Type `\q` to exit.
+
 ## Getting Started
 
 ### 1. Set up the database
@@ -66,13 +119,13 @@ python setup_db.py
 
 On Linux/Mac, use `python3` instead of `python`.
 
-Once it's done, edit the `.env` file to set your PostgreSQL password and (optionally) a custom JWT secret:
+Once it's done, edit the `.env` file to set your PostgreSQL password (the one you chose during installation) and optionally a custom JWT secret:
 
 ```
 DB_HOST=localhost
 DB_NAME=ww1_db
 DB_USER=postgres
-DB_PASSWORD=
+DB_PASSWORD=your-password-here
 DB_PORT=5432
 JWT_SECRET=your-secret-here
 ```

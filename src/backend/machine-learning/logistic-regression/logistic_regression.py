@@ -64,11 +64,14 @@ def load_from_database():
             password=env.get("DB_PASSWORD", ""),
         )
         enlistment = pd.read_sql("SELECT * FROM ww1_enlistment", conn)
-        court_martial = pd.read_sql("SELECT regiment_number FROM ww1_court_martial", conn)
+        court_martial = pd.read_sql("SELECT regiment_number, unit_type FROM ww1_court_martial", conn)
         conn.close()
         enlistment.rename(columns=_COL_MAP, inplace=True)
         court_martial.rename(columns=_COL_MAP, inplace=True)
-        return enlistment, court_martial
+        unit_map = court_martial.dropna(subset=["Unit_Type"]).drop_duplicates(subset=["Regiment_number"])
+        enlistment = enlistment.merge(unit_map[["Regiment_number", "Unit_Type"]], on="Regiment_number", how="left")
+        enlistment["Unit_Type"] = enlistment["Unit_Type"].fillna("Unknown")
+        return enlistment, court_martial[["Regiment_number"]]
     except Exception:
         return None, None
 
