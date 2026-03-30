@@ -163,6 +163,33 @@ const Compare = () => {
 
     const activeCategory = isDouble ? (hasDoubleSelection ? doubleCat1 : null) : activeSingle;
     const hasSelection = isDouble ? hasDoubleSelection : !!activeSingle;
+
+    const isGroupFilled = (category: string, group: string): boolean => {
+        switch (category) {
+            case "Unit Type": return (group === "A" ? unitA : unitB).size > 0;
+            case "Rank": return (group === "A" ? rankA : rankB).size > 0;
+            case "Enlistment Year": {
+                const s = group === "A" ? timeStartA : timeStartB;
+                const e = group === "A" ? timeEndA : timeEndB;
+                return s !== "" && e !== "";
+            }
+            case "Year of Birth": {
+                const s = group === "A" ? ageStartA : ageStartB;
+                const e = group === "A" ? ageEndA : ageEndB;
+                return s !== "" && e !== "";
+            }
+            case "Place of Birth": return (group === "A" ? provinceA : provinceB).size > 0;
+            case "Occupation": return (group === "A" ? occupationA : occupationB).size > 0;
+            case "Marital Status": return (group === "A" ? marriageA : marriageB).size > 0;
+            default: return false;
+        }
+    };
+
+    const canProceed = (() => {
+        if (!hasSelection) return false;
+        const cats = isDouble ? [doubleCat1, doubleCat2] : [activeSingle!];
+        return cats.every(cat => isGroupFilled(cat, "A") && isGroupFilled(cat, "B"));
+    })();
     return (
       <PageLayout
           code="P-05"
@@ -398,8 +425,12 @@ const Compare = () => {
       )}
 
       <div className="flex flex-col items-center gap-3">
-          <WireButton filled accent className="w-full max-w-md py-3">
-            <span onClick={() => {
+          <WireButton
+            filled
+            accent
+            disabled={!canProceed}
+            className="w-full max-w-md py-3"
+            onClick={() => {
                 const params = new URLSearchParams();
                 params.set("mode", compareMode);
                 if (isDouble) {
@@ -451,8 +482,18 @@ const Compare = () => {
                 if (offenceA.size) params.set("offenceA", encodeSet(offenceA));
                 if (offenceB.size) params.set("offenceB", encodeSet(offenceB));
                 navigate(`/compare-results?${params.toString()}`);
-            }}>Run Comparison</span>
+            }}
+          >
+            Run Comparison
           </WireButton>
+          {!canProceed && (
+            <p className="text-xs font-body text-rust/80 text-center max-w-md">
+              {!hasSelection
+                ? "Please complete Step 1 by selecting a comparison category."
+                : "Please complete Step 2 by filling in selections for both Group A and Group B."
+              }
+            </p>
+          )}
           <p className="text-xs font-body text-muted-foreground text-center max-w-md">
             This will generate charts showing differences in offence patterns between the two selected groups.
           </p>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Bookmark } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -10,6 +10,11 @@ interface SaveToDashboardProps {
 export const SaveToDashboard = ({ reportName, reportType, parameters }: SaveToDashboardProps) => {
     const { toast } = useToast();
     const [saved, setSaved] = useState(false);
+    const timerRef = useRef<ReturnType<typeof setTimeout>>();
+
+    useEffect(() => {
+      return () => { if (timerRef.current) clearTimeout(timerRef.current); };
+    }, []);
 
     const save = () => {
       setSaved(true);
@@ -26,8 +31,9 @@ export const SaveToDashboard = ({ reportName, reportType, parameters }: SaveToDa
       sessionStorage.setItem("dashboard_reports", JSON.stringify(existing));
         toast({
           title: "Saved!",
-          description: "Report added to your dashboard",
+          description: "Report added to your dashboard.",
         });
+      timerRef.current = setTimeout(() => setSaved(false), 2500);
     };
 
     return (
@@ -38,7 +44,7 @@ export const SaveToDashboard = ({ reportName, reportType, parameters }: SaveToDa
         title="Save to Dashboard"
       >
           <Bookmark className={`w-4 h-4 ${saved ? "fill-olive" : ""}`} />
-          {saved ? "Saved to Dashboard" : "Save to Dashboard"}
+          {saved ? "Saved!" : "Save to Dashboard"}
       </button>
     );
 };

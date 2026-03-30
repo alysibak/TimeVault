@@ -10,6 +10,7 @@ script_dir = os.path.dirname(os.path.realpath(__file__))
 subdirectory_path = os.path.join(script_dir, 'database')
 subdirectory_second_path = os.path.join(script_dir, 'signin')
 dt_script_path = os.path.join(script_dir, 'machine-learning', 'decision-tree', 'decision-tree.py')
+lr_script_path = os.path.join(script_dir, 'machine-learning', 'logistic-regression', 'logistic_regression.py')
 sys.path.append(subdirectory_path)
 sys.path.append(subdirectory_second_path)
 
@@ -62,7 +63,7 @@ def offence_trends():
 
 @app.route('/api/compare', methods=['POST'])
 def offence_compare():
-
+  try:
     data = request.json
     mode = data['mode']
     cat1 = data['cat1']
@@ -145,6 +146,10 @@ def offence_compare():
             return jsonify({'error': f'Unknown category: {cat1}'}), 400
 
     return jsonify({'groupA': result_a, 'groupB': result_b})
+  except KeyError as e:
+    return jsonify({'error': f'Missing required field: {e}'}), 400
+  except Exception as e:
+    return jsonify({'error': str(e)}), 500
 
 _ALLOWED_DT_FEATURES = {
     "Rank", "Unit Type", "Birthplace", "Occupation",
@@ -170,14 +175,33 @@ def run_decision_tree_trigger():
     spec.loader.exec_module(dt_module)
 
     result = dt_module.run_decision_tree(selected_features=features)
+    return jsonify(result)
 
-    # Write to public/data/ so Vite serves it at /data/decision_tree_results.json
-    public_data_dir = os.path.join(script_dir, '..', '..', 'public', 'data')
-    os.makedirs(public_data_dir, exist_ok=True)
-    with open(os.path.join(public_data_dir, 'decision_tree_results.json'), 'w', encoding='utf-8') as f:
-        json.dump(result, f, indent=2)
+_ALLOWED_LR_FEATURES = {
+    "Rank", "Unit Type", "Birthplace", "Occupation",
+    "Marital Status", "Enlistment Year", "Birth Year",
+}
 
-    return jsonify({'status': 'done'})
+@app.route('/api/run-logistic-regression', methods=['POST'])
+def run_logistic_regression_trigger():
+    data = request.get_json(silent=True) or {}
+    features = data.get('features', None)
+
+    if features is not None:
+        if not isinstance(features, list):
+            return jsonify({'error': 'features must be a list'}), 400
+        invalid = [f for f in features if f not in _ALLOWED_LR_FEATURES]
+        if invalid:
+            return jsonify({'error': f'Invalid features: {invalid}'}), 400
+        if len(features) == 0:
+            return jsonify({'error': 'At least one feature is required'}), 400
+
+    spec = importlib.util.spec_from_file_location('logistic_regression', lr_script_path)
+    lr_module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(lr_module)
+
+    result = lr_module.run(selected_feature_names=features)
+    return jsonify(result)
 
 if __name__ == '__main__':
     app.run(debug=True, port=5001)

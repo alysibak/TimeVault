@@ -1,10 +1,15 @@
 """
-Decision tree model for predicting whether a WWI soldier was court-martialled.
+Decision Tree Model for predicting court martial from soldier enlistment profiles.
 
-We load all 57,319 enlistment records and the 898 court-martialled soldiers
-from the database, label each soldier, then train a DecisionTreeClassifier.
-class_weight='balanced' is used because court-martialled soldiers are a tiny
-minority — without it the model would just predict "not guilty" for everyone.
+Loads all enlistment data from ww1_enlistment (57,319 soldiers) and the pre-joined
+court-martialled soldiers from joined_courtmartialled_soldiers (898 soldiers).
+Labels each enlistment record as court-martialled (1) or not (0), then trains a
+DecisionTreeClassifier and returns the tree structure, metrics, and findings.
+
+The model is trained with class_weight='balanced' to handle the imbalanced dataset,
+ensuring it learns to identify features of court-martialled soldiers rather than defaulting to the majority.
+To do this we use the .fit method of the scikit-learn DecisionTreeClassifier with parameters
+like max_depth and min_samples_leaf to prevent overfitting, given the small dataset size.
 """
 
 import os
@@ -15,7 +20,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.metrics import precision_score, recall_score, accuracy_score
 
 
-# The DB uses lowercase column names; rename them to match what the rest of the code expects
+# Column name mapping from DB (lowercase) to pipeline standard
 _DB_COL_MAP = {
     "fname": "FName", "minit": "Minit", "lname": "LName",
     "regiment_number": "Regiment_number", "rank": "Rank",
@@ -25,10 +30,12 @@ _DB_COL_MAP = {
 }
 
 
-# --- 1. Load data from the database ---
+# ---------------------------------------------------------------------------------------------------------------------------------
+# 1. Data loading — reads from PostgreSQL (joined_courtmartialled_soldiers table)
+# ---------------------------------------------------------------------------------------------------------------------------------
 
 def _get_db_connection():
-    """Open a PostgreSQL connection using credentials from .env."""
+    """Get a PostgreSQL connection using .env credentials."""
     import psycopg2
     from dotenv import dotenv_values
 
@@ -45,7 +52,7 @@ def _get_db_connection():
 
 
 def _normalise_df(df):
-    """Rename DB columns to our standard names and convert numeric columns."""
+    """Rename lowercase DB columns to pipeline standard and coerce numeric types."""
     df = df.rename(columns=_DB_COL_MAP)
     df["Regiment_number"] = pd.to_numeric(df["Regiment_number"], errors="coerce")
     df["Enlistment_Year"] = pd.to_numeric(df["Enlistment_Year"], errors="coerce")
@@ -54,7 +61,10 @@ def _normalise_df(df):
 
 
 def load_data():
-    """Load enlistment and court-martial records from the database."""
+    """
+    Load all enlistment soldiers and the pre-joined court-martialled soldiers
+    from the database.  Returns (enlistment_df, court_martialled_df).
+    """
     conn = _get_db_connection()
 
     enlistment_df = _normalise_df(pd.read_sql("SELECT * FROM ww1_enlistment", conn))
@@ -65,9 +75,11 @@ def load_data():
     return enlistment_df, court_martialled_df
 
 
-# --- 2. Build the labelled dataset ---
+# ---------------------------------------------------------------------------
+# 2. Prepare the dataset: label soldiers using the joined table, encode features
+# ---------------------------------------------------------------------------
 
-# Maps the names the frontend sends to the actual column names we use internally
+# Map frontend display names to internal column names
 _FEATURE_NAME_MAP = {
     "Rank": "Rank",
     "Birthplace": "Place_of_Birth",
@@ -82,7 +94,7 @@ ALL_FEATURE_COLS = ["Rank", "Place_of_Birth", "Occupation", "Marital_Status",
 
 
 def _resolve_features(selected_features=None):
-    """Translate the feature names the frontend sends into internal column names."""
+    """Convert frontend feature names to internal column names."""
     if selected_features is None:
         return ALL_FEATURE_COLS[:]
     return [_FEATURE_NAME_MAP[f] for f in selected_features if f in _FEATURE_NAME_MAP]
@@ -90,15 +102,17 @@ def _resolve_features(selected_features=None):
 
 def prepare_dataset(enlistment_df, court_martialled_df, feature_cols=None):
     """
-    Label each soldier as court-martialled (1) or not (0) by checking against
-    the joined court-martial table. feature_cols defaults to all six features.
+    Label each enlistment soldier as court-martialled (1) or not (0) by checking
+    membership in the joined_courtmartialled_soldiers table.
+
+    feature_cols: list of internal column names to use. Defaults to all 6.
     """
     if feature_cols is None:
         feature_cols = ALL_FEATURE_COLS[:]
 
     enlistment_df = enlistment_df.copy()
 
-    # Build a lookup set of (lname, fname, regiment_number) from the court-martial table
+    # Build a set of (lname, fname, regiment_number) tuples from the joined table
     cm_keys = set()
     for _, row in court_martialled_df.iterrows():
         key = (
@@ -118,25 +132,25 @@ def prepare_dataset(enlistment_df, court_martialled_df, feature_cols=None):
 
     enlistment_df["court_martialled"] = enlistment_df.apply(_is_court_martialled, axis=1)
 
-    # Keep only the columns we actually need
+    # Select only the feature columns + label
     df = enlistment_df[feature_cols + ["court_martialled"]].copy()
 
-    # Normalize marital status so "Yes" / "No" become readable labels
+    # Clean up marital status values ("Yes"→"Married", "No"→"Not Married")
     if "Marital_Status" in feature_cols:
         df["Marital_Status"] = df["Marital_Status"].replace({"Yes": "Married", "No": "Not Married"})
 
-    # Fill in missing categorical values rather than dropping those rows
+    # Fill missing categorical values with "Unknown" instead of dropping rows
     categorical_cols = [c for c in ["Rank", "Place_of_Birth", "Occupation", "Marital_Status"] if c in feature_cols]
     for col in categorical_cols:
         df[col] = df[col].fillna("Unknown")
 
-    # Fill missing numeric values with the median
+    # Fill missing numerical values with the median
     for col in ["Enlistment_Year", "Year_of_Birth"]:
         if col in feature_cols:
             df[col] = df[col].fillna(df[col].median())
             df[col] = df[col].astype(int)
 
-    # Drop any rows still missing values just in case
+    # Drop any remaining rows that still have NaN (shouldn't happen, but safety net)
     df = df.dropna(subset=feature_cols).reset_index(drop=True)
 
     return df, feature_cols
@@ -152,9 +166,9 @@ _NOMINAL_COLS = ["Place_of_Birth", "Occupation", "Marital_Status"]
 
 def encode_features(df, feature_cols):
     """
-    Encode features for the model. Rank gets ordinal encoding, other
-    categorical columns get one-hot encoded, and numeric columns pass through as-is.
-    Returns X, y, and the final list of column names.
+    One-hot encode nominal categorical features; ordinal-encode Rank.
+    Numerical features (Enlistment_Year, Year_of_Birth) pass through unchanged.
+    Returns X (DataFrame), y, and the list of encoded column names.
     """
     parts = []
 
@@ -176,12 +190,27 @@ def encode_features(df, feature_cols):
     return X_df.values, y, encoded_cols
 
 
-# --- 3. Train the model ---
+# --------------------------------------------------------------------------------------------
+# 3. Training the Decision Tree Classifier with class balancing to handle imbalanced data
+# --------------------------------------------------------------------------------------------
 
-def train_model(X_train, y_train):
-    """Train the decision tree. Balanced class weights prevent it from ignoring the minority class."""
+def train_model(X_train, y_train, n_features=7):
+    """Train a DecisionTreeClassifier with balanced class weights.
+    max_depth scales with the number of selected features to give
+    the tree enough room when more features are available while
+    keeping it compact for fewer features.
+    """
+    if n_features <= 2:
+        depth = 4
+    elif n_features <= 4:
+        depth = 5
+    elif n_features <= 5:
+        depth = 6
+    else:
+        depth = 7
+
     model = DecisionTreeClassifier(
-        max_depth=5,
+        max_depth=depth,
         min_samples_leaf=200,
         class_weight="balanced",
         random_state=42,
@@ -190,10 +219,12 @@ def train_model(X_train, y_train):
     return model
 
 
-# --- 4. Evaluate the model ---
+# ---------------------------------------------------------------------------
+# 4. Evaluating the model on precision, recall and accuracy
+# ---------------------------------------------------------------------------
 
 def evaluate_model(model, X_test, y_test):
-    """Score the model on the held-out test set and return precision, recall, and accuracy."""
+    """Return precision, recall, and accuracy on the test set."""
     predictions = model.predict(X_test)
     precision = precision_score(y_test, predictions, zero_division=0)
     recall = recall_score(y_test, predictions, zero_division=0)
@@ -205,7 +236,9 @@ def evaluate_model(model, X_test, y_test):
     }
 
 
-# --- 5. Format the tree and findings for the frontend ---
+# ---------------------------------------------------------------------------
+# 5. formatting the tree and findingd for frontend display 
+# ---------------------------------------------------------------------------
 
 _DISPLAY_NAMES = {
     "Place_of_Birth": "Place of Birth",
@@ -217,11 +250,11 @@ _DISPLAY_NAMES = {
 
 
 def _get_feature_label(feature_idx, threshold, feature_cols):
-    """
-    Turn a raw tree split into a readable question.
-    e.g. Place_of_Birth_Brazil → 'Place of Birth = Brazil?'
-         Rank_ordinal ≤ 4      → 'Rank ≤ Major?'
-         Enlistment_Year ≤ 1916 → 'Enlistment Year ≤ 1916?'
+    """Convert a numeric split into a human-readable label.
+
+    One-hot columns (e.g. Place_of_Birth_Brazil) become 'Place of Birth = Brazil?'
+    Rank_ordinal uses the rank hierarchy so '≤ Major?' is meaningful.
+    Numerical features keep '≤ 1916?'.
     """
     col_name = feature_cols[feature_idx]
 
@@ -243,16 +276,24 @@ def _get_feature_label(feature_idx, threshold, feature_cols):
     return f"{display} ≤ {int(threshold)}?"
 
 
-def _build_tree_lines(model, feature_cols):
-    """Walk the tree and produce a text representation with box-drawing characters."""
+def _build_tree_lines(model, feature_cols, X, y):
+    """
+    Walk the trained tree and produce the text lines the frontend expects.
+    Uses box-drawing characters for the tree structure.
+
+    Uses decision_path with real data (X, y) for accurate rates instead of
+    tree.value which is skewed by class_weight='balanced'. Also swaps yes/no
+    branches for one-hot encoded features to match the visual tree.
+    """
     tree = model.tree_
+    node_indicator = model.decision_path(X)
     lines = []
 
     def _rate_str(node):
-        n_not_cm = tree.value[node][0][0]
-        n_cm = tree.value[node][0][1]
-        total = n_not_cm + n_cm
-        rate = (n_cm / total * 100) if total > 0 else 0
+        mask = node_indicator[:, node].toarray().ravel().astype(bool)
+        total = int(mask.sum())
+        cm = int(y[mask].sum())
+        rate = (cm / total * 100) if total > 0 else 0
         return f"{rate:.1f}%"
 
     def _recurse(node, prefix, is_last, branch_label):
@@ -270,28 +311,39 @@ def _build_tree_lines(model, feature_cols):
             child_prefix = prefix + ("    " if is_last else "│   ")
 
         if not is_leaf:
+            col_name = feature_cols[tree.feature[node]]
+            is_one_hot = any(col_name.startswith(p + "_") for p in _NOMINAL_COLS)
+
+            if is_one_hot:
+                yes_child = tree.children_right[node]
+                no_child = tree.children_left[node]
+            else:
+                yes_child = tree.children_left[node]
+                no_child = tree.children_right[node]
+
             if branch_label is not None:
                 question = _get_feature_label(
                     tree.feature[node], tree.threshold[node], feature_cols
                 )
                 lines.append(f"{child_prefix}├── {question}")
                 inner_prefix = child_prefix + "│   "
-                _recurse(tree.children_left[node], inner_prefix, False, "Yes")
-                _recurse(tree.children_right[node], inner_prefix, True, "No")
+                _recurse(yes_child, inner_prefix, False, "Yes")
+                _recurse(no_child, inner_prefix, True, "No")
             else:
-                _recurse(tree.children_left[node], child_prefix, False, "Yes")
-                _recurse(tree.children_right[node], child_prefix, True, "No")
+                _recurse(yes_child, child_prefix, False, "Yes")
+                _recurse(no_child, child_prefix, True, "No")
 
     _recurse(0, "", False, None)
     return lines
 
 
 def _build_tree_structure(model, feature_cols, X, y):
-    """
-    Return the tree as a nested dict for graphical rendering.
-    We use decision_path for real sample counts because class_weight='balanced'
-    skews the raw tree.value counts. Leaf labels compare each group's rate
-    to the overall baseline (e.g. '1.5× more likely than average').
+    """Return the decision tree as a nested dict for graphical rendering.
+
+    Uses decision_path to compute actual (unweighted) sample counts and
+    court martial rates, since class_weight='balanced' distorts tree.value.
+    Leaf nodes get a human-readable label comparing their rate to the
+    overall baseline (e.g. "1.5× more likely than average").
     """
     tree = model.tree_
     node_indicator = model.decision_path(X)
@@ -343,7 +395,7 @@ def _build_tree_structure(model, feature_cols, X, y):
 
 
 def _generate_findings(model, feature_cols, X, y, original_df, orig_feature_cols):
-    """Pull interesting statistics from the trained tree and format them as readable sentences."""
+    """Generate detailed, human-readable findings from the trained decision tree."""
     findings = []
     importances = model.feature_importances_
     cm_rate = np.mean(y) * 100
@@ -377,7 +429,7 @@ def _generate_findings(model, feature_cols, X, y, original_df, orig_feature_cols
         findings.append(
             f"Feature importance ranking: {', '.join(parts)}. "
             f"These percentages indicate how much each feature contributes to "
-            f"the model's splitting decisions - higher means the feature is "
+            f"the model's splitting decisions. Higher means the feature is "
             f"more useful for separating court-martialled from non-court-martialled soldiers."
         )
 
@@ -439,7 +491,9 @@ def _generate_findings(model, feature_cols, X, y, original_df, orig_feature_cols
     return findings
 
 
-# --- 6. Main entry point ---
+# -------------------------------------------------------------------------------
+# 6. Main function to run the full pipeline and return results for the frontend
+# -------------------------------------------------------------------------------
 
 def run_decision_tree(selected_features=None):
     """
@@ -461,11 +515,11 @@ def run_decision_tree(selected_features=None):
         X, y, test_size=0.2, random_state=42, stratify=y
     )
 
-    model = train_model(X_train, y_train)
+    model = train_model(X_train, y_train, n_features=len(feature_cols))
 
     metrics = evaluate_model(model, X_test, y_test)
 
-    tree_lines = _build_tree_lines(model, encoded_cols)
+    tree_lines = _build_tree_lines(model, encoded_cols, X, y)
 
     tree_structure, baseline_rate = _build_tree_structure(model, encoded_cols, X, y)
 

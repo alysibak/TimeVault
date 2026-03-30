@@ -21,6 +21,8 @@ interface DataRow {
   [key: string]: string | number;
   offence: string;
   count: number;
+  cat1?: string;
+  cat2?: string;
 }
 
 // Colours 
@@ -253,11 +255,20 @@ const RealChart = ({
   data: DataRow[];
   chartType: ChartType;
 }) => {
-  const primaryKey = Object.keys(data[0] || {}).find(
-    (k) => k !== "offence" && k !== "count"
-  );
+  const hasDoubleCat = data.length > 0 && "cat1" in data[0] && "cat2" in data[0];
 
-  if (!primaryKey || data.length === 0) {
+  const normalised: DataRow[] = hasDoubleCat
+    ? data.map((row) => ({
+        ...row,
+        _group: `${row.cat1}, ${row.cat2}`,
+      }))
+    : data;
+
+  const primaryKey = hasDoubleCat
+    ? "_group"
+    : Object.keys(data[0] || {}).find((k) => k !== "offence" && k !== "count");
+
+  if (!primaryKey || normalised.length === 0) {
     return (
       <div className="flex items-center justify-center h-full text-sm text-muted-foreground font-body">
         No data to display.
@@ -265,7 +276,7 @@ const RealChart = ({
     );
   }
 
-  const expandedData = data.flatMap((row) => {
+  const expandedData = normalised.flatMap((row) => {
     const offenceList = (row.offence as string).split(",").map((o) => o.trim()).filter(Boolean);
     if (offenceList.length <= 1) return [row];
     return offenceList.map((o) => ({
@@ -381,7 +392,15 @@ const RealChart = ({
   return (
     <ResponsiveContainer width="100%" height="100%">
       <BarChart data={grouped}>
-        <XAxis dataKey={primaryKey} tick={{ fontSize: 11 }} />
+        <XAxis
+          dataKey={primaryKey}
+          tick={{ fontSize: 10 }}
+          interval={0}
+          angle={grouped.length > 4 ? -35 : 0}
+          textAnchor={grouped.length > 4 ? "end" : "middle"}
+          height={grouped.length > 4 ? 80 : 30}
+          tickFormatter={(v) => String(v).length > 18 ? String(v).slice(0, 18) + "…" : String(v)}
+        />
         <YAxis tick={{ fontSize: 11 }} />
         <Tooltip />
         <Legend formatter={(value) => value.length > 25 ? value.slice(0, 25) + "…" : value} />
@@ -416,6 +435,14 @@ const Panel = ({
   const [chartType, setChartType] = useState<ChartType>("bar");
   const [fullscreen, setFullscreen] = useState(false);
 
+  const hasDoubleCats = data.length > 0 && "cat1" in data[0] && "cat2" in data[0];
+  const uniqueGroups = hasDoubleCats
+    ? new Set(data.map((d) => `${d.cat1}, ${d.cat2}`)).size
+    : (() => {
+        const pk = Object.keys(data[0] || {}).find((k) => k !== "offence" && k !== "count");
+        return pk ? new Set(data.map((d) => d[pk])).size : data.length;
+      })();
+
   const chartContent = (
     <>
       <div className="flex flex-col items-center mb-3">
@@ -446,8 +473,8 @@ const Panel = ({
       <ChartTypeSelector value={chartType} onChange={setChartType} />
 
       <div style={{ height: fullscreen
-        ? (chartType === "bar" && data.length > 8 ? `${Math.max(70 * window.innerHeight / 100, data.length * 36)}px` : "70vh")
-        : (chartType === "bar" && data.length > 8 ? `${Math.max(256, data.length * 36)}px` : "16rem")
+        ? (chartType === "bar" && uniqueGroups > 8 ? `${Math.min(Math.max(Math.round(70 * window.innerHeight / 100), uniqueGroups * 40), Math.round(90 * window.innerHeight / 100))}px` : "70vh")
+        : (chartType === "bar" && uniqueGroups > 8 ? `${Math.min(Math.max(320, uniqueGroups * 40), 600)}px` : "20rem")
       }}>
         {loading ? (
           <div className="flex items-center justify-center h-full gap-2 text-muted-foreground">
@@ -539,16 +566,16 @@ const CompareResults = () => {
     const cats = mode === "double" ? [cat1, cat2] : [cat1];
 
     cats.forEach((cat, index) => {
-      if (cat === "Enlistment Year") {
-        base.start = parseInt(searchParams.get(`timeStart${g}`) || "0");
-        base.end = parseInt(searchParams.get(`timeEnd${g}`) || "0");
-      } else if (cat === "Year of Birth") {
+      if (cat === "Enlistment Year" || cat === "Year of Birth") {
+        const isEnlistment = cat === "Enlistment Year";
+        const s = parseInt(searchParams.get(isEnlistment ? `timeStart${g}` : `ageStart${g}`) || "0");
+        const e = parseInt(searchParams.get(isEnlistment ? `timeEnd${g}` : `ageEnd${g}`) || "0");
         if (base.start !== undefined) {
-          base.start2 = parseInt(searchParams.get(`ageStart${g}`) || "0");
-          base.end2 = parseInt(searchParams.get(`ageEnd${g}`) || "0");
+          base.start2 = s;
+          base.end2 = e;
         } else {
-          base.start = parseInt(searchParams.get(`ageStart${g}`) || "0");
-          base.end = parseInt(searchParams.get(`ageEnd${g}`) || "0");
+          base.start = s;
+          base.end = e;
         }
       } else {
         const key = index === 0 ? "cat1Values" : "cat2Values";
@@ -679,7 +706,7 @@ const CompareResults = () => {
           reportType="Comparison"
           parameters={{ mode, cat1, cat2 }}
         />
-        <WireButton onClick={() => navigate("/compare")}>Adjust Comparison</WireButton>
+        <WireButton onClick={() => navigate(-1)}>Adjust Comparison</WireButton>
         <WireButton onClick={async () => {
           const el = document.getElementById("export-capture");
           let imageData: string | undefined;

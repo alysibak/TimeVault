@@ -72,7 +72,7 @@ function buildOffenceInsights(
   appliedFilters: { yearStart: string; yearEnd: string; ranks: string[]; units: string[]; offenceCodes: string[] }
 ): string[] {
   const insights: string[] = [];
-  const yearRange = `${appliedFilters.yearStart}–${appliedFilters.yearEnd}`;
+  const yearRange = `${appliedFilters.yearStart}-${appliedFilters.yearEnd}`;
 
   // ── Insight 1: Most common offence (from commonOffences) ──────────────────
   if (commonOffences.length > 0) {
@@ -192,11 +192,15 @@ const RealChart = ({
   chartType,
   primaryKey,
   visibleKeys,
+  yAxisLabel,
+  valueLabel,
 }: {
   data: any[];
   chartType: ChartType;
   primaryKey: string;
   visibleKeys?: string[];
+  yAxisLabel?: string;
+  valueLabel?: string;
 }) => {
   if (!data.length) {
     return (
@@ -261,7 +265,10 @@ const RealChart = ({
             {pieData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
           </Pie>
           <RechartsTooltip contentStyle={{ fontSize: 11, borderRadius: 4, borderColor: "hsl(var(--border))" }} />
-          <Legend wrapperStyle={{ fontSize: 11 }} formatter={(v) => v.length > 30 ? v.slice(0, 30) + "..." : v} />
+          <Legend wrapperStyle={{ fontSize: 11 }} formatter={(v: string) => {
+            const display = v === "value" && valueLabel ? valueLabel : v;
+            return display.length > 30 ? display.slice(0, 30) + "..." : display;
+          }} />
         </PieChart>
       </ResponsiveContainer>
     );
@@ -272,12 +279,25 @@ const RealChart = ({
       [primaryKey]: row[primaryKey],
       count: seriesKeys.reduce((sum, k) => sum + Number(row[k] || 0), 0),
     }));
+    const needsAngled = data.length > 4;
     return (
       <ResponsiveContainer width="100%" height="100%">
-        <ScatterChart>
+        <ScatterChart margin={{ left: yAxisLabel ? 15 : 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-          <XAxis dataKey={primaryKey} tick={{ fontSize: 11 }} />
-          <YAxis dataKey="count" tick={{ fontSize: 11 }} />
+          <XAxis
+            dataKey={primaryKey}
+            tick={{ fontSize: needsAngled ? 9 : 11 }}
+            interval={0}
+            angle={needsAngled ? -40 : 0}
+            textAnchor={needsAngled ? "end" : "middle"}
+            height={needsAngled ? 110 : 30}
+            tickFormatter={(v: string) => typeof v === "string" && v.length > 22 ? v.slice(0, 22) + "..." : v}
+          />
+          <YAxis
+            dataKey="count"
+            tick={{ fontSize: 11 }}
+            label={yAxisLabel ? { value: yAxisLabel, angle: -90, position: "insideLeft", style: { fontSize: 11, textAnchor: "middle", fill: "hsl(var(--muted-foreground))" }, offset: -5 } : undefined}
+          />
           <RechartsTooltip contentStyle={{ fontSize: 11, borderRadius: 4, borderColor: "hsl(var(--border))" }} />
           <Scatter data={scatterData} fill={COLORS[0]} />
         </ScatterChart>
@@ -286,14 +306,29 @@ const RealChart = ({
   }
 
   if (chartType === "line") {
+    const needsAngled = isSimple && data.length > 4;
     return (
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data}>
+        <LineChart data={data} margin={{ left: yAxisLabel ? 15 : 0, bottom: needsAngled ? 5 : 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-          <XAxis dataKey={primaryKey} tick={{ fontSize: 11 }} />
-          <YAxis tick={{ fontSize: 11 }} />
+          <XAxis
+            dataKey={primaryKey}
+            tick={{ fontSize: needsAngled ? 9 : 11 }}
+            interval={0}
+            angle={needsAngled ? -40 : 0}
+            textAnchor={needsAngled ? "end" : "middle"}
+            height={needsAngled ? 110 : 30}
+            tickFormatter={(v: string) => typeof v === "string" && v.length > 22 ? v.slice(0, 22) + "..." : v}
+          />
+          <YAxis
+            tick={{ fontSize: 11 }}
+            label={yAxisLabel ? { value: yAxisLabel, angle: -90, position: "insideLeft", style: { fontSize: 11, textAnchor: "middle", fill: "hsl(var(--muted-foreground))" }, offset: -5 } : undefined}
+          />
           <RechartsTooltip contentStyle={{ fontSize: 11, borderRadius: 4, borderColor: "hsl(var(--border))" }} />
-          <Legend wrapperStyle={{ fontSize: 11 }} formatter={(v) => v.length > 25 ? v.slice(0, 25) + "..." : v} />
+          <Legend wrapperStyle={{ fontSize: 11 }} formatter={(v: string) => {
+            const display = v === "value" && valueLabel ? valueLabel : v;
+            return display.length > 30 ? display.slice(0, 30) + "..." : display;
+          }} />
           {seriesKeys.map((k, i) => (
             <Line key={k} type="monotone" dataKey={k} stroke={COLORS[i % COLORS.length]}
               strokeWidth={2} dot={{ fill: COLORS[i % COLORS.length], r: 3 }} />
@@ -307,12 +342,22 @@ const RealChart = ({
   if (isSimple) {
     return (
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} layout="vertical" margin={{ left: 20 }}>
+        <BarChart data={data} layout="vertical" margin={{ left: 20, bottom: yAxisLabel ? 20 : 5 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-          <XAxis type="number" tick={{ fontSize: 10 }} />
-          <YAxis type="category" dataKey="name" tick={{ fontSize: 10 }} width={150} />
+          <XAxis
+            type="number"
+            tick={{ fontSize: 10 }}
+            label={yAxisLabel ? { value: yAxisLabel, position: "insideBottom", offset: -10, style: { fontSize: 11, fill: "hsl(var(--muted-foreground))" } } : undefined}
+          />
+          <YAxis
+            type="category"
+            dataKey="name"
+            tick={{ fontSize: 9 }}
+            width={180}
+            tickFormatter={(v) => String(v).length > 22 ? String(v).slice(0, 22) + "…" : String(v)}
+          />
           <RechartsTooltip contentStyle={{ fontSize: 11, borderRadius: 4, borderColor: "hsl(var(--border))" }} />
-          <Bar dataKey="value" radius={[0, 3, 3, 0]}>
+          <Bar dataKey="value" radius={[0, 3, 3, 0]} name={valueLabel || "value"}>
             {data.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
           </Bar>
         </BarChart>
@@ -322,12 +367,18 @@ const RealChart = ({
 
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <BarChart data={data}>
+      <BarChart data={data} margin={{ left: yAxisLabel ? 15 : 0 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
         <XAxis dataKey={primaryKey} tick={{ fontSize: 10 }} interval={0} angle={-15} textAnchor="end" height={50} />
-        <YAxis tick={{ fontSize: 10 }} />
+        <YAxis
+          tick={{ fontSize: 10 }}
+          label={yAxisLabel ? { value: yAxisLabel, angle: -90, position: "insideLeft", style: { fontSize: 11, textAnchor: "middle", fill: "hsl(var(--muted-foreground))" }, offset: -5 } : undefined}
+        />
         <RechartsTooltip contentStyle={{ fontSize: 11, borderRadius: 4, borderColor: "hsl(var(--border))" }} />
-        <Legend wrapperStyle={{ fontSize: 11 }} formatter={(v) => v.length > 25 ? v.slice(0, 25) + "..." : v} />
+        <Legend wrapperStyle={{ fontSize: 11 }} formatter={(v: string) => {
+          const display = v === "value" && valueLabel ? valueLabel : v;
+          return display.length > 25 ? display.slice(0, 25) + "..." : display;
+        }} />
         {seriesKeys.map((k, i) => (
           <Bar key={k} dataKey={k} stackId="a" fill={COLORS[i % COLORS.length]}
             radius={i === seriesKeys.length - 1 ? [3, 3, 0, 0] : undefined} />
@@ -400,23 +451,53 @@ const LoadingChart = () => (
 
 // - Main component -
 
+const FILTER_STORAGE_KEY = "offence_trends_filters";
+
+interface StoredFilters {
+  yearStart: string;
+  yearEnd: string;
+  ranks: string[];
+  units: string[];
+  offenceCodes: string[];
+}
+
+function loadSavedFilters(): StoredFilters | null {
+  try {
+    const raw = sessionStorage.getItem(FILTER_STORAGE_KEY);
+    if (raw) return JSON.parse(raw) as StoredFilters;
+  } catch { /* ignore corrupt data */ }
+  return null;
+}
+
 const CourtsMartialAnalysis = () => {
   const navigate = useNavigate();
+  const restored = useMemo(() => loadSavedFilters(), []);
 
-  // Filter state
-  const [yearStart, setYearStart] = useState("1914");
-  const [yearEnd, setYearEnd] = useState("1918");
-  const [ranks, setRanks] = useState<Set<string>>(new Set());
-  const [units, setUnits] = useState<Set<string>>(new Set());
-  const [offenceTypes, setOffenceTypes] = useState<Set<string>>(new Set());
+  // Filter state (restored from session if available)
+  const [yearStart, setYearStart] = useState(restored?.yearStart ?? "1914");
+  const [yearEnd, setYearEnd] = useState(restored?.yearEnd ?? "1918");
+  const [ranks, setRanks] = useState<Set<string>>(new Set(restored?.ranks ?? []));
+  const [units, setUnits] = useState<Set<string>>(new Set(restored?.units ?? []));
+  const [offenceTypes, setOffenceTypes] = useState<Set<string>>(new Set(restored?.offenceCodes ?? []));
 
   // Applied filters (only updated when Apply is clicked)
-const [appliedFilters, setAppliedFilters] = useState({
-    yearStart: "1914",
-    yearEnd: "1918",
-    ranks: [...RANKS],
-    units: [...UNIT_TYPES],
-    offenceCodes: [] as string[],
+const [appliedFilters, setAppliedFilters] = useState(() => {
+    if (restored) {
+      return {
+        yearStart: restored.yearStart,
+        yearEnd: restored.yearEnd,
+        ranks: restored.ranks.length > 0 ? restored.ranks : [...RANKS],
+        units: restored.units.length > 0 ? restored.units : [...UNIT_TYPES],
+        offenceCodes: restored.offenceCodes,
+      };
+    }
+    return {
+      yearStart: "1914",
+      yearEnd: "1918",
+      ranks: [...RANKS],
+      units: [...UNIT_TYPES],
+      offenceCodes: [] as string[],
+    };
 });
 
   // Data state
@@ -459,6 +540,7 @@ const [appliedFilters, setAppliedFilters] = useState({
       units: [],
       offenceCodes: [],
     });
+    sessionStorage.removeItem(FILTER_STORAGE_KEY);
   };
 
   // Fetch data when appliedFilters changes
@@ -478,12 +560,7 @@ const [appliedFilters, setAppliedFilters] = useState({
       }
       const result: TrendsData = await response.json();
       setData(result);
-      // Collect all offence keys across all years
-      const keys = new Set<string>();
-      result.trendsOverTime.forEach(row => {
-        Object.keys(row).forEach(k => { if (k !== "year") keys.add(k); });
-      });
-      setVisibleOffences(keys);
+      setVisibleOffences(new Set());
     } catch (e) {
       setError("Failed to connect to the server.");
     } finally {
@@ -497,13 +574,21 @@ const [appliedFilters, setAppliedFilters] = useState({
 
   // Apply button handler
 const handleApply = () => {
-    setAppliedFilters({
+    const applied = {
         yearStart,
         yearEnd,
         ranks: ranks.size === 0 ? rankOpts.map(r => r.id) : Array.from(ranks),
         units: units.size === 0 ? unitOpts.map(u => u.id) : Array.from(units),
         offenceCodes: Array.from(offenceTypes),
-    });
+    };
+    setAppliedFilters(applied);
+    sessionStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify({
+        yearStart,
+        yearEnd,
+        ranks: Array.from(ranks),
+        units: Array.from(units),
+        offenceCodes: Array.from(offenceTypes),
+    }));
 };
   // Derived display values
   const hasFilters = ranks.size > 0 || units.size > 0 || offenceTypes.size > 0 || yearStart !== "1914" || yearEnd !== "1918";
@@ -725,8 +810,8 @@ const handleApply = () => {
 
       {fullscreen === "top" && (
         <Overlay title={topTitle} onClose={() => setFullscreen(null)}>
-          <div style={{ height: topChartType === "bar" && commonOffences.length > 8 ? `${Math.max(70 * window.innerHeight / 100, commonOffences.length * 36)}px` : "70vh" }}>
-            {loading ? <LoadingChart /> : <RealChart data={commonOffences} chartType={topChartType} primaryKey="name" />}
+          <div style={{ height: topChartType === "bar" && commonOffences.length > 8 ? `${Math.max(70 * window.innerHeight / 100, commonOffences.length * 42)}px` : "70vh" }}>
+            {loading ? <LoadingChart /> : <RealChart data={commonOffences} chartType={topChartType} primaryKey="name" yAxisLabel="Number of Cases" valueLabel="Number of Cases" />}
           </div>
           <InsightBox items={topInsight} />
         </Overlay>
@@ -740,16 +825,16 @@ const handleApply = () => {
           <WireChartTypeSelector defaultType="bar" onChange={setTopChartType} />
           <ExpandBtn section="top" />
         </div>
-        <div style={{ height: topChartType === "bar" && commonOffences.length > 8 ? `${Math.max(320, commonOffences.length * 36)}px` : "20rem" }}>
-          {loading ? <LoadingChart /> : <RealChart data={commonOffences} chartType={topChartType} primaryKey="name" />}
+        <div style={{ height: topChartType === "bar" && commonOffences.length > 8 ? `${Math.max(320, commonOffences.length * 42)}px` : "20rem" }}>
+          {loading ? <LoadingChart /> : <RealChart data={commonOffences} chartType={topChartType} primaryKey="name" yAxisLabel="Number of Cases" valueLabel="Number of Cases" />}
         </div>
         <InsightBox items={topInsight} />
       </SectionBox>
 
       {fullscreen === "dist" && (
         <Overlay title={distTitle} onClose={() => setFullscreen(null)}>
-          <div style={{ height: distChartType === "bar" && distribution.length > 8 ? `${Math.max(70 * window.innerHeight / 100, distribution.length * 36)}px` : "70vh" }}>
-            {loading ? <LoadingChart /> : <RealChart data={distribution} chartType={distChartType} primaryKey="name" />}
+          <div style={{ height: distChartType === "bar" && distribution.length > 8 ? `${Math.max(70 * window.innerHeight / 100, distribution.length * 42)}px` : "70vh" }}>
+            {loading ? <LoadingChart /> : <RealChart data={distribution} chartType={distChartType} primaryKey="name" yAxisLabel="Share (%)" valueLabel="Share (%)" />}
           </div>
           <InsightBox items={distInsight} />
         </Overlay>
@@ -762,8 +847,8 @@ const handleApply = () => {
           <WireChartTypeSelector defaultType="pie" onChange={setDistChartType} />
           <ExpandBtn section="dist" />
         </div>
-        <div style={{ height: distChartType === "bar" && distribution.length > 8 ? `${Math.max(288, distribution.length * 36)}px` : "18rem" }}>
-          {loading ? <LoadingChart /> : <RealChart data={distribution} chartType={distChartType} primaryKey="name" />}
+        <div style={{ height: distChartType === "bar" && distribution.length > 8 ? `${Math.max(288, distribution.length * 42)}px` : "18rem" }}>
+          {loading ? <LoadingChart /> : <RealChart data={distribution} chartType={distChartType} primaryKey="name" yAxisLabel="Share (%)" valueLabel="Share (%)" />}
         </div>
         <InsightBox items={distInsight} />
       </SectionBox>
@@ -771,7 +856,7 @@ const handleApply = () => {
       {fullscreen === "trends" && (
         <Overlay title={trendsTitle} onClose={() => setFullscreen(null)}>
           <div style={{ height: trendsChartType === "bar" && trendsOverTime.length > 8 ? `${Math.max(70 * window.innerHeight / 100, trendsOverTime.length * 36)}px` : "70vh" }}>
-            {loading ? <LoadingChart /> : <RealChart data={trendsOverTime} chartType={trendsChartType} primaryKey="year" visibleKeys={Array.from(visibleOffences)} />}
+            {loading ? <LoadingChart /> : <RealChart data={trendsOverTime} chartType={trendsChartType} primaryKey="year" visibleKeys={Array.from(visibleOffences)} yAxisLabel="Number of Cases" />}
           </div>
           <InsightBox items={trendsInsight} />
         </Overlay>
@@ -801,7 +886,7 @@ const handleApply = () => {
           ))}
         </div>
         <div style={{ height: trendsChartType === "bar" && trendsOverTime.length > 8 ? `${Math.max(256, trendsOverTime.length * 36)}px` : "16rem" }}>
-          {loading ? <LoadingChart /> : <RealChart data={trendsOverTime} chartType={trendsChartType} primaryKey="year" visibleKeys={Array.from(visibleOffences)} />}
+          {loading ? <LoadingChart /> : <RealChart data={trendsOverTime} chartType={trendsChartType} primaryKey="year" visibleKeys={Array.from(visibleOffences)} yAxisLabel="Number of Cases" />}
         </div>
         <InsightBox items={trendsInsight} />
       </SectionBox>
@@ -809,7 +894,7 @@ const handleApply = () => {
       {fullscreen === "breakdown" && (
         <Overlay title={bdTitle} onClose={() => setFullscreen(null)}>
           <div style={{ height: breakdownChartType === "bar" && byGroupData.length > 8 ? `${Math.max(70 * window.innerHeight / 100, byGroupData.length * 36)}px` : "70vh" }}>
-            {loading ? <LoadingChart /> : <RealChart data={byGroupData} chartType={breakdownChartType} primaryKey="group" />}
+            {loading ? <LoadingChart /> : <RealChart data={byGroupData} chartType={breakdownChartType} primaryKey="group" yAxisLabel="Number of Cases" />}
           </div>
           <InsightBox items={bdInsight} />
         </Overlay>
@@ -841,7 +926,7 @@ const handleApply = () => {
           ))}
         </div>
         <div style={{ height: breakdownChartType === "bar" && byGroupData.length > 8 ? `${Math.max(256, byGroupData.length * 36)}px` : "16rem" }}>
-          {loading ? <LoadingChart /> : <RealChart data={byGroupData} chartType={breakdownChartType} primaryKey="group" />}
+          {loading ? <LoadingChart /> : <RealChart data={byGroupData} chartType={breakdownChartType} primaryKey="group" yAxisLabel="Number of Cases" />}
         </div>
         <InsightBox items={bdInsight} />
       </SectionBox>
