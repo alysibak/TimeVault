@@ -31,6 +31,19 @@ function downloadPNG(imageData: string, source: string) {
   document.body.removeChild(link);
 }
 
+function pdfSafe(text: string): string {
+  return text
+    .replace(/\u2264/g, "<=")   // ≤
+    .replace(/\u2265/g, ">=")   // ≥
+    .replace(/\u00d7/g, "x")    // ×
+    .replace(/\u221e/g, "Infinity") // ∞
+    .replace(/\u2013/g, "-")    // en dash
+    .replace(/\u2014/g, "-")    // em dash
+    .replace(/\u2019/g, "'")    // right single quote
+    .replace(/\u201c/g, '"')    // left double quote
+    .replace(/\u201d/g, '"');   // right double quote
+}
+
 async function downloadPDF(data: ExportPayload, source: string) {
   const doc = new jsPDF();
   const pw = doc.internal.pageSize.getWidth();
@@ -61,7 +74,7 @@ async function downloadPDF(data: ExportPayload, source: string) {
   doc.setTextColor(26, 26, 26);
   doc.setFontSize(18);
   doc.setFont("helvetica", "bold");
-  const titleLines = doc.splitTextToSize(data.title, cw);
+  const titleLines = doc.splitTextToSize(pdfSafe(data.title), cw);
   doc.text(titleLines, margin, y);
   y += titleLines.length * 8 + 2;
 
@@ -69,7 +82,7 @@ async function downloadPDF(data: ExportPayload, source: string) {
     doc.setTextColor(100, 100, 100);
     doc.setFontSize(11);
     doc.setFont("helvetica", "normal");
-    doc.text(data.subtitle, margin, y);
+    doc.text(pdfSafe(data.subtitle), margin, y);
     y += 7;
   }
 
@@ -145,7 +158,7 @@ async function downloadPDF(data: ExportPayload, source: string) {
   doc.setFont("helvetica", "normal");
 
   data.insights.forEach((insight, i) => {
-    const lines = doc.splitTextToSize(`${i+1}.  ${insight}`, cw - 5);
+    const lines = doc.splitTextToSize(`${i+1}.  ${pdfSafe(insight)}`, cw - 5);
     checkPage(lines.length * 5 + 4);
     doc.text(lines, margin, y);
     y += lines.length * 5 + 4;
