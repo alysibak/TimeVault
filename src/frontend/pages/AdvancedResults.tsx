@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { HelpFloatMenu } from "@/components/HelpFloatMenu";
 import { OffenceDistributionChart, TopPatternLiftsChart, ConditionalHeatmap, PerCapitaStackedChart, generateKeyFindings, computeModelMetrics, type HeatmapViewMode } from "@/components/NaiveBayesViz";
 import lrResults from "@/data/logistic_regression_results.json";
+import dtResults from "@/data/decision_tree_results.json";
 import { VerticalTree, HorizontalTree, ExpandedContext, type TreeNode } from "@/components/DecisionTreeViz";
 
 // Mapping from display names (URL params) to backend feature keys
@@ -71,13 +72,167 @@ const methodInfo: Record<string, { label: string; subtitle: string; technical: s
   naive_bayes: { label: "Naive Bayes", subtitle: "Pattern Discovery by Offence", technical: "Naive Bayes Pattern Discovery" },
 };
 
-const treeFindings = [
-  "Rank is the strongest predictor of court martial. Privates have a significantly higher court martial rate (2.8%) compared to all other ranks (0.4%).",
-  "Among Privates, enlistment year is the next most important factor. Early enlisters (1914-1915) had higher rates than later enlisters.",
-  "Occupation plays a role within early-enlisting Privates. Agriculture workers had the highest rate at 5.2%.",
-  "Marital status shows that single Privates were more likely to be court-martialled than married ones.",
-  "Officers and senior NCOs rarely appear in court martial records regardless of other demographic factors.",
-];
+// ── Types ─────────────────────────────────────────────────────────────────────
+
+type DtTreeNode = {
+  rate: number;
+  samples: number;
+  label?: string;
+  ratio?: number;
+  question?: string;
+  yes?: DtTreeNode;
+  no?: DtTreeNode;
+};
+
+type DtResults = {
+  tree_structure: DtTreeNode;
+  baseline_rate: number;
+  findings: string[];
+  metrics: { precision: number; recall: number; accuracy: number };
+  model_info: { features: string[]; train_size: number; test_size: number; max_depth: number; min_samples_leaf: number };
+};
+
+// ── buildTreeFindings ─────────────────────────────────────────────────────────
+// Traverses the structured tree_structure JSON from dtResults rather than
+// parsing the raw text tree_lines. Uses recursive helpers to collect nodes,
+// leaves, and feature depths.
+
+function buildTreeFindings(dt: DtResults): string[] {
+  const findings: string[] = [];
+  const root = dt.tree_structure;
+  const baseline = dt.baseline_rate;
+
+  // Collect ALL nodes via DFS
+  function collectNodes(node: DtTreeNode): DtTreeNode[] {
+    const acc: DtTreeNode[] = [node];
+    if (node.yes) acc.push(...collectNodes(node.yes));
+    if (node.no)  acc.push(...collectNodes(node.no));
+    return acc;
+  }
+
+  // Collect leaf nodes only (no children)
+  function collectLeaves(node: DtTreeNode): DtTreeNode[] {
+    if (!node.yes && !node.no) return [node];
+    const acc: DtTreeNode[] = [];
+    if (node.yes) acc.push(...collectLeaves(node.yes));
+    if (node.no)  acc.push(...collectLeaves(node.no));
+    return acc;
+  }
+
+  // Walk the tree collecting split features with their depth of first appearance
+  function collectFeatures(node: DtTreeNode, depth = 0): { feature: string; depth: number }[] {
+    if (!node.question) return [];
+    const feature = node.question.replace(/\s*(<=|=|>=)\s*.+\??$/, "").trim();
+    return [
+      { feature, depth },
+      ...(node.yes ? collectFeatures(node.yes, depth + 1) : []),
+      ...(node.no  ? collectFeatures(node.no,  depth + 1) : []),
+    ];
+  }
+
+  const leaves = collectLeaves(root);
+  const featureOccurrences = collectFeatures(root);
+
+  // ── Finding 1: Root split — most important feature ────────────────────────
+  if (root.question) {
+    const feature = root.question.replace(/\s*(<=|=|>=)\s*.+\??$/, "").trim();
+    if (root.yes && root.no) {
+      const high = Math.max(root.yes.rate, root.no.rate);
+      const low  = Math.min(root.yes.rate, root.no.rate);
+      const ratio = low > 0 ? (high / low).toFixed(1) : "∞";
+      findings.push(
+        `${feature} is the strongest predictor — as the root split it produces the largest single separation in court martial rates (${high}% vs ${low}%, a ${ratio}× difference).`
+      );
+    }
+  }
+
+  // ── Finding 2: Leaf rate range and spread ────────────────────────────────
+  const leafRates = leaves.map(l => l.rate).sort((a, b) => a - b);
+  if (leafRates.length >= 2) {
+    const minRate = leafRates[0];
+    const maxRate = leafRates[leafRates.length - 1];
+    const spread  = (maxRate - minRate).toFixed(1);
+    const ratio   = minRate > 0 ? (maxRate / minRate).toFixed(0) : null;
+    const ratioClause = ratio
+      ? ` — approximately ${ratio}× higher at the extreme than the lowest-risk group`
+      : "";
+    findings.push(
+      `Court martial rates across the ${leaves.length} leaf segments span ${spread} percentage points ` +
+      `(${minRate}% to ${maxRate}%)${ratioClause}, showing that specific feature combinations produce dramatically different outcomes.`
+    );
+  }
+
+  // ── Finding 3: Highest- and lowest-risk leaves using ratio labels ─────────
+  const labelledLeaves = leaves.filter(l => l.ratio !== undefined);
+  if (labelledLeaves.length > 0) {
+    const sorted = [...labelledLeaves].sort((a, b) => b.ratio! - a.ratio!);
+    const highest = sorted[0];
+    const lowest  = sorted[sorted.length - 1];
+
+    if (highest.ratio !== undefined && highest.ratio > 1) {
+      findings.push(
+        `The highest-risk profile is ${highest.ratio.toFixed(1)}× more likely to result in a court martial than the average soldier ` +
+        `(${highest.rate}% vs ${baseline}% baseline), based on ${highest.samples.toLocaleString()} soldiers matching that profile.`
+      );
+    }
+    if (lowest.ratio !== undefined && lowest.ratio < 1) {
+      findings.push(
+        `The lowest-risk profile is ${(1 / lowest.ratio).toFixed(1)}× less likely than average to face a court martial ` +
+        `(${lowest.rate}% vs ${baseline}% baseline), across ${lowest.samples.toLocaleString()} soldiers.`
+      );
+    }
+  }
+
+  // ── Finding 4: Feature depth ranking ─────────────────────────────────────
+  const firstDepth: Record<string, number> = {};
+  const featureCount: Record<string, number> = {};
+  featureOccurrences.forEach(({ feature, depth }) => {
+    if (firstDepth[feature] === undefined || depth < firstDepth[feature]) {
+      firstDepth[feature] = depth;
+    }
+    featureCount[feature] = (featureCount[feature] ?? 0) + 1;
+  });
+
+  const rankedFeatures = Object.entries(firstDepth)
+    .sort(([, a], [, b]) => a - b)
+    .map(([f]) => `${f} (used ${featureCount[f]} time${featureCount[f] > 1 ? "s" : ""})`);
+
+  if (rankedFeatures.length > 0) {
+    findings.push(
+      `Features in order of first split depth: ${rankedFeatures.join(", ")}. ` +
+      `Features appearing earlier in the tree account for more variance in court martial outcomes.`
+    );
+  }
+
+  // ── Finding 5: Sample coverage — largest vs smallest leaf ─────────────────
+  const leafBySamples = [...leaves].sort((a, b) => b.samples - a.samples);
+  const largest  = leafBySamples[0];
+  const smallest = leafBySamples[leafBySamples.length - 1];
+  const totalSamples = root.samples;
+
+  if (largest && smallest) {
+    const largestPct  = ((largest.samples  / totalSamples) * 100).toFixed(1);
+    const smallestPct = ((smallest.samples / totalSamples) * 100).toFixed(1);
+    findings.push(
+      `The largest leaf group covers ${largest.samples.toLocaleString()} soldiers (${largestPct}% of the dataset) ` +
+      `with a court martial rate of ${largest.rate}%, while the smallest covers only ` +
+      `${smallest.samples.toLocaleString()} (${smallestPct}%) at ${smallest.rate}% — ` +
+      `highlighting that rare high-risk profiles are also small in population.`
+    );
+  }
+
+  // ── Finding 6: Low-risk leaf count (below baseline) ──────────────────────
+  const lowLeaves = leaves.filter(l => l.rate < baseline);
+  if (lowLeaves.length > 0) {
+    const avgLow = (lowLeaves.reduce((s, l) => s + l.rate, 0) / lowLeaves.length).toFixed(2);
+    findings.push(
+      `${lowLeaves.length} of ${leaves.length} leaf segments fall below the ${baseline}% baseline, ` +
+      `averaging ${avgLow}%. These branches represent soldier profiles where court martial proceedings were exceptionally rare.`
+    );
+  }
+
+  return findings;
+}
 
 type TreeNodeData = {
     label: string;
@@ -305,6 +460,7 @@ const AdvancedResults = () => {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [showDetails, setShowModelDetails] = useState(false);
+  const [liveDtResults, setLiveDtResults] = useState<typeof dtResults>(dtResults);
   const [coeffLabelSide, setCoeffLabelSide] = useState<"left"|"right">("left");
   const [coeffSort, setCoeffSort]  = useState<"magnitude"|"positive"|"negative">("magnitude");
 
@@ -367,34 +523,22 @@ const AdvancedResults = () => {
   const featureLabelUpper = (f: string) => f === "rank" ? "RANK" : f === "unit_type" ? "UNIT TYPE" : "ENLISTMENT YEAR";
   const info = methodInfo[method] || methodInfo.decision_tree;
 
-  // Fetch decision tree results from the Flask API
+  // Fetch the freshly overwritten JSON from public/data/ each time results are shown
   useEffect(() => {
     if (method !== "decision_tree") return;
-    setTreeLoading(true);
-    setTreeError(null);
-    const featParam = selectedFeatures ? `?features=${encodeURIComponent(selectedFeatures.join(","))}` : "";
-    fetch(`http://localhost:5001/api/decision-tree${featParam}`)
-      .then((res) => {
-        if (!res.ok) throw new Error(`Server returned ${res.status}`);
-        return res.json();
-      })
-      .then((data) => {
-        setFetchedTreeLines(data.tree_lines);
-        setFetchedTreeStructure(data.tree_structure ?? null);
-        setFetchedFindings(data.findings);
-        setFetchedMetrics(data.metrics);
-        setFetchedModelInfo(data.model_info);
-        setEncodingGuide(data.encoding_guide ?? null);
-      })
-      .catch((err) => setTreeError(err.message))
-      .finally(() => setTreeLoading(false));
+    fetch(`/data/decision_tree_results.json?t=${Date.now()}`)
+      .then(r => r.json())
+      .then(data => setLiveDtResults(data))
+      .catch(() => {}); // silently keep the bundled fallback
   }, [method]);
 
-  // Use fetched data when available, otherwise fall back to hardcoded defaults
-  const displayTreeLines = fetchedTreeLines ?? treeFindings;
-  const displayFindings = fetchedFindings ?? treeFindings;
-  const displayMetrics = fetchedMetrics ?? { precision: 78, recall: 72, accuracy: 85 };
-  const displayModelInfo = fetchedModelInfo ?? { train_size: 48000, test_size: 12000, max_depth: 5, min_samples_leaf: 50, features: [] };
+  const displayTreeLines = liveDtResults.tree_lines ?? [];
+  const displayTreeStructure = (liveDtResults.tree_structure ?? null) as TreeNode | null;
+  const displayMetrics = liveDtResults.metrics ?? {precision: 78, recall: 72, accuracy: 85};
+  const displayModelInfo = liveDtResults.model_info ??
+    {train_size: 48000, test_size: 12000, max_depth: 5, min_samples_leaf: 50, features: []};
+  const encodingGuide = (liveDtResults.encoding_guide ?? null) as Record<string, Record<string, number>> | null;
+  const baselineRate = (liveDtResults as Record<string, unknown>).baseline_rate as number | undefined;
 
   const displayFeatures  = selectedFeatures ?? lrResults.features_used ?? allAvailableFeatures;
   const excludedFeatures = allAvailableFeatures.filter(f => !displayFeatures.includes(f));
@@ -406,9 +550,15 @@ const AdvancedResults = () => {
   });
   const maxCoeff = filteredCoeffs.length > 0
       ? Math.max(...filteredCoeffs.map(c => Math.abs(c.value)))  : 1;
+
+  // Build findings from structured JSON tree
+  const treeFindings = buildTreeFindings(liveDtResults as unknown as DtResults);
+  const displayFindings = treeFindings;
+
   const regressionFindings = buildRegressionFindings(
     filteredCoeffs, displayFeatures, excludedFeatures
   );
+  // const bayesFindings = buildBayesFindings(confusionMatrix,offenceLabels);
   const filteredRefCats = Object.fromEntries(
     Object.entries(lrResults.model_details.reference_categories)
       .filter(([k]) => displayFeatures.some(f => f.toLowerCase() === k || k.startsWith(f.toLowerCase())))
@@ -445,55 +595,104 @@ const AdvancedResults = () => {
         <>
         <div id="export-capture">
           <ExpandableViz label="DECISION TREE" filterLabel={`Features: ${(selectedFeatures ?? displayFeatures).join(", ")}`}>
-            <div className="flex items-center gap-1.5 mb-4">
-              <span className="text-xs text-muted-foreground font-body mr-1">Display:</span>
-              {([
-                { id: "vertical" as const, icon: AlignVerticalSpaceAround, tip: "Vertical" },
-                { id: "horizontal" as const, icon: AlignHorizontalSpaceAround, tip: "Horizontal" },
-                { id: "text" as const, icon: Code, tip: "Text" },
-              ]).map(({ id, icon: Icon, tip }) => (
-                <button
-                  key={id}
-                  onClick={() => setTreeView(id)}
-                  title={tip}
-                  className={cn(
-                    "p-1.5 rounded-md border text-xs font-body transition-colors flex items-center gap-1",
-                    treeView === id
-                      ? "bg-olive text-parchment border-olive shadow-sm"
-                      : "bg-card border-border text-muted-foreground hover:bg-secondary"
-                  )}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">{tip}</span>
-                </button>
-              ))}
+
+            {/* ── Intro + baseline ── */}
+            <div className="mb-5 space-y-3">
+              <p className="text-sm font-body text-muted-foreground leading-relaxed">
+                This tree shows how the model splits soldiers into subgroups based on their characteristics.
+                Each question divides the group further. The final nodes show the <span className="font-semibold text-foreground">court martial rate</span> for
+                that subgroup, compared to the overall average.
+              </p>
+
+              {/* ── Baseline + colour legend ── */}
+              <div className="px-4 py-3 rounded-md bg-secondary/60 border border-border/50 space-y-2.5">
+                {baselineRate != null && (
+                  <p className="text-sm font-body text-muted-foreground leading-relaxed">
+                    Out of all{" "}
+                    {displayModelInfo.train_size + displayModelInfo.test_size > 0
+                      ? <span className="font-semibold text-foreground">{(displayModelInfo.train_size + displayModelInfo.test_size).toLocaleString()}</span>
+                      : ""}{" "}
+                    soldiers in the dataset, <span className="font-mono font-bold text-foreground">{baselineRate}%</span> were court-martialled.
+                    This is the <span className="font-semibold text-foreground">average</span> that each leaf node is compared against.
+                  </p>
+                )}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-body">
+                  <span className="text-muted-foreground font-semibold">Likelihood of being court-martialled compared to the {baselineRate != null ? `${baselineRate}%` : ""} average:</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded-sm bg-rust/20 border border-rust/40" />
+                    <span className="text-muted-foreground">2×+ more likely</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded-sm bg-gold/20 border border-gold/40" />
+                    <span className="text-muted-foreground">1.3–2× more likely</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded-sm bg-card border border-border" />
+                    <span className="text-muted-foreground">Similar to average</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded-sm bg-olive/20 border border-olive/40" />
+                    <span className="text-muted-foreground">1.4–3× less likely</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded-sm bg-teal/20 border border-teal/40" />
+                    <span className="text-muted-foreground">3×+ less likely</span>
+                  </span>
+                </div>
+              </div>
             </div>
 
-            {treeLoading && <p className="text-muted-foreground text-sm font-body py-8 text-center">Training model…</p>}
-            {treeError && <p className="text-red-500 text-sm font-body py-4">Failed to load: {treeError}</p>}
-
-            {!treeLoading && !treeError && fetchedTreeStructure && treeView === "vertical" && (
-              <VerticalTree root={fetchedTreeStructure} />
-            )}
-            {!treeLoading && !treeError && fetchedTreeStructure && treeView === "horizontal" && (
-              <HorizontalTree root={fetchedTreeStructure} />
-            )}
-
-            {!treeLoading && !treeError && (treeView === "text" || !fetchedTreeStructure) && (
-              <div className="bg-secondary/50 rounded-sm p-6 font-mono text-xs sm:text-sm leading-relaxed whitespace-pre overflow-x-auto">
-                {displayTreeLines.map((line, i) => (
-                  <div key={i} className={line.includes("court_martial") || line.includes("Court martial") ? "text-foreground" : "text-muted-foreground"}>
-                    {line}
-                  </div>
+            {/* ── View toggle buttons ── */}
+            <div className="flex items-center justify-between flex-wrap gap-2 mb-4">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-muted-foreground font-body mr-1">Display:</span>
+                {([
+                  { id: "vertical" as const, icon: AlignVerticalSpaceAround, tip: "Vertical" },
+                  { id: "horizontal" as const, icon: AlignHorizontalSpaceAround, tip: "Horizontal" },
+                  { id: "text" as const, icon: Code, tip: "Text" },
+                ]).map(({ id, icon: Icon, tip }) => (
+                  <button
+                    key={id}
+                    onClick={() => setTreeView(id)}
+                    title={tip}
+                    className={cn(
+                      "p-1.5 rounded-md border text-xs font-body transition-colors flex items-center gap-1",
+                      treeView === id
+                        ? "bg-olive text-parchment border-olive shadow-sm"
+                        : "bg-card border-border text-muted-foreground hover:bg-secondary"
+                    )}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">{tip}</span>
+                  </button>
                 ))}
+              </div>
+              {treeView !== "text" && (
+                <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-olive/10 border border-olive/25">
+                  <span className="inline-block w-4 h-4 rounded-full bg-olive/30 border-2 border-olive/50 flex-shrink-0" />
+                  <span className="text-sm font-body text-foreground/80">
+                    <span className="font-semibold">Interactive:</span> Click any coloured circle to expand or collapse its branches
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {displayTreeStructure && treeView === "vertical" && <VerticalTree root={displayTreeStructure} />}
+            {displayTreeStructure && treeView === "horizontal" && <HorizontalTree root={displayTreeStructure} />}
+
+            {(treeView === "text" || !displayTreeStructure) && (
+              <div className="bg-secondary/50 rounded-sm p-6 font-mono text-xs sm:text-sm leading-relaxed whitespace-pre overflow-x-auto">
+                {displayTreeLines.map((line, i) =>
+                  <div key={i} className={line.includes("court_martial") || line.includes("Court martial") ? "text-foreground" : "text-muted-foreground"}>{line}</div>
+                )}
               </div>
             )}
 
-            <p className="text-xs text-muted-foreground font-body mt-3 italic">
-              {treeView === "text"
+            <p className="text-xs text-muted-foreground font-body mt-3 italic leading-relaxed">{
+              treeView === "text"
                 ? "Read top to bottom. Each branch splits soldiers into subgroups based on the feature that best separates court-martialled from non-court-martialled soldiers."
-                : "Follow each branch from top to bottom. Percentages show the court martial rate at each node. Scroll to explore the full tree."}
-            </p>
+                : "Each question node splits soldiers into two groups based on one characteristic. \"Yes\" follows the left/top branch, \"No\" follows the right/bottom branch. Leaf nodes show the court martial rate and how it compares to the overall average."
+            }</p>
           </ExpandableViz>
           </div>
 
@@ -539,64 +738,101 @@ const AdvancedResults = () => {
               </WireBox>
           </div>
 
-          {encodingGuide && Object.keys(encodingGuide).length > 0 && (
-            <div className="mt-8">
+          {encodingGuide && Object.keys(encodingGuide).length > 0 && <div className="mt-8">
             <WireBox dashed={false} accent="teal" label="HOW TO READ THE TREE">
               <div className="space-y-4 text-sm font-body">
                 <p className="text-muted-foreground leading-relaxed">
-                  Each split in the tree asks <span className="font-semibold text-foreground">&ldquo;Is feature &le; value?&rdquo;</span> Categorical features like Rank or Birthplace are converted to numbers in alphabetical order. The <span className="text-olive font-semibold">Yes</span> branch includes all categories with a code <strong>at or below</strong> the threshold; the <span className="text-rust font-semibold">No</span> branch includes everything above it.
+                  Each split in the tree asks <span className="font-semibold text-foreground">&ldquo;Is feature &le; value?&rdquo;</span> Categorical features like Rank or Birthplace are converted to numbers in alphabetical order.
+                  The <span className="text-olive font-semibold">Yes</span> branch includes all categories with a code <strong>at or below</strong> the threshold; the <span className="text-rust font-semibold">No</span> branch includes everything above it.
                 </p>
-
                 <p className="text-muted-foreground leading-relaxed">
-                  <span className="font-semibold text-foreground">Numerical features</span> like Enlistment Year and Birth Year are already numbers, so their splits are straightforward. For example, <span className="font-semibold text-foreground">&ldquo;Enlistment Year &le; 1916&rdquo;</span> means soldiers who enlisted in 1916 or earlier go to the <span className="text-olive font-semibold">Yes</span> branch, and those who enlisted after 1916 go to the <span className="text-rust font-semibold">No</span> branch.
+                  <span className="font-semibold text-foreground">Numerical features</span> like Enlistment Year and Birth Year are already numbers, so their splits are straightforward.
+                  For example, <span className="font-semibold text-foreground">&ldquo;Enlistment Year &le; 1916&rdquo;</span> means soldiers who enlisted in 1916 or earlier go to the <span className="text-olive font-semibold">Yes</span> branch, and those who enlisted after 1916 go to the <span className="text-rust font-semibold">No</span> branch.
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {Object.entries(encodingGuide).map(([feature, mapping]) => (
+                  {Object.entries(encodingGuide).map(([feature, mapping]) =>
                     <div key={feature} className="bg-secondary/40 rounded-md p-3">
                       <p className="font-semibold text-foreground mb-2">{feature}</p>
                       <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
                         <span className="text-muted-foreground font-mono font-bold">Code</span>
                         <span className="text-muted-foreground font-bold">Value</span>
-                        {Object.entries(mapping)
-                          .sort(([,a], [,b]) => a - b)
-                          .map(([label, code]) => (
-                            <React.Fragment key={label}>
-                              <span className="font-mono text-teal">{code}</span>
-                              <span className="text-foreground">{label}</span>
-                            </React.Fragment>
-                          ))}
+                        {Object.entries(mapping).sort(([,a],[,b]) => a - b).map(([label, code]) =>
+                          <React.Fragment key={label}>
+                            <span className="font-mono text-teal">{code}</span>
+                            <span className="text-foreground">{label}</span>
+                          </React.Fragment>
+                        )}
                       </div>
                     </div>
-                  ))}
+                  )}
                 </div>
-
-                <p className="text-xs text-muted-foreground italic">
-                  Example: &ldquo;Rank &le; 0&rdquo; means the Yes branch contains only the category coded 0. Check the tables above to see which category that is. For a full explanation, see the User Manual.
-                </p>
+                <p className="text-xs text-muted-foreground italic">Example: &ldquo;Rank &le; 0&rdquo; means the Yes branch contains only the category coded 0. Check the tables above to see which category that is. For a full explanation, see the User Manual.</p>
               </div>
             </WireBox>
-            </div>
-          )}
+          </div>}
 
           <WireBox dashed={false} label="HOW THIS ANALYSIS WORKS">
               <div className="space-y-3 text-xs font-body text-muted-foreground leading-relaxed">
                 <p>
                   A decision tree is a supervised classification algorithm. The model examines every selected feature and every possible split point, choosing the one that best separates court-martialled from non-court-martialled soldiers. This "best split" is measured using <span className="font-semibold text-foreground">Gini impurity</span>, a metric that quantifies how mixed a group is. A pure group (all court-martialled or all not) has a Gini of 0; a perfectly mixed group has a Gini of 0.5.
                 </p>
-
                 <p>
-                  After the first split, the algorithm repeats the process on each resulting subgroup, building a tree of if-then rules. The tree grows until it reaches a maximum depth (here, 5 levels) or a subgroup becomes too small to split further. Features appearing higher in the tree are more important predictors overall.
+                  After the first split, the algorithm repeats the process on each resulting subgroup, building a tree of if-then rules. The tree grows until it reaches a maximum depth (here, {displayModelInfo.max_depth} levels) or a subgroup becomes too small to split further (minimum {displayModelInfo.min_samples_leaf} soldiers per leaf). Features appearing higher in the tree are more important predictors overall.
                 </p>
                 <p>
-                    Each leaf node shows the <span className="font-semibold text-foreground">court martial rate</span> for soldiers who match all conditions along that branch. For example, a leaf reading "5.2%" means 5.2% of soldiers in that specific subgroup were court-martialled, roughly 3x the overall rate.
+                  <span className="font-semibold text-foreground">Reading the tree:</span> The tree is interactive — click any decision node to expand or collapse its branches. Each decision node asks a yes/no question about a single feature (e.g. "Rank ≤ Private?" or "Occupation = Labourer?"). Follow the "Yes" or "No" branch to see how the group is further divided. Categorical features like birthplace and occupation use <span className="font-semibold text-foreground">one-hot encoding</span>, so each split asks whether a soldier belongs to one specific category.
                 </p>
                 <p>
-                  Because only about 1.7% of soldiers in the dataset were court-martialled, the model applies <span className="font-semibold text-foreground">balanced class weighting</span>. Each court-martialled soldier is weighted approximately 59x more than a non-court-martialled one during training. Without this, the model would simply predict "not court-martialled" for everyone and still achieve 98% accuracy, while being useless for identifying actual patterns.
+                  <span className="font-semibold text-foreground">Leaf nodes</span> are the final outcomes. Each one shows the court martial rate for soldiers who match all conditions along that path, along with how that rate compares to the overall baseline{baselineRate != null ? ` of ${baselineRate}%` : ""}. Leaves are colour-coded: <span className="text-rust font-semibold">red</span> for groups with much higher risk than average, <span className="text-gold font-semibold">amber</span> for moderately higher, <span className="text-olive font-semibold">green</span> for lower risk, and <span className="text-teal font-semibold">teal</span> for much lower risk.
+                </p>
+                <p>
+                  Because only about {baselineRate ?? "1.6"}% of soldiers in the dataset were court-martialled, the model applies <span className="font-semibold text-foreground">balanced class weighting</span> during training. Without this, the model would simply predict "not court-martialled" for everyone and still achieve ~98% accuracy, while being useless for identifying actual patterns.
                 </p>
                 <p>
                     The tree is trained on 80% of the data and tested on the remaining 20% to verify that the patterns it finds generalize to unseen soldiers, rather than simply memorizing the training set.
                 </p>
+              </div>
+            </WireBox>
+
+            <WireBox dashed={false} label="HOW THE MODEL HANDLES DIFFERENT DATA TYPES">
+              <div className="space-y-3 text-xs font-body text-muted-foreground leading-relaxed">
+                <p>
+                  The features in this dataset fall into three categories, and each is handled differently by the model:
+                </p>
+
+                <div className="space-y-3 pl-1">
+                  <div className="border-l-2 border-olive/30 pl-3">
+                    <p className="font-semibold text-foreground text-[11px] mb-1">Numerical features (Enlistment Year, Birth Year)</p>
+                    <p>These are already numbers, so the model can use them directly. Splits appear as threshold questions like <span className="font-mono text-foreground">"Enlistment Year ≤ 1916?"</span> — soldiers who enlisted in 1916 or earlier go one way, later enlisters go the other.</p>
+                  </div>
+
+                  <div className="border-l-2 border-gold/30 pl-3">
+                    <p className="font-semibold text-foreground text-[11px] mb-1">Ordinal feature (Rank)</p>
+                    <p>Rank has a natural military hierarchy. The model preserves this order by converting each rank to a number based on its position, so that splits like <span className="font-mono text-foreground">"Rank ≤ Private?"</span> meaningfully separate lower ranks from higher ones. The hierarchy used is:</p>
+                    <div className="flex flex-wrap items-center gap-x-1 gap-y-1 mt-2">
+                      {["Private", "Corporal", "Sergeant", "Lieutenant", "Captain", "Major", "Colonel", "General"].map((rank, i) => (
+                        <span key={rank} className="inline-flex items-center gap-1">
+                          <span className="px-2 py-0.5 rounded bg-gold/10 border border-gold/25 text-foreground font-mono text-[10px]">{i}</span>
+                          <span className="text-foreground text-[11px]">{rank}</span>
+                          {i < 7 && <span className="text-muted-foreground/40 mx-0.5">→</span>}
+                        </span>
+                      ))}
+                    </div>
+                    <p className="mt-2">A split like <span className="font-mono text-foreground">"Rank ≤ Private?"</span> asks: "Is this soldier a Private (0) or lower?" — meaning Privates go to the "Yes" branch and all higher ranks (Corporal through General) go to "No".</p>
+                  </div>
+
+                  <div className="border-l-2 border-teal/30 pl-3">
+                    <p className="font-semibold text-foreground text-[11px] mb-1">Nominal features (Place of Birth, Occupation, Marital Status)</p>
+                    <p>These categories have no inherent order — "England" is not greater than "Scotland", and "Labourer" is not above "Farmer". Assigning arbitrary numbers (England = 1, Scotland = 2) would mislead the model into thinking Scotland {">"} England, creating false patterns.</p>
+                    <p className="mt-1.5">
+                      Instead, the model uses <span className="font-semibold text-foreground">one-hot encoding</span>: each category becomes its own yes/no column. For example, "Place of Birth" with values like England, Scotland, and Ireland becomes three separate columns: <span className="font-mono text-foreground">Place_of_Birth_England</span>, <span className="font-mono text-foreground">Place_of_Birth_Scotland</span>, and <span className="font-mono text-foreground">Place_of_Birth_Ireland</span>. Each soldier gets a 1 in the column matching their birthplace and 0s everywhere else.
+                    </p>
+                    <p className="mt-1.5">
+                      This is why tree splits on these features appear as simple equality questions like <span className="font-mono text-foreground">"Place of Birth = England?"</span> rather than <span className="font-mono text-foreground">"Place of Birth ≤ England?"</span> — because the model is really asking "is this soldier's England column equal to 1?"
+                    </p>
+                  </div>
+                </div>
               </div>
             </WireBox>
         </>

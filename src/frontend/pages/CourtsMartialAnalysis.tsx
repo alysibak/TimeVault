@@ -61,6 +61,130 @@ const bdOptions = [
   { value: "birthplace", label: "Birthplace" },
 ];
 
+// - Dynamic Key Insights function
+
+function buildOffenceInsights(
+  commonOffences: NameValue[],
+  distribution: NameValue[],
+  trendsOverTime: TrendRow[],
+  byGroupData: GroupRow[],
+  groupBy: string,
+  appliedFilters: { yearStart: string; yearEnd: string; ranks: string[]; units: string[]; offenceCodes: string[] }
+): string[] {
+  const insights: string[] = [];
+  const yearRange = `${appliedFilters.yearStart}–${appliedFilters.yearEnd}`;
+
+  // ── Insight 1: Most common offence (from commonOffences) ──────────────────
+  if (commonOffences.length > 0) {
+    const top = commonOffences[0];
+    const second = commonOffences[1];
+    const rankFilter = appliedFilters.ranks.length > 0 ? ` among ${appliedFilters.ranks.slice(0, 2).join(", ")}${appliedFilters.ranks.length > 2 ? ` and others` : ""}` : "";
+    const secondClause = second ? ` followed by ${second.name} (${second.value.toLocaleString()})` : "";
+    insights.push(
+      `${top.name} is the most frequently recorded offence${rankFilter} during ${yearRange}, with ${top.value.toLocaleString()} cases${secondClause}.`
+    );
+  }
+
+  // ── Insight 2: Concentration / dominance (from distribution) ─────────────
+  if (distribution.length >= 2) {
+    const top = distribution[0];
+    const topTwo = distribution[0].value + distribution[1].value;
+    if (topTwo >= 50) {
+      insights.push(
+        `${top.name} alone accounts for ${top.value}% of all recorded cases, and the top two offence categories together make up ${topTwo}% - disciplinary activity was heavily concentrated in a small number of charge types.`
+      );
+    } else {
+      insights.push(
+        `Offence types are relatively spread across ${distribution.length} categories. ${top.name} leads at ${top.value}%, suggesting no single charge dominated the records during this period.`
+      );
+    }
+  }
+
+  // ── Insight 3: Trend direction over time (from trendsOverTime) ────────────
+  if (trendsOverTime.length >= 2) {
+    const offenceKeys = Object.keys(trendsOverTime[0]).filter(k => k !== "year");
+
+    // Sum all offences per year to get overall trend
+    const yearTotals = trendsOverTime.map(row => ({
+      year: row.year as string,
+      total: offenceKeys.reduce((s, k) => s + Number(row[k] || 0), 0),
+    }));
+
+    const first = yearTotals[0];
+    const last = yearTotals[yearTotals.length - 1];
+    const peak = yearTotals.reduce((a, b) => b.total > a.total ? b : a);
+    const direction = last.total > first.total ? "increased" : last.total < first.total ? "decreased" : "remained stable";
+    const peakClause = peak.year !== last.year
+      ? ` Recorded cases peaked in ${peak.year} (${peak.total.toLocaleString()})`
+      : "";
+
+    insights.push(
+      `Overall courts martial activity ${direction} from ${first.total.toLocaleString()} cases in ${first.year} to ${last.total.toLocaleString()} in ${last.year}.${peakClause}`
+    );
+
+    // ── Insight 4: Fastest-rising offence ────────────────────────────────────
+    if (offenceKeys.length > 1 && trendsOverTime.length >= 2) {
+      const firstRow = trendsOverTime[0];
+      const lastRow = trendsOverTime[trendsOverTime.length - 1];
+
+      const changes = offenceKeys.map(k => ({
+        offence: k,
+        start: Number(firstRow[k] || 0),
+        end: Number(lastRow[k] || 0),
+        delta: Number(lastRow[k] || 0) - Number(firstRow[k] || 0),
+      })).filter(c => c.start > 0);
+
+      const rising  = [...changes].sort((a, b) => b.delta - a.delta)[0];
+      const falling = [...changes].sort((a, b) => a.delta - b.delta)[0];
+
+      if (rising && rising.delta > 0 && falling && falling.delta < 0) {
+        insights.push(
+          `${rising.offence} showed the largest increase over the period (+${rising.delta.toLocaleString()} cases), while ${falling.offence} saw the steepest decline (${falling.delta.toLocaleString()} cases) - suggesting shifts in how discipline was enforced as the war progressed.`
+        );
+      } else if (rising && rising.delta > 0) {
+        insights.push(
+          `${rising.offence} showed the largest increase over the period (+${rising.delta.toLocaleString()} cases from ${first.year} to ${last.year}).`
+        );
+      }
+    }
+  }
+
+  //Commented out for now as this is basically always the largest group.
+
+  // ── Insight 5: Group with highest offence count (from byGroupData) ─────────
+  // if (byGroupData.length > 0) {
+  //   const offenceKeys = Object.keys(byGroupData[0]).filter(k => k !== "group");
+  //   const withTotals = byGroupData.map(row => ({
+  //     group: row.group as string,
+  //     total: offenceKeys.reduce((s, k) => s + Number(row[k] || 0), 0),
+  //   }));
+
+  //   const sorted = [...withTotals].sort((a, b) => b.total - a.total);
+  //   const top = sorted[0];
+  //   const bottom = sorted[sorted.length - 1];
+  //   const groupLabel = groupBy === "rank" ? "rank" : groupBy === "unit" ? "unit type" : groupBy === "occupation" ? "occupation" : "birthplace";
+
+  //   if (top && bottom && top.group !== bottom.group) {
+  //     const ratio = bottom.total > 0 ? (top.total / bottom.total).toFixed(1) : null;
+  //     const ratioClause = ratio ? ` - ${ratio}× more than ${bottom.group}` : "";
+  //     insights.push(
+  //       `By ${groupLabel}, ${top.group} records the highest number of offences (${top.total.toLocaleString()}${ratioClause}), while ${bottom.group} records the fewest (${bottom.total.toLocaleString()}).`
+  //     );
+  //   } else if (top) {
+  //     insights.push(
+  //       `By ${groupLabel}, ${top.group} records the highest number of courts martial offences (${top.total.toLocaleString()}).`
+  //     );
+  //   }
+  // }
+
+  // ── Fallback if data hasn't loaded ────────────────────────────────────────
+  if (insights.length === 0) {
+    insights.push("Apply filters and load data to generate insights from the records.");
+  }
+
+  return insights;
+}
+
 // - RealChart component -
 
 const RealChart = ({
@@ -287,13 +411,13 @@ const CourtsMartialAnalysis = () => {
   const [offenceTypes, setOffenceTypes] = useState<Set<string>>(new Set());
 
   // Applied filters (only updated when Apply is clicked)
-  const [appliedFilters, setAppliedFilters] = useState({
+const [appliedFilters, setAppliedFilters] = useState({
     yearStart: "1914",
     yearEnd: "1918",
-    ranks: [] as string[],
-    units: [] as string[],
+    ranks: [...RANKS],
+    units: [...UNIT_TYPES],
     offenceCodes: [] as string[],
-  });
+});
 
   // Data state
   const [data, setData] = useState<TrendsData | null>(null);
@@ -372,16 +496,15 @@ const CourtsMartialAnalysis = () => {
   }, [fetchData]);
 
   // Apply button handler
-  const handleApply = () => {
+const handleApply = () => {
     setAppliedFilters({
-      yearStart,
-      yearEnd,
-      ranks: Array.from(ranks),
-      units: Array.from(units),
-      offenceCodes: Array.from(offenceTypes),
+        yearStart,
+        yearEnd,
+        ranks: ranks.size === 0 ? rankOpts.map(r => r.id) : Array.from(ranks),
+        units: units.size === 0 ? unitOpts.map(u => u.id) : Array.from(units),
+        offenceCodes: Array.from(offenceTypes),
     });
-  };
-
+};
   // Derived display values
   const hasFilters = ranks.size > 0 || units.size > 0 || offenceTypes.size > 0 || yearStart !== "1914" || yearEnd !== "1918";
   const yearLabel = `${appliedFilters.yearStart}-${appliedFilters.yearEnd}`;
@@ -729,13 +852,7 @@ const CourtsMartialAnalysis = () => {
           These observations are drawn from aggregate patterns in the dataset. Results may vary when filtered to specific time periods, ranks, or unit types.
         </p>
         <div className="space-y-3">
-          {[
-            "Desertion is the most common offence recorded in the courts martial dataset, reflecting the immense physical and psychological strain faced by soldiers on the Western Front.",
-            "Disciplinary activity appears to increase during the middle years of the war, coinciding with the escalation of major engagements such as the Somme (1916) and Passchendaele (1917).",
-            "Lower-ranked soldiers - privates and lance corporals - appear more frequently in disciplinary records, consistent with the military hierarchy's approach to maintaining order among enlisted men.",
-            "Certain unit types, particularly infantry battalions, may show different offence patterns due to their direct exposure to frontline conditions.",
-            "Drunkenness offences remain consistently high throughout the war, reflecting persistent issues with alcohol despite military prohibitions and the pressures of trench warfare.",
-          ].map((insight, i) => (
+          {buildOffenceInsights(commonOffences, distribution, trendsOverTime, byGroupData, groupBy, appliedFilters).map((insight, i) => (
             <div key={i} className="flex items-start gap-2.5 text-sm font-body text-foreground">
               <span className="flex-shrink-0 w-5 h-5 rounded-full bg-gold/15 text-gold text-xs font-semibold flex items-center justify-center mt-0.5">{i + 1}</span>
               <span>{insight}</span>

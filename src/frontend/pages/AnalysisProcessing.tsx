@@ -62,7 +62,30 @@ const AnalysisProcessing = () => {
 
   const [currentStep, setCurrentStep] = useState(0);
     const [complete, setComplete] = useState(false);
+  const [apiReady, setApiReady] = useState(method !== "decision_tree");
+  const [apiError, setApiError] = useState<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // For decision tree, trigger the backend to run the model and overwrite the JSON
+  useEffect(() => {
+    if (method !== "decision_tree") return;
+    const featureList = features ? decodeURIComponent(features).split(",") : [];
+    fetch("/api/run-decision-tree", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ features: featureList.length > 0 ? featureList : null }),
+    })
+      .then(res => {
+        if (!res.ok) return res.json().then(e => Promise.reject(e?.error || "Server error"));
+        return res.json();
+      })
+      .then(() => setApiReady(true))
+      .catch(err => {
+        setApiError(typeof err === "string" ? err : "Analysis failed. Make sure the backend is running.");
+        setApiReady(true); // unblock navigation so user can go back
+      });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
       timerRef.current = setInterval(() => {
@@ -83,14 +106,14 @@ const AnalysisProcessing = () => {
   }, [steps.length]);
 
   useEffect(() => {
-    if (complete) {
+    if (complete && apiReady) {
         const timeout = setTimeout(() => {
           const featParam = features ? `&features=${features}` : "";
         navigate(`/advanced-results?method=${method}${featParam}`, { replace: true });
         }, 600);
       return () => clearTimeout(timeout);
     }
-  }, [complete, navigate, method, features]);
+  }, [complete, apiReady, navigate, method, features]);
 
   const progressPercent = Math.min(((currentStep + (complete ? 1 : 0)) / steps.length) * 100, 100);
 
@@ -159,6 +182,12 @@ const AnalysisProcessing = () => {
           <div className="pt-2">
               <WireButton onClick={() => navigate("/advanced")}>Cancel</WireButton>
           </div>
+
+          {apiError && (
+            <p className="text-xs font-body text-red-500 border border-red-200 bg-red-50 rounded px-3 py-2">
+              {apiError}
+            </p>
+          )}
         </div>
       <HelpFloatMenu manualSectionId="um-ml" />
     </PageLayout>

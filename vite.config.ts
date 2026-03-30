@@ -10,7 +10,7 @@ export default defineConfig({
       overlay: false,
     },
     proxy: {
-      '/api': 'http://localhost:5000'
+      '/api': 'http://localhost:5001'
     }
   },
   plugins: [react()],

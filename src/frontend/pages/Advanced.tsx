@@ -47,15 +47,18 @@ const Advanced = () => {
   const navigate = useNavigate();
   const [selected, setSelected] = useState<string | null>(null);
   const [enabledFeatures, setEnabledFeatures] = useState<Record<string, boolean>>({});
-  const [showError, setShowError] = useState(false);
+  const [attempted, setAttempted] = useState(false);
   const methodObj = methods.find((m) => m.id === selected);
   const allFeatures = methodObj ? methodObj.features.split(", ") : [];
   const activeFeatures = allFeatures.filter(f => enabledFeatures[f] !== false);
-  const canRun  = selected !== null && activeFeatures.length >= 2;
+  const minFeatures = selected === "decision_tree" ? 2 : 1;
+  const canRun  = selected !== null && activeFeatures.length >= minFeatures;
+  const showError = attempted && !canRun;
 
   const handleSelectMethod = (id: string) => {
     setSelected(id);
     setEnabledFeatures({});
+    setAttempted(false);
   };
 
   const toggleFeature = (feat: string) => {
@@ -63,20 +66,19 @@ const Advanced = () => {
   };
 
   const handleRun = () => {
-      if (selected && activeFeatures.length < 2) {
-        setShowError(true);
+      if (!canRun) {
+        setAttempted(true);
         return;
       }
-      if (!canRun) return;
-      setShowError(false);
+      setAttempted(false);
       const featParam = encodeURIComponent(activeFeatures.join(","));
       navigate(`/analysis-processing?method=${selected}&features=${featParam}`);
   };
 
   const summary = canRun
     ? `The system will run ${methodObj?.technical} using ${activeFeatures.slice(0,3).join(", ")}${activeFeatures.length > 3 ? ` and ${activeFeatures.length - 3} more` : ""}. Results will be displayed as a ${methodObj?.visualization?.toLowerCase()}.`
-    : (selected && activeFeatures.length < 2)
-      ?  "Select at least 2 features to run the analysis."
+    : (selected && activeFeatures.length < minFeatures)
+      ?  `Select at least ${minFeatures} feature${minFeatures > 1 ? "s" : ""} to run the analysis.`
       : "Select a method above to run the analysis.";
 
   return (
@@ -172,11 +174,11 @@ const Advanced = () => {
 
           <WireBox dashed={false} label="SELECT FEATURES">
             <p className="text-xs text-muted-foreground font-body -mt-1 mb-4">
-              Choose which features to include. Click to toggle on/off. At least 2 required.
+              Choose which features to include. Click to toggle on/off. At least {minFeatures} required.
             </p>
             {showError && (
               <div className="mb-4 p-3 rounded-md bg-red-100 dark:bg-red-900/30 border border-red-300 dark:border-red-700 text-red-800 dark:text-red-300 text-sm font-body flex items-center gap-2">
-                <span className="font-semibold">⚠</span> Please select at least 2 features before running the analysis.
+                <span className="font-semibold">⚠</span> Please select at least {minFeatures} feature{minFeatures > 1 ? "s" : ""} before running the analysis.
               </div>
             )}
             <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3">

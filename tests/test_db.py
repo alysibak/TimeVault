@@ -1,7 +1,7 @@
 import sys, os
 from dotenv import load_dotenv
 
-env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", ".env")
+env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".env")
 env_path = os.path.normpath(env_path)
 print(f".env path: {env_path}")
 print(f".env exists: {os.path.exists(env_path)}")
@@ -49,7 +49,7 @@ conn.close()
 # Now test the CSV join logic (using the rename logic from decision-tree.py)
 import pandas as pd
 
-db_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "database")
+db_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "backend", "database")
 enlistment = pd.read_csv(os.path.join(db_dir, "Canadian_WWI_Cleaned.csv"))
 court_martial = pd.read_csv(os.path.join(db_dir, "Courts_Martial_WWI_Cleaned.csv"))
 
