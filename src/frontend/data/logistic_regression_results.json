@@ -1,236 +1,63 @@
 {
   "features_used": [
-    "Rank",
-    "Unit Type",
-    "Birthplace",
-    "Occupation",
-    "Marital Status",
-    "Enlistment Year",
-    "Birth Year"
+    "Rank"
   ],
   "coefficients": [
     {
-      "feature": "Birthplace: Prince Edward Island",
-      "value": 0.8239
-    },
-    {
-      "feature": "Birthplace: Alberta",
-      "value": 0.6402
-    },
-    {
-      "feature": "Birthplace: USA",
-      "value": 0.6357
-    },
-    {
-      "feature": "Birthplace: British Columbia",
-      "value": 0.5573
-    },
-    {
-      "feature": "Birthplace: Ontario",
-      "value": 0.4547
-    },
-    {
-      "feature": "Birthplace: New Brunswick",
-      "value": 0.4038
-    },
-    {
-      "feature": "Rank: Colonel",
-      "value": 0.3844
-    },
-    {
-      "feature": "Birthplace: Manitoba",
-      "value": 0.3699
-    },
-    {
-      "feature": "Enlistment Year: 1918",
-      "value": -0.3412
-    },
-    {
-      "feature": "Unit Type: Machine Gun Corps",
-      "value": 0.3123
-    },
-    {
-      "feature": "Birthplace: Saskatchewan",
-      "value": 0.2892
-    },
-    {
-      "feature": "Birthplace: Nova Scotia",
-      "value": 0.2587
-    },
-    {
-      "feature": "Unit Type: Engineers & Signals",
-      "value": -0.2582
-    },
-    {
       "feature": "Rank: Major",
-      "value": -0.2327
-    },
-    {
-      "feature": "Birthplace: Quebec",
-      "value": 0.2318
-    },
-    {
-      "feature": "Occupation: Industrial & Skilled Trades",
-      "value": 0.23
-    },
-    {
-      "feature": "Occupation: Students & Trainees",
-      "value": -0.2253
-    },
-    {
-      "feature": "Unit Type: Reserves & Training",
-      "value": -0.221
-    },
-    {
-      "feature": "Unit Type: Police",
-      "value": 0.1779
-    },
-    {
-      "feature": "Occupation: Service & Retail",
-      "value": 0.1656
-    },
-    {
-      "feature": "Rank: General",
-      "value": -0.1471
-    },
-    {
-      "feature": "Enlistment Year: 1916",
-      "value": 0.1455
-    },
-    {
-      "feature": "Enlistment Year: 1914",
-      "value": -0.1285
-    },
-    {
-      "feature": "Unit Type: Forestry Corps",
-      "value": -0.1266
-    },
-    {
-      "feature": "Birth Year: 1885-1889",
-      "value": -0.1157
-    },
-    {
-      "feature": "Marital Status: Single",
-      "value": -0.1041
-    },
-    {
-      "feature": "Rank: Sergeant-Major",
-      "value": -0.0994
-    },
-    {
-      "feature": "Birthplace: England",
-      "value": 0.098
-    },
-    {
-      "feature": "Unit Type: Cavalry & Mounted",
-      "value": -0.0796
-    },
-    {
-      "feature": "Unit Type: Medical",
-      "value": -0.0745
-    },
-    {
-      "feature": "Birth Year: 1870-1874",
-      "value": -0.0732
-    },
-    {
-      "feature": "Enlistment Year: 1915",
-      "value": 0.0696
-    },
-    {
-      "feature": "Rank: Corporal",
-      "value": -0.0693
-    },
-    {
-      "feature": "Occupation: Agriculture",
-      "value": 0.0676
-    },
-    {
-      "feature": "Marital Status: Married",
-      "value": 0.0629
+      "value": -3.2852
     },
     {
       "feature": "Rank: Captain",
-      "value": 0.0614
+      "value": -2.1799
     },
     {
       "feature": "Rank: Lieutenant",
-      "value": 0.061
+      "value": -0.7675
     },
     {
-      "feature": "Unit Type: Service",
-      "value": -0.0577
-    },
-    {
-      "feature": "Occupation: Professional & White-Collar",
-      "value": -0.0555
-    },
-    {
-      "feature": "Birth Year: 1875-1879",
-      "value": -0.0503
-    },
-    {
-      "feature": "Unit Type: Headquarters",
-      "value": 0.0491
-    },
-    {
-      "feature": "Birth Year: 1880-1884",
-      "value": -0.0479
-    },
-    {
-      "feature": "Unit Type: Artillery",
-      "value": 0.0294
-    },
-    {
-      "feature": "Birth Year: 1890-1894",
-      "value": 0.0288
-    },
-    {
-      "feature": "Occupation: Maritime & Fishing",
-      "value": 0.0263
-    },
-    {
-      "feature": "Occupation: Military & Government",
-      "value": -0.0217
-    },
-    {
-      "feature": "Rank: Sergeant",
-      "value": -0.0173
-    },
-    {
-      "feature": "Birth Year: 1895-1900",
-      "value": 0.0093
+      "feature": "Rank: Colonel",
+      "value": -0.5334
     },
     {
       "feature": "Rank: Private",
-      "value": -0.0079
+      "value": 0.1978
     },
     {
-      "feature": "Enlistment Year: 1917",
-      "value": 0.0058
+      "feature": "Rank: Sergeant-Major",
+      "value": 0.1945
+    },
+    {
+      "feature": "Rank: Corporal",
+      "value": 0.1902
+    },
+    {
+      "feature": "Rank: General",
+      "value": -0.1745
+    },
+    {
+      "feature": "Rank: Sergeant",
+      "value": 0.0372
     }
   ],
   "metrics": {
-    "precision": 0.2921,
-    "recall": 0.391,
-    "accuracy": 0.4825,
-    "auc": 0.4537
+    "precision": 0.0198,
+    "recall": 0.1519,
+    "accuracy": 0.8269,
+    "auc": 0.5094
   },
   "model_details": {
     "encoding": "one-hot",
-    "feature_columns": 50,
+    "feature_columns": 9,
     "class_weight": "balanced",
     "max_iter": 1000,
     "reference_categories": {
-      "rank": "Cadet",
-      "place of birth": "Other",
-      "occupation": "Transportation & Rail",
-      "marital status": "Widowed"
+      "rank": "Cadet"
     },
-    "train_size": 1600,
-    "test_size": 400,
-    "total_soldiers": 2000,
-    "court_martialled_count": 664,
-    "court_martial_rate": 0.332
+    "train_size": 45855,
+    "test_size": 11464,
+    "total_soldiers": 57319,
+    "court_martialled_count": 1183,
+    "court_martial_rate": 0.0206
   }
 }

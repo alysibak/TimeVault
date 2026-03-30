@@ -330,23 +330,54 @@ const RealChart = ({
     );
   }
 
+  const many = grouped.length > 6;
+  const truncLen = many ? Math.max(8, Math.floor(60 / grouped.length) + 4) : 25;
+  const xTickFmt = (v: string | number) => { const s = String(v); return s.length > truncLen ? s.slice(0, truncLen) + "..." : s; };
+  const legendItems = offences.map((o, i) => ({ name: o, color: COLOURS[i % COLOURS.length] }));
+
+  const CustomLegend = () => legendItems.length > 1 ? (
+    <div className="flex-shrink-0 overflow-y-auto border-t border-border/50 px-2 pt-2 mt-1" style={{ maxHeight: 120 }}>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 justify-center">
+        {legendItems.map((item, i) => (
+          <div key={i} className="flex items-center gap-1.5 text-[10px] font-body text-foreground whitespace-nowrap">
+            <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: item.color }} />
+            {item.name}
+          </div>
+        ))}
+      </div>
+    </div>
+  ) : null;
+
   if (chartType === "pie") {
     const pieData = grouped.map((row) => ({
       name: String(row[primaryKey]),
       value: offences.reduce((sum, o) => sum + (row[o] || 0), 0),
     }));
     return (
-      <ResponsiveContainer width="100%" height="100%">
-        <PieChart>
-          <Pie data={pieData} dataKey="value" nameKey="name" outerRadius="70%">
-            {pieData.map((_, i) => (
-              <Cell key={i} fill={COLOURS[i % COLOURS.length]} />
+      <div className="w-full h-full flex flex-col">
+        <div style={{ minHeight: "60%", flex: "1 1 auto" }}>
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie data={pieData} dataKey="value" nameKey="name" outerRadius="80%">
+                {pieData.map((_, i) => (
+                  <Cell key={i} fill={COLOURS[i % COLOURS.length]} />
+                ))}
+              </Pie>
+              <Tooltip formatter={(val) => [val, "Count"]} />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
+        <div className="flex-shrink-0 overflow-y-auto border-t border-border/50 px-2 pt-2 mt-1" style={{ maxHeight: 120 }}>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 justify-center">
+            {pieData.map((entry, i) => (
+              <div key={i} className="flex items-center gap-1.5 text-[10px] font-body text-foreground whitespace-nowrap">
+                <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: COLOURS[i % COLOURS.length] }} />
+                {String(entry.name)}
+              </div>
             ))}
-          </Pie>
-          <Tooltip formatter={(val) => [val, "Count"]} />
-          <Legend formatter={(value) => value.length > 30 ? value.slice(0, 30) + "…" : value} />
-        </PieChart>
-      </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
     );
   }
 
@@ -358,7 +389,16 @@ const RealChart = ({
     return (
       <ResponsiveContainer width="100%" height="100%">
         <ScatterChart>
-          <XAxis dataKey={primaryKey} name={primaryKey.replace(/_/g, " ")} tick={{ fontSize: 11 }} />
+          <XAxis
+            dataKey={primaryKey}
+            name={primaryKey.replace(/_/g, " ")}
+            tick={{ fontSize: many ? 8 : 11 }}
+            interval={0}
+            angle={many ? -55 : grouped.length > 4 ? -35 : 0}
+            textAnchor={many || grouped.length > 4 ? "end" : "middle"}
+            height={many ? 100 : grouped.length > 4 ? 80 : 30}
+            tickFormatter={xTickFmt}
+          />
           <YAxis dataKey="count" name="Total Offences" tick={{ fontSize: 11 }} />
           <Tooltip cursor={{ strokeDasharray: "3 3" }} formatter={(val) => [val, "Total Offences"]} />
           <Scatter data={scatterData} fill={COLOURS[0]} />
@@ -369,51 +409,67 @@ const RealChart = ({
 
   if (chartType === "line") {
     return (
-      <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={grouped}>
-          <XAxis dataKey={primaryKey} tick={{ fontSize: 11 }} />
-          <YAxis tick={{ fontSize: 11 }} />
-          <Tooltip />
-          <Legend formatter={(value) => value.length > 25 ? value.slice(0, 25) + "…" : value} />
-          {offences.map((offence, i) => (
-            <Line
-              key={offence}
-              type="monotone"
-              dataKey={offence}
-              stroke={COLOURS[i % COLOURS.length]}
-              dot={false}
-            />
-          ))}
-        </LineChart>
-      </ResponsiveContainer>
+      <div className="w-full h-full flex flex-col">
+        <div style={{ minHeight: "60%", flex: "1 1 auto" }}>
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={grouped}>
+              <XAxis
+                dataKey={primaryKey}
+                tick={{ fontSize: many ? 8 : 11 }}
+                interval={0}
+                angle={many ? -55 : grouped.length > 4 ? -35 : 0}
+                textAnchor={many || grouped.length > 4 ? "end" : "middle"}
+                height={many ? 100 : grouped.length > 4 ? 80 : 30}
+                tickFormatter={xTickFmt}
+              />
+              <YAxis tick={{ fontSize: 11 }} />
+              <Tooltip />
+              {offences.map((offence, i) => (
+                <Line
+                  key={offence}
+                  type="monotone"
+                  dataKey={offence}
+                  stroke={COLOURS[i % COLOURS.length]}
+                  dot={false}
+                />
+              ))}
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+        <CustomLegend />
+      </div>
     );
   }
 
   return (
-    <ResponsiveContainer width="100%" height="100%">
-      <BarChart data={grouped}>
-        <XAxis
-          dataKey={primaryKey}
-          tick={{ fontSize: 10 }}
-          interval={0}
-          angle={grouped.length > 4 ? -35 : 0}
-          textAnchor={grouped.length > 4 ? "end" : "middle"}
-          height={grouped.length > 4 ? 80 : 30}
-          tickFormatter={(v) => String(v).length > 18 ? String(v).slice(0, 18) + "…" : String(v)}
-        />
-        <YAxis tick={{ fontSize: 11 }} />
-        <Tooltip />
-        <Legend formatter={(value) => value.length > 25 ? value.slice(0, 25) + "…" : value} />
-        {offences.map((offence, i) => (
-          <Bar
-            key={offence}
-            dataKey={offence}
-            stackId="a"
-            fill={COLOURS[i % COLOURS.length]}
-          />
-        ))}
-      </BarChart>
-    </ResponsiveContainer>
+    <div className="w-full h-full flex flex-col">
+      <div style={{ minHeight: "60%", flex: "1 1 auto" }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={grouped}>
+            <XAxis
+              dataKey={primaryKey}
+              tick={{ fontSize: many ? 8 : 10 }}
+              interval={0}
+              angle={many ? -55 : grouped.length > 4 ? -35 : 0}
+              textAnchor={many || grouped.length > 4 ? "end" : "middle"}
+              height={many ? 100 : grouped.length > 4 ? 80 : 30}
+              tickFormatter={xTickFmt}
+            />
+            <YAxis tick={{ fontSize: 11 }} />
+            <Tooltip />
+            {offences.map((offence, i) => (
+              <Bar
+                key={offence}
+                dataKey={offence}
+                stackId="a"
+                fill={COLOURS[i % COLOURS.length]}
+              />
+            ))}
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <CustomLegend />
+    </div>
   );
 };
 
@@ -474,7 +530,7 @@ const Panel = ({
 
       <div style={{ height: fullscreen
         ? (chartType === "bar" && uniqueGroups > 8 ? `${Math.min(Math.max(Math.round(70 * window.innerHeight / 100), uniqueGroups * 40), Math.round(90 * window.innerHeight / 100))}px` : "70vh")
-        : (chartType === "bar" && uniqueGroups > 8 ? `${Math.min(Math.max(320, uniqueGroups * 40), 600)}px` : "20rem")
+        : (chartType === "bar" && uniqueGroups > 8 ? `${Math.min(Math.max(500, uniqueGroups * 40), 700)}px` : "28rem")
       }}>
         {loading ? (
           <div className="flex items-center justify-center h-full gap-2 text-muted-foreground">

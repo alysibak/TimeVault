@@ -44,8 +44,10 @@ COL_MAP = {
 def offence_trends():
     data = request.json
 
-    year_start = int(data.get('yearStart', 1914))
-    year_end = int(data.get('yearEnd', 1918))
+    raw_start = data.get('yearStart', '')
+    raw_end = data.get('yearEnd', '')
+    year_start = int(raw_start) if raw_start else 1914
+    year_end = int(raw_end) if raw_end else 1918
     ranks = data.get('ranks', [])
     units = data.get('units', [])
     offence_codes = data.get('offenceCodes', [])

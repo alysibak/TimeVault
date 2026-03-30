@@ -1,6 +1,7 @@
 import { Calendar, MapPin, AlertTriangle, Shield, FileText, Users, Database, HardDrive, BookOpen } from "lucide-react";
 import { WireBox, WireButton } from "@/components/wireframe";
 import { PageLayout } from "@/components/PageLayout";
+import { AdminHeader } from "@/components/AdminHeader";
 import { SectionNav } from "@/components/SectionNav";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import { HelpFloatMenu } from "@/components/HelpFloatMenu";
@@ -58,7 +59,7 @@ const Metadata = () => {
       ];
 
       return (
-        <PageLayout code="P-22" title="System Metadata" subtitle="Database schema, table structure, and column details" showBackToMenu={true} backButtonPath="/admin-dashboard" backButtonLabel="Back to Admin Dashboard" maxWidth="max-w-4xl">
+        <PageLayout code="P-22" title="System Metadata" subtitle="Database schema, table structure, and column details" showBackToMenu={true} backButtonPath="/admin-dashboard" backButtonLabel="Back to Admin Dashboard" maxWidth="max-w-4xl" headerOverride={<AdminHeader />}>
 
             <div className="grid grid-cols-3 gap-4">
               <WireBox dashed={false} className="p-4 text-center">

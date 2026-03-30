@@ -15,6 +15,7 @@ interface PageLayoutProps {
     showHeader?: boolean;
     showFooter?: boolean;
     centered?: boolean;
+    headerOverride?: React.ReactNode;
 }
 
 export const PageLayout = ({
@@ -25,6 +26,7 @@ export const PageLayout = ({
   backButtonPath = "/guest-menu",
   showHeader = true, showFooter = true,
   centered = false,
+  headerOverride,
 }: PageLayoutProps) => {
     const navigate = useNavigate();
 
@@ -41,7 +43,7 @@ export const PageLayout = ({
     return (
       <div className="min-h-screen bg-gradient-to-b from-background to-parchment-dark/30 p-4 md:p-6">
         
-          {showHeader && <AppHeader />}
+          {showHeader && (headerOverride || <AppHeader />)}
 
           <div className={`container mx-auto ${maxWidth} space-y-6`}>
             {title && (

@@ -139,10 +139,10 @@ def prepare_dataset(enlistment_df, court_martialled_df, feature_cols=None):
     if "Marital_Status" in feature_cols:
         df["Marital_Status"] = df["Marital_Status"].replace({"Yes": "Married", "No": "Not Married"})
 
-    # Fill missing categorical values with "Unknown" instead of dropping rows
     categorical_cols = [c for c in ["Rank", "Place_of_Birth", "Occupation", "Marital_Status"] if c in feature_cols]
     for col in categorical_cols:
         df[col] = df[col].fillna("Unknown")
+    df = df[~df[categorical_cols].isin(["Unknown"]).any(axis=1)].reset_index(drop=True)
 
     # Fill missing numerical values with the median
     for col in ["Enlistment_Year", "Year_of_Birth"]:
@@ -158,7 +158,7 @@ def prepare_dataset(enlistment_df, court_martialled_df, feature_cols=None):
 
 _RANK_ORDER = [
     "Private", "Corporal", "Sergeant", "Lieutenant", "Captain",
-    "Major", "Colonel", "General", "Cadet", "Unknown",
+    "Major", "Colonel", "General", "Cadet",
 ]
 
 _NOMINAL_COLS = ["Place_of_Birth", "Occupation", "Marital_Status"]
@@ -438,6 +438,8 @@ def _generate_findings(model, feature_cols, X, y, original_df, orig_feature_cols
         display = _DISPLAY_NAMES.get(col, col.replace("_", " "))
         cat_rates = []
         for val in original_df[col].unique():
+            if val == "Unknown":
+                continue
             mask = original_df[col] == val
             n = int(mask.sum())
             if n >= 20:

@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { PageLayout } from "@/components/PageLayout";
+import { AdminHeader } from "@/components/AdminHeader";
 import { WireBox } from "@/components/wireframe";
 
 const endpoints = [
@@ -28,6 +29,7 @@ const AdminLogs = () => {
             subtitle="All available backend endpoints, their HTTP methods, and what they do"
             showBackToMenu={true}
             backButtonPath="/admin-dashboard"
+            headerOverride={<AdminHeader />}
             backButtonLabel="Back to Admin Dashboard"
         >
             <WireBox dashed={false} label="ENDPOINTS" accent="olive">

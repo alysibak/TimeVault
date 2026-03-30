@@ -39,6 +39,15 @@ BIRTH_YEAR_BINS = [1869, 1874, 1879, 1884, 1889, 1894, 1900]
 BIRTH_YEAR_LABELS = ["1870-1874", "1875-1879", "1880-1884", "1885-1889", "1890-1894", "1895-1900"]
 
 
+_COL_MAP = {
+    "fname": "FName", "minit": "Minit", "lname": "LName",
+    "regiment_number": "Regiment_number", "rank": "Rank",
+    "enlistment_year": "Enlistment_Year", "year_of_birth": "Year_of_Birth",
+    "place_of_birth": "Place_of_Birth", "occupation": "Occupation",
+    "marital_status": "Marital_Status", "unit_type": "Unit_Type",
+    "offence": "Offence",
+}
+
 def load_from_database():
     try:
         import psycopg2
@@ -55,8 +64,10 @@ def load_from_database():
             password=env.get("DB_PASSWORD", ""),
         )
         enlistment = pd.read_sql("SELECT * FROM ww1_enlistment", conn)
-        court_martial = pd.read_sql("SELECT Regiment_number FROM ww1_court_martial", conn)
+        court_martial = pd.read_sql("SELECT regiment_number FROM ww1_court_martial", conn)
         conn.close()
+        enlistment.rename(columns=_COL_MAP, inplace=True)
+        court_martial.rename(columns=_COL_MAP, inplace=True)
         return enlistment, court_martial
     except Exception:
         return None, None
@@ -157,8 +168,7 @@ def parse_args():
 def run(selected_feature_names=None):
     cat_features, num_features, ref_categories = resolve_features(selected_feature_names)
     if not cat_features and not num_features:
-        print("Error: no valid features selected.")
-        sys.exit(1)
+        return {"error": "No valid features selected."}
 
     friendly_names = selected_feature_names or list(FEATURE_NAME_MAP.keys())
     print(f"Features: {', '.join(friendly_names)}")

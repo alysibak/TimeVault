@@ -679,9 +679,6 @@ def run(selected_features=None):
 
     model, feature_encoder, label_encoder, feature_cols = prepare_and_fit(df)
 
-    if feature_cols_override:
-        feature_cols = [f for f in feature_cols if f in feature_cols_override]
-
     patterns = extract_learned_probabilities(
         model, feature_encoder, label_encoder, feature_cols
     )
