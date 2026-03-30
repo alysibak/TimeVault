@@ -47,7 +47,7 @@ export const MultiSelectDropdown = ({
               <ChevronDown className={cn("w-3.5 h-3.5 text-muted-foreground transition-transform", open && "rotate-180")} />
             </button>
             {open && (
-                <div className="absolute z-10 mt-1 w-full bg-card border border-border rounded-md shadow-lg">
+                <div className="absolute z-50 mt-1 w-full bg-card border border-border rounded-md shadow-lg">
                   <div className="p-2 border-b border-border">
                     <input
                         type="text"
