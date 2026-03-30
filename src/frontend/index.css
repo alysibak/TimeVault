@@ -121,7 +121,7 @@
   }
 
   .panel-header {
-    @apply text-xs font-body font-semibold uppercase tracking-widest text-muted-foreground mb-3;
+    @apply text-sm font-body font-semibold uppercase tracking-widest text-muted-foreground mb-3;
   }
 
   .insight-bar {

@@ -33,3 +33,13 @@ src/backend/machine-learning/*/results.json
 # Environment variables
 .env
 .env.*
+
+# Virtual environment
+venv/
+.venv/
+
+# Python cache and compiled files
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd

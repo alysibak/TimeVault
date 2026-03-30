@@ -1,5 +1,5 @@
 import { useSearchParams, useNavigate, Link } from "react-router-dom";
-import React, { useState } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import html2canvas from "html2canvas"
 import { setExportPayload } from "@/lib/exportStore"
 import { PageLayout } from "@/components/PageLayout";
@@ -7,9 +7,18 @@ import { WireBox, WireButton } from "@/components/wireframe";
 import { ChevronDown, ChevronUp, ArrowLeft, Maximize2, X, Download, BookOpen, AlignVerticalSpaceAround, AlignHorizontalSpaceAround, Code } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { HelpFloatMenu } from "@/components/HelpFloatMenu";
+import { OffenceDistributionChart, TopPatternLiftsChart, ConditionalHeatmap, PerCapitaStackedChart, generateKeyFindings, computeModelMetrics, type HeatmapViewMode } from "@/components/NaiveBayesViz";
 import lrFallback from "@/data/logistic_regression_results.json";
 import dtResults from "@/data/decision_tree_results.json";
 import { VerticalTree, HorizontalTree, ExpandedContext, type TreeNode } from "@/components/DecisionTreeViz";
+
+// Mapping from display names (URL params) to backend feature keys
+type BayesFeatureKey = "rank" | "unit_type" | "enlistment_year";
+const DISPLAY_TO_BAYES_KEY: Record<string, BayesFeatureKey> = {
+  "Rank": "rank",
+  "Unit Type": "unit_type",
+  "Enlistment Year": "enlistment_year",
+};
 
 const ExpandableViz = ({ label, filterLabel, children }: {
   label: string; filterLabel?: string; children: React.ReactNode
@@ -19,12 +28,12 @@ const ExpandableViz = ({ label, filterLabel, children }: {
   if (expanded) {
     return (
       <ExpandedContext.Provider value={true}>
-      <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm overflow-auto p-8 md:p-12">
-        <div className="max-w-7xl mx-auto">
+        <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm overflow-auto p-8 md:p-12">
+          <div className="max-w-7xl mx-auto">
             <div className="flex items-center justify-between mb-6">
               <div className="flex flex-col">
-                <span className="text-lg font-serif font-bold text-foreground">{label}</span>
-                {filterLabel && <span className="text-xs font-body text-muted-foreground mt-0.5 normal-case tracking-normal">{filterLabel}</span>}
+                <span className="text-xl font-serif font-bold text-foreground">{label}</span>
+                {filterLabel && <span className="text-sm font-body text-muted-foreground mt-1 normal-case tracking-normal">{filterLabel}</span>}
               </div>
               <button onClick={() => setExpanded(false)}
                 className="flex items-center gap-2 px-4 py-2 text-sm font-body border border-border rounded-md hover:bg-secondary hover:border-olive/40 hover:shadow-sm transition-all duration-200">
@@ -32,31 +41,35 @@ const ExpandableViz = ({ label, filterLabel, children }: {
               </button>
             </div>
             {children}
+          </div>
         </div>
-      </div>
       </ExpandedContext.Provider>
     );
   }
 
   return (
-    <WireBox dashed={false} label={label}>
-        {filterLabel && <p className="text-[10px] font-body text-muted-foreground -mt-2 mb-3 normal-case tracking-normal">{filterLabel}</p>}
-        <div className="relative">
+    <ExpandedContext.Provider value={false}>
+      <WireBox dashed={false} label={label}>
+        <div className="flex items-start justify-between -mt-2 mb-3">
+          {filterLabel && <p className="text-xs font-body text-muted-foreground normal-case tracking-normal pr-8">{filterLabel}</p>}
           <button onClick={() => setExpanded(true)}
-            className="absolute top-0 right-0 p-1.5 text-muted-foreground hover:text-foreground transition-colors"
+            className="p-1.5 text-muted-foreground hover:text-foreground transition-colors flex-shrink-0 -mt-1"
             title="Expand fullscreen">
             <Maximize2 className="w-4 h-4" />
           </button>
+        </div>
+        <div>
           {children}
         </div>
-    </WireBox>
+      </WireBox>
+    </ExpandedContext.Provider>
   );
 };
 
 const methodInfo: Record<string, { label: string; subtitle: string; technical: string }> = {
   decision_tree: { label: "Decision Tree", subtitle: "Predicting Court Martial", technical: "Decision Tree Classification" },
   logistic_regression: { label: "Logistic Regression", subtitle: "Ranking Feature Importance", technical: "Logistic Regression" },
-  naive_bayes: { label: "Naive Bayes", subtitle: "Predicting Offence Type", technical: "Naive Bayes Classification" },
+  naive_bayes: { label: "Naive Bayes", subtitle: "Pattern Discovery by Offence", technical: "Naive Bayes Pattern Discovery" },
 };
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -359,34 +372,9 @@ function buildRegressionFindings(
   return findings;
 }
 
-const offenceLabels = [
-  "AWOL (15)", "Drunkenness (19)", "Disobedience (9)", "Insubordination (10)",
-  "Desertion (12)", "Conduct (40)", "Neglect (11)", "Striking (8)",
-  "Disgraceful (18)", "Equipment (24)", "Other",
-];
 
-const confusionMatrix = [
-  [142,  18,   8,   5,  12,   6,   4,   2,   1,   1,   3],
-  [ 15, 128,   6,   4,   3,   8,   5,   7,   3,   2,   4],
-  [  6,   5,  85,  22,   4,  10,   8,   3,   2,   1,   5],
-  [  4,   3,  19,  78,   2,   7,   6,   5,   3,   1,   4],
-  [ 14,   4,   3,   2,  68,   5,   3,   1,   2,   1,   6],
-  [  5,   7,   9,   6,   4,  62,   8,   3,   4,   2,   5],
-  [  3,   4,   7,   5,   3,   9,  55,   2,   3,   4,   3],
-  [  2,   6,   3,   4,   1,   3,   2,  42,   5,   1,   2],
-  [  1,   3,   2,   3,   2,   4,   3,   4,  38,   2,   3],
-  [  1,   2,   1,   1,   1,   2,   3,   1,   2,  35,   4],
-  [  3,   4,   4,   3,   5,   4,   2,   2,   3,   3,  28],
-];
-const matrixMax = Math.max(...confusionMatrix.flat());
-
-const bayesFindings = [
-    "Absence without leave (AWOL) is the most accurately predicted offence, with the model correctly identifying 142 out of 202 actual AWOL cases.",
-    "Disobedience and Insubordination are frequently confused with each other (19 Insubordination cases predicted as Disobedience and 22 Disobedience cases predicted as Insubordination), suggesting these offences were applied to soldiers with very similar profiles.",
-    "Desertion cases are sometimes confused with AWOL (14 cases), which is historically consistent since both involve unauthorized absence.",
-    "Drunkenness is relatively distinctive and well-predicted, with few confusions with other offence types.",
-    "Rarer offences (Equipment deficiency, Disgraceful conduct) have lower prediction accuracy due to fewer training examples.",
-];
+// Static metrics computed once at module level (doesn't change with feature selection)
+const bayesMetrics = computeModelMetrics();
 
 
 const AdvancedResults = () => {
@@ -394,13 +382,65 @@ const AdvancedResults = () => {
   const navigate = useNavigate();
   const [showDetails, setShowModelDetails] = useState(false);
   const [coeffLabelSide, setCoeffLabelSide] = useState<"left"|"right">("left");
-  const [coeffSort, setCoeffSort] = useState<"magnitude"|"positive"|"negative">("magnitude");
-  const [matrixTransposed, setMatrixTransposed] = useState(false);
-  const [treeView, setTreeView] = useState<"vertical"|"horizontal"|"text">("vertical");
+  const [coeffSort, setCoeffSort]  = useState<"magnitude"|"positive"|"negative">("magnitude");
 
+  // Parse URL features for Naive Bayes - map display names to backend keys
   const method = params.get("method") || "decision_tree";
   const featuresParam = params.get("features");
-  const selectedFeatures = featuresParam ? decodeURIComponent(featuresParam).split(",") : null;
+  // Memoize selectedFeatures to prevent unnecessary re-renders that reset active visualization
+  const selectedFeatures = useMemo(() =>
+    featuresParam ? decodeURIComponent(featuresParam).split(",") : null,
+    [featuresParam]
+  );
+
+  // Available Bayes features (always all three)
+  const availableBayesFeatures: BayesFeatureKey[] = ["rank", "unit_type", "enlistment_year"];
+
+  // Compute initial selected feature from URL params (single-select)
+  const initialBayesFeature = useMemo((): BayesFeatureKey => {
+    if (!selectedFeatures || method !== "naive_bayes") {
+      return "rank"; // Default to rank
+    }
+    const mapped = selectedFeatures
+      .map(f => DISPLAY_TO_BAYES_KEY[f])
+      .filter((k): k is BayesFeatureKey => !!k);
+    return mapped.length > 0 ? mapped[0] : "rank";
+  }, [selectedFeatures, method]);
+
+  const [selectedBayesFeature, setSelectedBayesFeature] = useState<BayesFeatureKey>(initialBayesFeature);
+  const [activeHeatmap, setActiveHeatmap] = useState<BayesFeatureKey>(initialBayesFeature);
+  const [heatmapViewMode, setHeatmapViewMode] = useState<HeatmapViewMode>("raw");
+  const [activeStacked, setActiveStacked] = useState<BayesFeatureKey>(initialBayesFeature);
+
+  // Sync state when URL params change (e.g., navigating back and forth)
+  useEffect(() => {
+    setSelectedBayesFeature(initialBayesFeature);
+    setActiveHeatmap(initialBayesFeature);
+    setActiveStacked(initialBayesFeature);
+  }, [initialBayesFeature]);
+
+  // Dynamic findings filtered by selected feature
+  const bayesFindings = useMemo(() => {
+    return generateKeyFindings([selectedBayesFeature]);
+  }, [selectedBayesFeature]);
+
+  // Decision tree state
+  const [treeLoading, setTreeLoading] = useState(false);
+  const [treeError, setTreeError] = useState<string | null>(null);
+  const [treeView, setTreeView] = useState<"vertical" | "horizontal" | "text">("vertical");
+  const [fetchedTreeLines, setFetchedTreeLines] = useState<string[] | null>(null);
+  const [fetchedTreeStructure, setFetchedTreeStructure] = useState<TreeNode | null>(null);
+  const [fetchedFindings, setFetchedFindings] = useState<string[] | null>(null);
+  const [fetchedMetrics, setFetchedMetrics] = useState<{ precision: number; recall: number; accuracy: number } | null>(null);
+  const [fetchedModelInfo, setFetchedModelInfo] = useState<{ train_size: number; test_size: number; max_depth: number; min_samples_leaf: number; features: string[] } | null>(null);
+  const [encodingGuide, setEncodingGuide] = useState<Record<string, Record<string, number>> | null>(null);
+  const selectBayesFeature = (f: BayesFeatureKey) => {
+    setSelectedBayesFeature(f);
+    setActiveHeatmap(f);
+    setActiveStacked(f);
+  };
+  const featureLabel = (f: string) => f === "rank" ? "Rank" : f === "unit_type" ? "Unit Type" : "Enlistment Year";
+  const featureLabelUpper = (f: string) => f === "rank" ? "RANK" : f === "unit_type" ? "UNIT TYPE" : "ENLISTMENT YEAR";
   const info = methodInfo[method] || methodInfo.decision_tree;
 
   const liveDt = (() => {
@@ -866,78 +906,46 @@ const AdvancedResults = () => {
       {method === "naive_bayes" && (
           <>
             <div id="export-capture">
-            <ExpandableViz label="CONFUSION MATRIX" filterLabel={matrixTransposed
-              ? "Rows = predicted offence, Columns = actual offence. Darker cells = higher count."
-              : "Rows = actual offence, Columns = predicted offence. Darker cells = higher count."}>
-                <div className="flex items-center gap-2 mb-4">
-                    <span className="text-[10px] text-muted-foreground/60 font-body mr-1">Axes:</span>
-                    <button onClick={() => setMatrixTransposed(false)} className={cn(
-                        "text-[11px] px-3 py-1 rounded border font-body transition-colors",
-                        !matrixTransposed ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground hover:bg-olive/5 hover:border-olive/30"
-                      )}>Actual × Predicted</button>
-                    <button onClick={() => setMatrixTransposed(true)}
-                      className={cn("text-[11px] px-3 py-1 rounded border font-body transition-colors",
-                        matrixTransposed ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground hover:bg-olive/5 hover:border-olive/30"
-                    )}>Predicted × Actual</button>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="text-xs font-body border-collapse mx-auto">
-                    <thead>
-                      <tr>
-                          <th />
-                          <th />
-                          <th colSpan={offenceLabels.length} className="text-center text-[10px] font-body font-semibold text-olive/70 tracking-widest uppercase pb-1">
-                              ← {matrixTransposed ? "Actual" : "Predicted"} →
-                          </th>
-                      </tr>
-                      <tr>
-                          <th />
-                          <th className="px-1 py-2 text-left font-semibold text-muted-foreground min-w-[100px]" />
-                          {offenceLabels.map((label) => (
-                            <th key={label} className="px-1 py-2 text-center font-semibold text-muted-foreground"
-                              style={{ writingMode: "vertical-rl", minWidth: "32px", maxWidth: "40px", height: "100px" }}>
-                                <span className="text-[10px]">{label}</span>
-                            </th>
-                          ))}
-                      </tr>
-                    </thead>
-                      <tbody>
-                        {confusionMatrix.map((_, ri) => (
-                          <tr key={ri}>
-                            {ri === 0 && (<td rowSpan={confusionMatrix.length} className="pr-2 align-middle">
-                                <span className="text-[10px] font-body font-semibold text-olive/70 tracking-widest uppercase"
-                                    style={{writingMode: "vertical-rl", transform: "rotate(180deg)"}}>
-                                    ← {matrixTransposed ? "Predicted" : "Actual"} →
-                                </span>
-                            </td>)}
-                            <td className="px-1 py-1 font-medium text-foreground whitespace-nowrap text-[11px]">{offenceLabels[ri]}</td>
-                            {confusionMatrix[0].map((_, ci) => {
-                                const val = matrixTransposed ? confusionMatrix[ci][ri] : confusionMatrix[ri][ci];
-                                const t = val / matrixMax;
-                                const isDiag = ri === ci;
-                                const bg = t > 0.6
-                                  ? isDiag ? "bg-olive/80 text-parchment" : "bg-rust/70 text-parchment"
-                                  : t > 0.3
-                                    ? isDiag ? "bg-olive/40 text-foreground" : "bg-gold/50 text-foreground"
-                                  : t > 0.1
-                                    ? "bg-gold/20 text-foreground"
-                                    : "bg-secondary/50 text-muted-foreground";
-                                return (
-                                  <td key={ci} className={cn("px-1 py-1 text-center font-mono tabular-nums text-[11px] min-w-[32px]", bg)}>
-                                      {val}
-                                  </td>
-                                );
-                            })}
-                          </tr>
-                        ))}
-                      </tbody>
-                  </table>
-                </div>
-                <div className="flex gap-4 mt-3 text-[10px] text-muted-foreground/70 font-body justify-center">
-                  <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-olive/80 inline-block" /> Correct prediction (diagonal)</span>
-                  <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-rust/70 inline-block" /> Frequent misclassification</span>
-                    <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-secondary inline-block" /> Rare or no confusion</span>
-                </div>
+            <ExpandableViz label="OFFENCE DISTRIBUTION" filterLabel="Proportion of each offence category in the courts martial dataset">
+              <OffenceDistributionChart />
+            </ExpandableViz>
+
+            {/* Left sidebar selector - visible on xl screens */}
+            <div className="fixed left-4 top-1/2 -translate-y-1/2 z-40 bg-background/95 backdrop-blur-sm border border-border rounded-lg shadow-lg p-3.5 hidden xl:block">
+              <div className="flex flex-col gap-2">
+                <span className="text-xs text-muted-foreground font-body font-semibold uppercase tracking-wide text-center mb-1">Feature</span>
+                {availableBayesFeatures.map(f => (
+                  <button key={f} onClick={() => selectBayesFeature(f)}
+                    className={cn("text-[13px] px-3 py-2 rounded-md border font-body transition-colors text-center whitespace-nowrap",
+                      selectedBayesFeature === f ? "bg-olive/20 border-olive/50 text-foreground font-semibold" : "border-border/50 text-muted-foreground hover:text-foreground hover:bg-olive/5 hover:border-olive/30"
+                    )}>{f === "rank" ? "Rank" : f === "unit_type" ? "Unit Type" : "Enlistment Year"}</button>
+                ))}
+              </div>
+            </div>
+
+            {/* Inline selector fallback - visible on smaller screens */}
+            <div className="flex items-center gap-2 mt-6 mb-2 xl:hidden">
+              <span className="text-sm text-muted-foreground font-body font-semibold mr-1">Analyze features:</span>
+              {availableBayesFeatures.map(f => (
+                <button key={f} onClick={() => selectBayesFeature(f)}
+                  className={cn("text-[13px] px-4 py-2 rounded border font-body transition-colors",
+                    selectedBayesFeature === f ? "bg-olive/15 border-olive/40 text-foreground font-semibold" : "border-border/50 text-muted-foreground hover:text-foreground hover:bg-olive/5 hover:border-olive/30"
+                  )}>{f === "rank" ? "Rank" : f === "unit_type" ? "Unit Type" : "Enlistment Year"}</button>
+              ))}
+            </div>
+
+            <ExpandableViz
+              label={`TOP PATTERN LIFTS: ${featureLabelUpper(selectedBayesFeature)}`}
+              filterLabel={`Strongest overrepresentations for ${featureLabel(selectedBayesFeature).toLowerCase()} - how much more common a value is within an offence class compared to the overall population`}>
+              <TopPatternLiftsChart features={[selectedBayesFeature]} />
+            </ExpandableViz>
+
+            <ExpandableViz label={`CONDITIONAL PROBABILITIES: ${featureLabelUpper(activeHeatmap)}`} filterLabel={`P(feature value | offence class) - within each offence type, how are ${activeHeatmap === "rank" ? "ranks" : activeHeatmap === "unit_type" ? "unit types" : "enlistment years"} distributed?`}>
+              <ConditionalHeatmap feature={activeHeatmap} viewMode={heatmapViewMode} onViewModeChange={setHeatmapViewMode} />
+            </ExpandableViz>
+
+            <ExpandableViz label={`OFFENCE BREAKDOWN BY ${featureLabelUpper(activeStacked)}`} filterLabel={`Within each ${featureLabel(activeStacked).toLowerCase()}, what proportion of offences falls into each category?`}>
+              <PerCapitaStackedChart feature={activeStacked} />
             </ExpandableViz>
             </div>
 
@@ -947,36 +955,43 @@ const AdvancedResults = () => {
                   {bayesFindings.map((f, i) => (
                       <li key={i} className="flex items-start gap-3">
                           <span className="text-olive mt-0.5 font-bold">{i + 1}.</span>
-                          <span className="leading-relaxed">{f}</span>
+                          <span className="leading-relaxed">{f.text}</span>
                       </li>
                   ))}
                 </ul>
               </WireBox>
-            <WireBox dashed={false} accent="gold" label="MODEL PERFORMANCE">
+            <WireBox dashed={false} accent="gold" label="ANALYSIS SUMMARY">
               <div className="space-y-4 text-sm font-body">
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-4 gap-4">
                     <div className="text-center p-3 bg-secondary/50 rounded-sm">
-                        <p className="text-2xl font-mono font-bold text-olive">64%</p>
-                        <p className="text-xs text-muted-foreground mt-1">Overall Accuracy</p>
+                        <p className="text-2xl font-mono font-bold text-olive">{(bayesMetrics.totalRecords / 1000).toFixed(1)}k</p>
+                        <p className="text-sm text-muted-foreground mt-1">Records Analyzed</p>
                     </div>
                     <div className="text-center p-3 bg-secondary/50 rounded-sm">
-                      <p className="text-2xl font-mono font-bold text-olive">70%</p>
-                      <p className="text-xs text-muted-foreground mt-1">Top-3 Precision</p>
+                        <p className="text-2xl font-mono font-bold text-olive">{bayesMetrics.classCount}</p>
+                        <p className="text-sm text-muted-foreground mt-1">Offence Classes</p>
+                    </div>
+                    <div className="text-center p-3 bg-secondary/50 rounded-sm">
+                      <p className="text-2xl font-mono font-bold text-olive">{bayesMetrics.featureCount}</p>
+                      <p className="text-sm text-muted-foreground mt-1">Features Analyzed</p>
                     </div>
                   <div className="text-center p-3 bg-secondary/50 rounded-sm">
-                      <p className="text-2xl font-mono font-bold text-olive">11</p>
-                      <p className="text-xs text-muted-foreground mt-1">Offence Classes</p>
+                      <p className="text-2xl font-mono font-bold text-olive">{bayesMetrics.strongPatterns}</p>
+                      <p className="text-sm text-muted-foreground mt-1">Patterns Found</p>
                   </div>
                 </div>
                 <p className="text-muted-foreground leading-relaxed mt-3">
-                    <span className="font-semibold text-foreground">Overall Accuracy</span> is the percentage of soldiers whose offence type was correctly predicted across all 11 categories. <span className="font-semibold text-foreground">Top-3 Precision</span> measures accuracy for the three most common offences (AWOL, Drunkenness, Disobedience), which have the most training examples. Rarer offences are harder to predict because the model has fewer examples to learn from. Confusions between similar offences (e.g., AWOL and Desertion) are themselves historically meaningful. They indicate which offences were committed by soldiers with similar  backgrounds.
+                    Who you were shaped the trouble you faced. <span className="font-semibold text-foreground">Sergeants and officers</span> were far more likely to be charged with drunkenness, while <span className="font-semibold text-foreground">Privates</span> made up most absence and insubordination cases. Where you served and when you enlisted also mattered-soldiers in combat units and early volunteers showed different patterns than those in support roles or later recruits.
                   </p>
                 <div className="pt-2 border-t border-border/50 mt-3">
-                  <p className="text-xs text-muted-foreground">
-                      <span className="font-semibold text-foreground">Data source:</span> Court martial table only (~10,000 records)
+                  <p className="text-sm text-muted-foreground">
+                      <span className="font-semibold text-foreground">Data source:</span> Court martial records ({bayesMetrics.totalRecords.toLocaleString()} proceedings)
                   </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    <span className="font-semibold text-foreground">Method:</span> CategoricalNB with one-hot encoding
+                  <p className="text-sm text-muted-foreground mt-1">
+                    <span className="font-semibold text-foreground">Method:</span> CategoricalNB pattern discovery mode
+                  </p>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    <span className="font-semibold text-foreground">Significant patterns:</span> {bayesMetrics.significantPairs} of {bayesMetrics.totalPairs} feature-class pairs
                   </p>
                 </div>
               </div>
@@ -984,23 +999,19 @@ const AdvancedResults = () => {
           </div>
 
           <WireBox dashed={false} label="HOW THIS ANALYSIS WORKS">
-              <div className="space-y-3 text-xs font-body text-muted-foreground leading-relaxed">
+              <div className="space-y-3 text-sm font-body text-muted-foreground leading-relaxed">
                 <p>
-                  Naive Bayes is a probabilistic classifier based on <span className="font-semibold text-foreground">Bayes' theorem</span>. Unlike the other two methods which predict whether a soldier was court-martialled, this model predicts <span className="font-semibold text-foreground">which offence</span> a court-martialled soldier was charged with, based on their demographic  profile.
+                  Naive Bayes is a probabilistic classifier based on <span className="font-semibold text-foreground">Bayes' theorem</span>. This analysis uses it in <span className="font-semibold text-foreground">pattern discovery mode</span>: rather than just predicting offences, it builds detailed probability tables showing how each demographic feature is distributed within each offence category. We analyzed <span className="font-semibold text-foreground">{bayesMetrics.totalRecords.toLocaleString()} court martial records</span> across <span className="font-semibold text-foreground">{bayesMetrics.classCount} offence categories</span> and <span className="font-semibold text-foreground">{bayesMetrics.featureCount} demographic features</span> (rank, unit type, and enlistment year).
                 </p>
                 <p>
-                  The algorithm works by building probability tables during training. For each offence type, it calculates the probability of each feature value. For example, the probability that a soldier charged with AWOL was a Private, or the probability that a soldier charged with Drunkenness was born in Ontario. When classifying a new soldier, it multiplies these probabilities together for each offence and picks the one with the highest combined probability.
-                  </p>
-
-                  <p>
-                    The "naive" in Naive Bayes refers to the <span className="font-semibold text-foreground">independence assumption</span>: the model treats each feature as if it's statistically independent of every other feature. In reality, features like Rank and Occupation are correlated, but this simplification makes the model fast and surprisingly effective, especially for multi-class problems with limited data.
+                  For each offence type, the model calculates the <span className="font-semibold text-foreground">conditional probability</span> of each feature value. For example, P(Private | Drunkenness) = 78% means that 78% of all Drunkenness charges involved Privates. These probabilities are then compared against the <span className="font-semibold text-foreground">baseline rate</span> (overall population distribution) to identify overrepresented and underrepresented groups.
                 </p>
                 <p>
-                    The <span className="font-semibold text-foreground">confusion matrix</span> is the primary evaluation tool. Each row represents soldiers who actually committed a specific offence; each column shows what the model predicted. Diagonal cells (highlighted in green) are <span className="font-semibold text-foreground">correct predictions</span>. Off-diagonal cells are errors, and these errors are themselves informative. When the model frequently confuses Disobedience with Insubordination, it means soldiers charged with these offences had very similar demographic profiles, suggesting the distinction may have been more about the specific incident than the soldier's background.
+                  The <span className="font-semibold text-foreground">lift</span> metric (rate vs baseline) is the key measure. A lift of 1.0 means a group appears at exactly the expected rate. Values above 1.3 indicate meaningful overrepresentation, while values below 0.77 indicate underrepresentation. For instance, a lift of 2.85× for Machine Gun Corps in Combat/Enemy offences means soldiers in that unit type were charged with combat-related offences nearly three times more often than their overall representation would predict.
                 </p>
-                  <p>
-                  Rarer offences (Equipment deficiency, Disgraceful conduct) have fewer training examples, which inherently limits prediction accuracy. The model is trained on approximately 10,000 courts martial records, split 80/20 for training and testing, with offences grouped into the 11 most common categories.
-                  </p>
+                <p>
+                  The <span className="font-semibold text-foreground">per-capita stacked charts</span> invert this view: instead of asking "within each offence, what ranks are common?", they ask "within each rank, what offences are common?" This dual perspective reveals whether patterns are driven by the size of a group or by genuine behavioral differences.
+                </p>
               </div>
             </WireBox>
           </>
@@ -1046,11 +1057,17 @@ const AdvancedResults = () => {
                 </>)}
               {method === "naive_bayes" && (
                 <>
-                    <p><span className="font-semibold text-foreground">Task:</span> Multi-class classification (28 offence types, grouped to top 11)</p>
-                    <p><span className="font-semibold text-foreground">Data source:</span> Court martial table (~10,000 records)</p>
-                  <p><span className="font-semibold text-foreground">Features:</span> Rank, Unit Type, Enlistment Year (+demographics for overlapping soldiers)</p>
-                    <p><span className="font-semibold text-foreground">Algorithm:</span> CategoricalNB (optimized for categorical features)</p>
-                    <p><span className="font-semibold text-foreground">Assumption:</span> Feature independence (naive assumption)</p>
+                    <p><span className="font-semibold text-foreground">Task:</span> Pattern discovery across {bayesMetrics.classCount} offence categories</p>
+                    <p><span className="font-semibold text-foreground">Data source:</span> Court martial records ({bayesMetrics.totalRecords.toLocaleString()} proceedings)</p>
+                  <p><span className="font-semibold text-foreground">Features:</span> Rank, Unit Type, Enlistment Year ({bayesMetrics.featureCount} demographic features)</p>
+                    <p><span className="font-semibold text-foreground">Algorithm:</span> CategoricalNB (pattern discovery mode)</p>
+                    <p><span className="font-semibold text-foreground">Metrics:</span> Conditional probabilities and lift (rate vs baseline)</p>
+                    <p><span className="font-semibold text-foreground">Overrepresentation threshold:</span> Lift ≥ 1.3× baseline</p>
+                    <p><span className="font-semibold text-foreground">Underrepresentation threshold:</span> Lift ≤ 0.77× baseline</p>
+                    <p><span className="font-semibold text-foreground">Significance test:</span> Chi-squared test (p &lt; 0.05)</p>
+                    <p><span className="font-semibold text-foreground">Training:</span> Full dataset (no train/test split for maximum stability of probability estimates)</p>
+                    <p><span className="font-semibold text-foreground">Significant feature-class pairs:</span> {bayesMetrics.significantPairs} of {bayesMetrics.totalPairs}</p>
+                    <p><span className="font-semibold text-foreground">Strong patterns found:</span> {bayesMetrics.strongPatterns} (lift ≥ 1.3×)</p>
                 </>
               )}
               {method === "decision_tree" && (
@@ -1083,7 +1100,7 @@ const AdvancedResults = () => {
               } else if (method === "logistic_regression") {
                 payload = {...base, insights: regressionFindings, modelPerformance: [{label: "Precision", value: `${Math.round(liveLr.metrics.precision * 100)}%`}, {label: "Recall", value: `${Math.round(liveLr.metrics.recall * 100)}%`}, {label: "AUC Score", value: liveLr.metrics.auc.toFixed(2)}], imageData}
               } else {
-                payload = {...base, insights: bayesFindings, modelPerformance: [{label: "Overall Accuracy", value: "64%"}, {label: "Top-3 Precision", value: "70%"}, {label: "Offence Classes", value: "11"}], imageData}
+                payload = {...base, insights: bayesFindings.map(f => f.text), modelPerformance: [{label: "Total Records", value: `${(bayesMetrics.totalRecords / 1000).toFixed(1)}k`}, {label: "Patterns Found", value: String(bayesMetrics.strongPatterns)}, {label: "Offence Classes", value: String(bayesMetrics.classCount)}], imageData}
               }
               setExportPayload(payload)
               navigate(`/export?from=${method}`)

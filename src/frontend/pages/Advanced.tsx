@@ -34,12 +34,12 @@ const methods = [
     id: "naive_bayes",
     icon: Grid3X3,
     label: "Naive Bayes",
-    subtitle: "Predicting Offence Type",
-    desc: "Predict which offence a court-martialled soldier was charged with based on their profile.",
-    technical: "Naive Bayes Classification",
-    explanation: "Focuses only on court martial records and builds probability tables to predict the offence type. The confusion matrix reveals which offences share similar demographic profiles.",
-    features:  "Rank, Unit Type, Birthplace, Occupation, Marital Status, Enlistment Year, Birth Year",
-    visualization:  "Confusion matrix heatmap",
+    subtitle: "Pattern Discovery by Offence",
+    desc: "Discover which demographic features are overrepresented or underrepresented within each offence category.",
+    technical: "Naive Bayes Pattern Discovery",
+    explanation: "Uses conditional probability tables to identify feature-value pairs that appear more or less often within each offence category than expected. The lift metric highlights the strongest associations between soldier demographics and offence types.",
+    features:  "Rank, Unit Type, Enlistment Year",
+    visualization:  "Distribution charts, heatmaps, and stacked bars",
   },
 ];
 

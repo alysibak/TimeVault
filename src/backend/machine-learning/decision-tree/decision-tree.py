@@ -497,7 +497,7 @@ def _generate_findings(model, feature_cols, X, y, original_df, orig_feature_cols
 
 def run_decision_tree(selected_features=None):
     """
-    Full pipeline: load data → prepare → encode → split → train → evaluate → extract tree.
+    Full pipeline: load data -> prepare -> encode -> split -> train -> evaluate -> extract tree.
     selected_features: optional list of frontend feature names (e.g. ["Rank", "Birthplace"]).
     Returns a dictionary matching what the frontend expects.
     """

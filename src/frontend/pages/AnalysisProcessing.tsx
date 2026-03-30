@@ -14,7 +14,7 @@ const methodLabels: Record<string, string> = {
 const methodDescriptions: Record<string, string> = {
     decision_tree: "Building a classification tree that discovers the rules and conditions predicting whether a soldier was court-martialled.",
   logistic_regression: "Fitting a regression model to rank how strongly each feature value increases or decreases court martial likelihood.",
-    naive_bayes: "Computing class-conditional probabilities to predict which offence a court-martialled soldier was charged with.",
+    naive_bayes: "Running Naive Bayes pattern discovery to identify overrepresented and underrepresented demographic features within each offence category.",
 };
 
 const methodSteps: Record<string, string[]> = {
@@ -36,11 +36,11 @@ const methodSteps: Record<string, string[]> = {
    ],
    naive_bayes: [
         "Loading courts martial records and offence labels",
-     "Building prior probability distributions",
-      "Computing likelihood tables for each feature value",
-    "Classifying offence types on test set",
-       "Evaluating per-class precision and recall",
-      "Generating confusion matrix heatmap",
+     "Computing prior probabilities for 9 offence categories",
+      "Building conditional probability tables per feature",
+    "Calculating lift (rate vs baseline) for all feature-value pairs",
+       "Identifying overrepresented and underrepresented patterns",
+      "Generating pattern analysis visualizations",
     ],
 };
 
