@@ -650,6 +650,77 @@ def plot_per_capita_feature_rates(df, feature_col,
     return output_path
 
 
+# API ENTRY POINT
+
+def run(selected_features=None):
+    """Entry point called from Flask. Runs pattern analysis and returns
+    a dict matching what the frontend expects (same shape as pattern_analysis.json).
+    selected_features: optional list like ["Rank", "Unit Type", "Enlistment Year"].
+    If None, all three features are used."""
+
+    FEATURE_NAME_MAP = {
+        "Rank": "rank",
+        "Unit Type": "unit_type",
+        "Enlistment Year": "enlistment_year",
+    }
+
+    if selected_features:
+        feature_cols_override = [
+            FEATURE_NAME_MAP[f] for f in selected_features
+            if f in FEATURE_NAME_MAP
+        ]
+        if not feature_cols_override:
+            feature_cols_override = None
+    else:
+        feature_cols_override = None
+
+    df, raw_record_count = load_court_martial_data()
+    df = map_offence_codes(df)
+
+    model, feature_encoder, label_encoder, feature_cols = prepare_and_fit(df)
+
+    if feature_cols_override:
+        feature_cols = [f for f in feature_cols if f in feature_cols_override]
+
+    patterns = extract_learned_probabilities(
+        model, feature_encoder, label_encoder, feature_cols
+    )
+    summary = identify_notable_patterns(
+        patterns, min_lift=1.3, min_prob=0.03, top_n=5
+    )
+
+    class_names = label_encoder.classes_
+    class_priors = np.exp(model.class_log_prior_)
+    offence_counts = df['offence_grouped'].value_counts()
+
+    export = {
+        "model": "CategoricalNB",
+        "mode": "pattern_discovery",
+        "total_records": int(raw_record_count),
+        "features_used": feature_cols,
+        "classes": {},
+    }
+
+    for class_idx, class_name in enumerate(class_names):
+        export["classes"][class_name] = {
+            "prior": round(float(class_priors[class_idx]), 4),
+            "count": int(offence_counts.get(class_name, 0)),
+            "features": {},
+        }
+        for feat_name in feature_cols:
+            if class_name in summary and feat_name in summary[class_name]:
+                fd = summary[class_name][feat_name]
+                export["classes"][class_name]["features"][feat_name] = {
+                    "significant": fd["significant"],
+                    "top_values": fd["top_values"],
+                    "overrepresented": fd["overrepresented"],
+                    "underrepresented": fd["underrepresented"],
+                    "full_distribution": patterns[class_name][feat_name],
+                }
+
+    return export
+
+
 # MAIN
 
 def main(debug=None):

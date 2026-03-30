@@ -16,3 +16,6 @@ flask
 flask-cors
 PyJWT
 werkzeug
+
+# Testing
+pytest

@@ -1,10 +1,9 @@
 import { PageLayout } from "@/components/PageLayout";
-import { WireBox, WireButton, WirePageCode } from "@/components/wireframe";
+import { WireBox, WireButton } from "@/components/wireframe";
 import { useNavigate, useLocation, useSearchParams, Link } from "react-router-dom";
 import { FileText, Image, Download, BookOpen, Check, ArrowLeft } from "lucide-react";
 import { jsPDF } from "jspdf";
 import { getExportPayload, type ExportPayload } from "@/lib/exportStore";
-import logo from "@/assets/timevault-logo.png";
 import { HelpFloatMenu } from "@/components/HelpFloatMenu";
 
 const isMLSource = (source: string) =>
@@ -170,59 +169,51 @@ function Export() {
 
     if (isAdmin) {
         return (
-            <div className="min-h-screen bg-background p-6">
-                <WirePageCode code="P-21" />
-                <header className="nav-bar rounded-sm px-5 py-3 flex items-center justify-between mb-6">
-                    <div className="flex items-center gap-4">
-                        <span className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity" onClick={() => navigate("/admin-dashboard")}>
-                            <img src={logo} alt="TimeVault logo" className="w-7 h-7" />
-                            <span className="font-serif font-bold text-sm text-gold tracking-widest">TIMEVAULT</span>
-                        </span>
-                        <span className="text-xs text-gold px-2 py-0.5 border border-gold/40 rounded-sm font-body">ADMIN</span>
+            <PageLayout code="P-21" title="Export" subtitle="Export analysis results from any module as PNG images or formatted PDF reports" showBackToMenu={true} backButtonPath="/admin-dashboard" backButtonLabel="Back to Admin Dashboard" maxWidth="max-w-2xl">
+
+                <WireBox dashed={false} label="HOW EXPORTS WORK" accent="olive">
+                    <p className="text-sm text-muted-foreground font-body leading-relaxed mb-4">
+                        Exports are generated from each analysis module's results page. When a user (or admin) completes an analysis, the results page includes an "Export Results" button that captures the current visualization and insights.
+                    </p>
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="border border-border rounded-sm p-3 text-center">
+                            <div className="w-10 h-10 mx-auto mb-2 rounded-lg bg-gradient-to-br from-olive to-teal flex items-center justify-center shadow-sm">
+                                <Image className="w-4 h-4 text-parchment" />
+                            </div>
+                            <p className="font-serif font-semibold text-sm">PNG</p>
+                            <p className="text-[11px] text-muted-foreground font-body mt-1">High-resolution visualization image, ideal for presentations</p>
+                        </div>
+                        <div className="border border-border rounded-sm p-3 text-center">
+                            <div className="w-10 h-10 mx-auto mb-2 rounded-lg bg-gradient-to-br from-navy to-slate-blue flex items-center justify-center shadow-sm">
+                                <FileText className="w-4 h-4 text-parchment" />
+                            </div>
+                            <p className="font-serif font-semibold text-sm">PDF</p>
+                            <p className="text-[11px] text-muted-foreground font-body mt-1">Full report with visualization, insights, and model metrics</p>
+                        </div>
                     </div>
-                </header>
+                </WireBox>
 
-                <div className="container mx-auto max-w-2xl space-y-6">
-                  <div className="text-center space-y-2 pb-2">
-                      <h1 className="text-xl font-serif font-bold text-foreground">Export Logs</h1>
-                      <p className="text-sm text-muted-foreground font-body">Download pipeline execution logs as CSV or PDF for auditing and review</p>
-                      <div className="w-16 h-0.5 bg-gradient-to-r from-transparent via-gold to-transparent mx-auto" />
-                  </div>
-
-                  <WireBox dashed={false} label="EXPORT FORMAT" accent="olive">
-                      <div className="grid grid-cols-2 gap-4">
+                <WireBox dashed={false} label="MODULES WITH EXPORT" accent="teal">
+                    <p className="text-xs text-muted-foreground font-body mb-3">Click any module to open it and run an analysis. Exports are available on the results page.</p>
+                    <div className="space-y-2">
                         {[
-                            { icon: Image, label: "Save as PNG", desc: "Chart image only. Best for presentations and quick sharing.", gradient: "from-olive to-teal" },
-                            { icon: FileText, label: "Save as PDF", desc: "Formatted report with charts and logs. Best for auditing.", gradient: "from-navy to-slate-blue" },
-                        ].map((opt) => (
-                            <div key={opt.label} className="panel text-center relative overflow-hidden hover:shadow-lg hover:-translate-y-1 hover:border-olive/40 transition-all duration-200">
-                                <div className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${opt.gradient}`} />
-                                <div className={`w-12 h-12 mx-auto mb-3 mt-1 rounded-lg bg-gradient-to-br ${opt.gradient} flex items-center justify-center shadow-sm`}>
-                                    <opt.icon className="w-5 h-5 text-parchment" />
+                            { label: "Offence Trends", path: "/overview", desc: "Frequency charts, distribution breakdowns, and trend lines" },
+                            { label: "Compare", path: "/compare", desc: "Side-by-side group comparison visualizations" },
+                            { label: "ML Analysis - Decision Tree", path: "/advanced", desc: "Tree diagram, feature importance, and classification metrics" },
+                            { label: "ML Analysis - Logistic Regression", path: "/advanced", desc: "Coefficient charts and risk factor rankings" },
+                            { label: "ML Analysis - Naive Bayes", path: "/advanced", desc: "Pattern discovery heatmaps, lift charts, and probability distributions" },
+                        ].map((m) => (
+                            <div key={m.label} className="flex items-center justify-between border border-border rounded-sm p-3 cursor-pointer hover:border-olive/50 hover:shadow-sm transition-all duration-200" onClick={() => navigate(m.path)}>
+                                <div>
+                                    <p className="font-serif font-semibold text-sm">{m.label}</p>
+                                    <p className="text-[11px] text-muted-foreground font-body">{m.desc}</p>
                                 </div>
-                                <p className="font-serif font-medium text-sm">{opt.label}</p>
-                                <p className="text-xs text-muted-foreground mt-1 mb-4 font-body">{opt.desc}</p>
-                                <WireButton filled accent className="w-full" onClick={() => navigate("/under-development")}>
-                                    <Download className="w-3.5 h-3.5" /> Download
-                                </WireButton>
+                                <Download className="w-4 h-4 text-muted-foreground flex-shrink-0" />
                             </div>
                         ))}
-                      </div>
-                  </WireBox>
-
-                  <WireBox dashed={false} label="INCLUDED IN EXPORT" accent="gold">
-                    <ul className="text-sm text-muted-foreground space-y-2 font-body">
-                        <li className="flex items-start gap-2"><span className="w-1.5 h-1.5 rounded-full bg-olive mt-1.5 flex-shrink-0" /> Full pipeline execution logs with timestamps, stages, and status codes</li>
-                        <li className="flex items-start gap-2"><span className="w-1.5 h-1.5 rounded-full bg-navy mt-1.5 flex-shrink-0" /> Error and warning details including skipped records and validation failures</li>
-                        <li className="flex items-start gap-2"><span className="w-1.5 h-1.5 rounded-full bg-gold mt-1.5 flex-shrink-0" /> Export timestamp and Run ID for auditing and reproducibility</li>
-                    </ul>
-                  </WireBox>
-
-                    <div className="flex justify-center pt-2">
-                        <WireButton onClick={() => navigate("/admin-dashboard")}>Back to Admin Dashboard</WireButton>
                     </div>
-                </div>
-            </div>
+                </WireBox>
+            </PageLayout>
         );
     }
 

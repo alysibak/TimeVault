@@ -1,90 +1,148 @@
-import { WireBox, WireButton, WirePageCode } from "@/components/wireframe";
 import { useNavigate } from "react-router-dom";
-import logo from "@/assets/timevault-logo.png";
+import { PageLayout } from "@/components/PageLayout";
+import { WireBox, WireButton } from "@/components/wireframe";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
+import { BarChart3, GitCompare, Search, Database, BookOpen, LogOut, FileText, ScrollText, Shield, Server, Brain } from "lucide-react";
+
+const analysisModules = [
+    { icon: BarChart3, title: "Offence Trends", desc: "Browse offence frequencies and demographic breakdowns across courts martial records.", path: "/overview", color: "from-olive to-olive-light", badgeColor: "bg-olive/10 text-olive" },
+    { icon: GitCompare, title: "Compare", desc: "Side-by-side comparison of disciplinary patterns between two soldier groups.", path: "/compare", color: "from-navy to-slate-blue", badgeColor: "bg-navy/10 text-navy" },
+    { icon: Search, title: "ML Analysis", desc: "Decision tree, logistic regression, or naive bayes pattern discovery.", path: "/advanced", color: "from-teal to-sage", badgeColor: "bg-teal/10 text-teal" },
+    { icon: Database, title: "Dataset Info", desc: "Data sources, temporal coverage, known limitations, and ethical use.", path: "/metadata", color: "from-slate-blue to-navy", badgeColor: "bg-navy/10 text-navy" },
+    { icon: BookOpen, title: "User Manual", desc: "Guide to each module, offence codes, and interpreting results.", path: "/user-manual", color: "from-sage to-olive", badgeColor: "bg-sage/10 text-sage" },
+];
 
 const AdminDashboard = () => {
     const navigate = useNavigate();
+    const { user, signOut } = useAuth();
+    const { toast } = useToast();
+
+    const doSignOut = async () => {
+        await signOut();
+        toast({ title: "Signed out" });
+        navigate("/");
+    };
+
     return (
-        <div className="min-h-screen bg-background p-6">
-            <WirePageCode code="P-19" />
-            <header className="nav-bar rounded-sm px-5 py-3 flex items-center justify-between mb-6">
-                <div className="flex items-center gap-4">
-                  <span className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity"
-                      onClick={() => navigate("/admin-dashboard")}>
-                      <img src={logo} alt="TimeVault logo" className="w-7 h-7" />
-                      <span className="font-serif font-bold text-sm text-gold tracking-widest">TIMEVAULT</span>
-                  </span>
-                  <span className="text-xs text-gold px-2 py-0.5 border border-gold/40 rounded-sm font-body">ADMIN</span>
-                </div>
-            </header>
+        <PageLayout code="P-19" title="Admin Dashboard" subtitle="System overview, database status, and analysis tools" showBackToMenu={false}>
 
-            <p className="text-sm text-muted-foreground font-body mb-6">
-             Monitor data pipeline health, system status, and data freshness to ensure the CEF disciplinary records are up to date  and accessible.
-              </p>
-
-            <div className="grid grid-cols-2 gap-6">
-                <WireBox dashed={false} className="p-6">
-                    <div className="flex items-center justify-between mb-4">
-                        <h2 className="font-serif font-bold text-sm">Pipeline Status</h2>
-                        <span className="text-xs px-3 py-1 border border-olive bg-olive/10 text-olive rounded-sm font-body font-semibold">SUCCESS</span>
-                    </div>
-                    <div className="space-y-2 text-sm font-body">
-                        <div className="flex justify-between"><span className="text-muted-foreground">Last Run</span><span className="font-mono">2026-01-15 03:45 UTC</span></div>
-                        <div className="flex justify-between"><span className="text-muted-foreground">Records</span><span className="font-mono">1,247,893</span></div>
-                    </div>
-                    <div className="flex gap-3 mt-4">
-                        <WireButton className="flex-1 text-xs" onClick={() => navigate("/admin-metadata")}>Metadata</WireButton>
-                        <WireButton className="flex-1 text-xs" onClick={() => navigate("/admin-logs")}>Logs</WireButton>
-                    </div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <WireBox dashed={false} className="text-center p-4">
+                    <Server className="w-5 h-5 text-olive mx-auto mb-2" />
+                    <p className="text-lg font-mono font-bold">Online</p>
+                    <p className="text-xs text-muted-foreground font-body">Backend Status</p>
                 </WireBox>
+                <WireBox dashed={false} className="text-center p-4">
+                    <Database className="w-5 h-5 text-olive mx-auto mb-2" />
+                    <p className="text-lg font-mono font-bold">3</p>
+                    <p className="text-xs text-muted-foreground font-body">Database Tables</p>
+                </WireBox>
+                <WireBox dashed={false} className="text-center p-4">
+                    <Brain className="w-5 h-5 text-olive mx-auto mb-2" />
+                    <p className="text-lg font-mono font-bold">3</p>
+                    <p className="text-xs text-muted-foreground font-body">ML Models</p>
+                </WireBox>
+                <WireBox dashed={false} className="text-center p-4">
+                    <Shield className="w-5 h-5 text-olive mx-auto mb-2" />
+                    <p className="text-lg font-mono font-bold">{user?.username ?? "Admin"}</p>
+                    <p className="text-xs text-muted-foreground font-body">Signed in as</p>
+                </WireBox>
+            </div>
 
-                <WireBox dashed={false} className="p-6">
-                    <h2 className="font-serif font-bold text-sm mb-4">System Health</h2>
-                    <div className="space-y-2">
-                        {[["Database", "Online", "text-olive"], ["API Gateway", "Online", "text-olive"], ["ML Pipeline", "Online", "text-olive"], ["Validator", "Degraded", "text-gold"]].map(([name, status, color]) => (
-                            <div key={name as string} className="flex items-center justify-between text-sm font-body">
-                                <span>{name}</span>
-                                <span className={`text-xs ${color} font-semibold`}>● {status}</span>
+            <WireBox dashed={false} label="DATABASE OVERVIEW" accent="olive">
+                <p className="text-xs text-muted-foreground font-body mb-4 leading-relaxed">
+                    The system uses a PostgreSQL database ({" "}
+                    <span className="font-mono text-foreground">ww1_db</span>{" "}
+                    ) with three primary tables. Enlistment and courts martial data are loaded from cleaned CSV sources via the setup script.
+                </p>
+                <div className="space-y-3">
+                    {[
+                        { table: "ww1_enlistment", desc: "Soldier demographics and service details", cols: "FName, Minit, LName, Regiment_number, Rank, Enlistment_Year, Year_of_Birth, Place_of_Birth, Occupation, Marital_Status", records: "~57,000" },
+                        { table: "ww1_court_martial", desc: "Courts martial proceedings and offence records", cols: "FName, Minit, LName, Regiment_number, Rank, Unit_Type, Enlistment_Year, Offence", records: "~11,000" },
+                        { table: "app_user", desc: "Registered user accounts (viewer and admin roles)", cols: "id, username, password_hash, role", records: "-" },
+                    ].map((t) => (
+                        <div key={t.table} className="border border-border rounded-sm p-3">
+                            <div className="flex items-center justify-between mb-1">
+                                <span className="font-mono font-semibold text-sm text-foreground">{t.table}</span>
+                                <span className="text-xs font-mono text-muted-foreground">{t.records} records</span>
                             </div>
-                        ))}
-                    </div>
-                </WireBox>
+                            <p className="text-xs text-muted-foreground font-body mb-1.5">{t.desc}</p>
+                            <p className="text-[11px] font-mono text-muted-foreground/70 leading-relaxed">{t.cols}</p>
+                        </div>
+                    ))}
+                </div>
+            </WireBox>
 
-                <WireBox dashed={false} className="p-6">
-                    <h2 className="font-serif font-bold text-sm mb-4">Quick Actions</h2>
-                    <div className="grid grid-cols-2 gap-3">
-                        <div className="text-center">
-                            <WireButton className="text-xs py-3 w-full">Trigger Pipeline</WireButton>
-                            <p className="text-[10px] text-muted-foreground font-body mt-1">
-                             Re-run the data ingestion pipeline
-                            </p>
+            <WireBox dashed={false} label="ML MODELS" accent="teal">
+                <p className="text-xs text-muted-foreground font-body mb-4 leading-relaxed">
+                    Three machine learning models are available. Each trains on live database data when a user runs an analysis from the ML Analysis page.
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    {[
+                        { name: "Decision Tree", endpoint: "/api/run-decision-tree", desc: "Classification tree predicting court martial likelihood" },
+                        { name: "Logistic Regression", endpoint: "/api/run-logistic-regression", desc: "Feature coefficients ranking court martial risk factors" },
+                        { name: "Naive Bayes", endpoint: "/api/run-naive-bayes", desc: "Pattern discovery across offence categories" },
+                    ].map((m) => (
+                        <div key={m.name} className="border border-border rounded-sm p-3">
+                            <p className="font-serif font-semibold text-sm mb-1">{m.name}</p>
+                            <p className="text-xs text-muted-foreground font-body mb-1.5">{m.desc}</p>
+                            <p className="text-[11px] font-mono text-muted-foreground/60">{m.endpoint}</p>
                         </div>
-                        <div className="text-center">
-                            <WireButton className="text-xs py-3 w-full" onClick={() => navigate("/admin-export")}>Export Logs</WireButton>
-                            <p className="text-[10px] text-muted-foreground font-body mt-1">
-                              Download system and pipeline  logs
-                             </p>
-                        </div>
-                        <div className="text-center">
-                            <WireButton className="text-xs py-3 w-full">Architecture</WireButton>
-                            <p className="text-[10px] text-muted-foreground font-body mt-1">
-                               View system architecture diagram
-                              </p>
-                        </div>
-                        <div className="text-center">
-                            <WireButton className="text-xs py-3 w-full" onClick={() => navigate("/admin-logs")}>View Logs</WireButton>
-                            <p className="text-[10px] text-muted-foreground font-body mt-1">
-                             Browse recent pipeline run logs
-                               </p>
-                        </div>
-                    </div>
-                </WireBox>
-            </div>
+                    ))}
+                </div>
+            </WireBox>
 
-            <div className="mt-6 flex justify-center">
-                <WireButton onClick={() => navigate("/")}>Back to Sign In</WireButton>
+            <WireBox dashed={false} label="ADMIN TOOLS">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="border border-border rounded-sm p-4 text-center space-y-2 cursor-pointer hover:border-olive/50 hover:shadow-sm transition-all duration-200" onClick={() => navigate("/admin-logs")}>
+                        <ScrollText className="w-5 h-5 text-olive mx-auto" />
+                        <p className="font-serif font-semibold text-sm">API Reference</p>
+                        <p className="text-xs text-muted-foreground font-body">View all available API endpoints</p>
+                    </div>
+                    <div className="border border-border rounded-sm p-4 text-center space-y-2 cursor-pointer hover:border-olive/50 hover:shadow-sm transition-all duration-200" onClick={() => navigate("/admin-metadata")}>
+                        <Database className="w-5 h-5 text-olive mx-auto" />
+                        <p className="font-serif font-semibold text-sm">System Metadata</p>
+                        <p className="text-xs text-muted-foreground font-body">Database schema and column details</p>
+                    </div>
+                    <div className="border border-border rounded-sm p-4 text-center space-y-2 cursor-pointer hover:border-olive/50 hover:shadow-sm transition-all duration-200" onClick={() => navigate("/admin-export")}>
+                        <FileText className="w-5 h-5 text-olive mx-auto" />
+                        <p className="font-serif font-semibold text-sm">Export</p>
+                        <p className="text-xs text-muted-foreground font-body">Export analysis results as PNG or PDF</p>
+                    </div>
+                </div>
+            </WireBox>
+
+            <WireBox dashed={false} label="ANALYSIS MODULES">
+                <p className="text-xs text-muted-foreground font-body mb-4 leading-relaxed">
+                    The same modules available to all users. Click any card to open the module.
+                </p>
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {analysisModules.map((m) => (
+                        <div
+                            key={m.path}
+                            className="panel cursor-pointer hover:shadow-lg hover:-translate-y-1 hover:border-olive/50 hover:bg-card/80 transition-all duration-200 group relative overflow-hidden p-4"
+                            onClick={() => navigate(m.path)}
+                        >
+                            <div className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${m.color}`} />
+                            <div className="flex items-center gap-2 mb-1.5 pt-0.5">
+                                <div className={`w-7 h-7 rounded-md ${m.badgeColor} flex items-center justify-center group-hover:scale-110 transition-transform`}>
+                                    <m.icon className="w-3.5 h-3.5" />
+                                </div>
+                                <h3 className="font-serif font-semibold text-xs group-hover:text-olive transition-colors">{m.title}</h3>
+                            </div>
+                            <p className="text-[11px] text-muted-foreground font-body leading-relaxed">{m.desc}</p>
+                        </div>
+                    ))}
+                </div>
+            </WireBox>
+
+            <div className="flex justify-center gap-3">
+                <WireButton onClick={doSignOut} className="gap-1.5">
+                    <LogOut className="w-3.5 h-3.5" /> Sign Out
+                </WireButton>
             </div>
-        </div>
+        </PageLayout>
     );
 };
 

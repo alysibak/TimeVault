@@ -11,6 +11,7 @@ subdirectory_path = os.path.join(script_dir, 'database')
 subdirectory_second_path = os.path.join(script_dir, 'signin')
 dt_script_path = os.path.join(script_dir, 'machine-learning', 'decision-tree', 'decision-tree.py')
 lr_script_path = os.path.join(script_dir, 'machine-learning', 'logistic-regression', 'logistic_regression.py')
+nb_script_path = os.path.join(script_dir, 'machine-learning', 'naive-bayes', 'naive_bayes.py')
 sys.path.append(subdirectory_path)
 sys.path.append(subdirectory_second_path)
 
@@ -201,6 +202,31 @@ def run_logistic_regression_trigger():
     spec.loader.exec_module(lr_module)
 
     result = lr_module.run(selected_feature_names=features)
+    return jsonify(result)
+
+_ALLOWED_NB_FEATURES = {
+    "Rank", "Unit Type", "Enlistment Year",
+}
+
+@app.route('/api/run-naive-bayes', methods=['POST'])
+def run_naive_bayes_trigger():
+    data = request.get_json(silent=True) or {}
+    features = data.get('features', None)
+
+    if features is not None:
+        if not isinstance(features, list):
+            return jsonify({'error': 'features must be a list'}), 400
+        invalid = [f for f in features if f not in _ALLOWED_NB_FEATURES]
+        if invalid:
+            return jsonify({'error': f'Invalid features: {invalid}'}), 400
+        if len(features) == 0:
+            return jsonify({'error': 'At least one feature is required'}), 400
+
+    spec = importlib.util.spec_from_file_location('naive_bayes', nb_script_path)
+    nb_module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(nb_module)
+
+    result = nb_module.run(selected_features=features)
     return jsonify(result)
 
 if __name__ == '__main__':

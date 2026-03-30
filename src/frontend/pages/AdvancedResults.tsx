@@ -133,7 +133,7 @@ function buildTreeFindings(dt: DtResults): string[] {
   const leaves = collectLeaves(root);
   const featureOccurrences = collectFeatures(root);
 
-  // ── Finding 1: Root split — most important feature ────────────────────────
+  // Finding 1: Root split, most important feature
   if (root.question) {
     const feature = root.question.replace(/\s*(<=|=|>=)\s*.+\??$/, "").trim();
     if (root.yes && root.no) {
@@ -204,7 +204,7 @@ function buildTreeFindings(dt: DtResults): string[] {
     );
   }
 
-  // ── Finding 5: Sample coverage — largest vs smallest leaf ─────────────────
+  // Finding 5: Sample coverage, largest vs smallest leaf
   const leafBySamples = [...leaves].sort((a, b) => b.samples - a.samples);
   const largest  = leafBySamples[0];
   const smallest = leafBySamples[leafBySamples.length - 1];
@@ -373,16 +373,14 @@ function buildRegressionFindings(
 }
 
 
-// Static metrics computed once at module level (doesn't change with feature selection)
-const bayesMetrics = computeModelMetrics();
-
-
 const AdvancedResults = () => {
+  const bayesMetrics = useMemo(() => computeModelMetrics(), []);
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [showDetails, setShowModelDetails] = useState(false);
   const [coeffLabelSide, setCoeffLabelSide] = useState<"left"|"right">("left");
   const [coeffSort, setCoeffSort]  = useState<"magnitude"|"positive"|"negative">("magnitude");
+  const [lrExpanded, setLrExpanded] = useState(false);
 
   // Parse URL features for Naive Bayes - map display names to backend keys
   const method = params.get("method") || "decision_tree";
@@ -433,6 +431,8 @@ const AdvancedResults = () => {
   const [fetchedFindings, setFetchedFindings] = useState<string[] | null>(null);
   const [fetchedMetrics, setFetchedMetrics] = useState<{ precision: number; recall: number; accuracy: number } | null>(null);
   const [fetchedModelInfo, setFetchedModelInfo] = useState<{ train_size: number; test_size: number; max_depth: number; min_samples_leaf: number; features: string[] } | null>(null);
+
+
   const selectBayesFeature = (f: BayesFeatureKey) => {
     setSelectedBayesFeature(f);
     setActiveHeatmap(f);
@@ -791,45 +791,69 @@ const AdvancedResults = () => {
                       coeffSort === "negative" ? "bg-olive/15 border-olive/40 text-foreground" : "border-border/50 text-muted-foreground hover:text-foreground hover:bg-olive/5 hover:border-olive/30"
                   )}>Negative → Positive</button>
               </div>
-              <div className="space-y-1.5 py-2">
-                {sortedCoeffs.map((c) => {
-                    const pct = (Math.abs(c.value) / maxCoeff) * 100;
-                    const isPositive = c.value > 0;
-                  const labelSpan = (<span className={cn(
-                    "min-w-[260px] text-xs text-muted-foreground flex-shrink-0",
-                    coeffLabelSide === "left" ? "text-right" : "text-left"
-                    )}>{c.feature}</span>
-                  );
-                    const valueSpan = (
-                      <span className={cn("w-[60px] text-xs font-mono tabular-nums flex-shrink-0",
-                        coeffLabelSide === "left" ? "text-right" : "text-left",
-                          isPositive ? "text-olive" : "text-rust"
-                      )}>
-                        {isPositive ? "+" : ""}{c.value.toFixed(2)}
-                      </span>
-                    );
-                  return (
-                    <div key={c.feature} className="flex items-center gap-3 text-sm font-body">
-                      {coeffLabelSide === "left" ? labelSpan : valueSpan}
-                        <div className="flex-1 flex items-center h-7 relative">
-                          <div className="absolute left-1/2 top-0 bottom-0 w-px bg-border" />
-                          {isPositive ? (
-                            <div className="absolute left-1/2 h-5 rounded-r-sm bg-olive/70" style={{ width: `${pct / 2}%` }} />
-                          ) : (
-                              <div className="absolute h-5 rounded-l-sm bg-rust/70" style={{ width: `${pct / 2}%`, right: "50%" }} />
-                          )}
-                        </div>
-                      {coeffLabelSide === "left" ? valueSpan : labelSpan}
+              {(() => {
+                const LR_INITIAL_LIMIT = 15;
+                const displayCoeffs = lrExpanded ? sortedCoeffs : sortedCoeffs.slice(0, LR_INITIAL_LIMIT);
+                const canExpandLr = sortedCoeffs.length > LR_INITIAL_LIMIT;
+                const hiddenCount = sortedCoeffs.length - LR_INITIAL_LIMIT;
+                return (
+                  <>
+                    <div className="space-y-1.5 py-2">
+                      {displayCoeffs.map((c) => {
+                          const pct = (Math.abs(c.value) / maxCoeff) * 100;
+                          const isPositive = c.value > 0;
+                        const labelSpan = (<span className={cn(
+                          "min-w-[260px] text-xs text-muted-foreground flex-shrink-0",
+                          coeffLabelSide === "left" ? "text-right" : "text-left"
+                          )}>{c.feature}</span>
+                        );
+                          const valueSpan = (
+                            <span className={cn("w-[60px] text-xs font-mono tabular-nums flex-shrink-0",
+                              coeffLabelSide === "left" ? "text-right" : "text-left",
+                                isPositive ? "text-olive" : "text-rust"
+                            )}>
+                              {isPositive ? "+" : ""}{c.value.toFixed(2)}
+                            </span>
+                          );
+                        return (
+                          <div key={c.feature} className="flex items-center gap-3 text-sm font-body">
+                            {coeffLabelSide === "left" ? labelSpan : valueSpan}
+                              <div className="flex-1 flex items-center h-7 relative">
+                                <div className="absolute left-1/2 top-0 bottom-0 w-px bg-border" />
+                                {isPositive ? (
+                                  <div className="absolute left-1/2 h-5 rounded-r-sm bg-olive/70" style={{ width: `${pct / 2}%` }} />
+                                ) : (
+                                    <div className="absolute h-5 rounded-l-sm bg-rust/70" style={{ width: `${pct / 2}%`, right: "50%" }} />
+                                )}
+                              </div>
+                            {coeffLabelSide === "left" ? valueSpan : labelSpan}
+                          </div>
+                        );
+                      })}
                     </div>
-                  );
-                })}
-              </div>
-              <div className={cn("flex justify-between text-[10px] text-muted-foreground/60 font-body mt-2",
-                  coeffLabelSide === "left" ? "px-[260px]" : "px-[60px]"
-                )}>
-                  <span>Decreases likelihood</span>
-                  <span>Increases likelihood</span>
-              </div>
+                    <div className={cn("flex justify-between text-[10px] text-muted-foreground/60 font-body mt-2",
+                        coeffLabelSide === "left" ? "px-[260px]" : "px-[60px]"
+                      )}>
+                        <span>Decreases likelihood</span>
+                        <span>Increases likelihood</span>
+                    </div>
+                    {canExpandLr && (
+                      <div className="flex justify-center mt-3">
+                        <button
+                          onClick={() => setLrExpanded(!lrExpanded)}
+                          className="flex items-center gap-2 px-4 py-2 text-sm font-body border border-border rounded-md hover:bg-secondary hover:border-olive/40 hover:shadow-sm transition-all duration-200 text-muted-foreground hover:text-foreground"
+                        >
+                          {lrExpanded ? (
+                            <><ChevronUp className="w-4 h-4" /> Show Top {LR_INITIAL_LIMIT} Coefficients</>
+                          ) : (
+                            <><ChevronDown className="w-4 h-4" /> Show All {sortedCoeffs.length} Coefficients ({hiddenCount} more)</>
+                          )}
+                        </button>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </ExpandableViz>
             </div>
 
@@ -909,21 +933,7 @@ const AdvancedResults = () => {
               <OffenceDistributionChart />
             </ExpandableViz>
 
-            {/* Left sidebar selector - visible on xl screens */}
-            <div className="fixed left-4 top-1/2 -translate-y-1/2 z-40 bg-background/95 backdrop-blur-sm border border-border rounded-lg shadow-lg p-3.5 hidden xl:block">
-              <div className="flex flex-col gap-2">
-                <span className="text-xs text-muted-foreground font-body font-semibold uppercase tracking-wide text-center mb-1">Feature</span>
-                {availableBayesFeatures.map(f => (
-                  <button key={f} onClick={() => selectBayesFeature(f)}
-                    className={cn("text-[13px] px-3 py-2 rounded-md border font-body transition-colors text-center whitespace-nowrap",
-                      selectedBayesFeature === f ? "bg-olive/20 border-olive/50 text-foreground font-semibold" : "border-border/50 text-muted-foreground hover:text-foreground hover:bg-olive/5 hover:border-olive/30"
-                    )}>{f === "rank" ? "Rank" : f === "unit_type" ? "Unit Type" : "Enlistment Year"}</button>
-                ))}
-              </div>
-            </div>
-
-            {/* Inline selector fallback - visible on smaller screens */}
-            <div className="flex items-center gap-2 mt-6 mb-2 xl:hidden">
+            <div className="flex items-center gap-2 mt-6 mb-2">
               <span className="text-sm text-muted-foreground font-body font-semibold mr-1">Analyze features:</span>
               {availableBayesFeatures.map(f => (
                 <button key={f} onClick={() => selectBayesFeature(f)}
