@@ -1,9 +1,8 @@
-import { Calendar, MapPin, AlertTriangle, Shield, FileText, Users, Database, HardDrive, Activity, BookOpen } from "lucide-react";
-import { WireBox, WireButton, WirePageCode } from "@/components/wireframe";
+import { Calendar, MapPin, AlertTriangle, Shield, FileText, Users, Database, HardDrive, BookOpen } from "lucide-react";
+import { WireBox, WireButton } from "@/components/wireframe";
 import { PageLayout } from "@/components/PageLayout";
 import { SectionNav } from "@/components/SectionNav";
 import { useNavigate, useLocation, Link } from "react-router-dom";
-import logo from "@/assets/timevault-logo.png";
 import { HelpFloatMenu } from "@/components/HelpFloatMenu";
 
 const Metadata = () => {
@@ -12,99 +11,123 @@ const Metadata = () => {
     const isAdmin = location.pathname === "/admin-metadata";
 
     if (isAdmin) {
+      const tables = [
+        {
+          name: "ww1_enlistment",
+          desc: "Soldier demographics and service details from CEF personnel files",
+          records: "~57,000",
+          columns: [
+            { col: "FName", type: "VARCHAR(22)", note: "First name" },
+            { col: "Minit", type: "CHAR(1)", note: "Middle initial" },
+            { col: "LName", type: "VARCHAR(27)", note: "Last name" },
+            { col: "Regiment_number", type: "BIGINT", note: "Regiment number" },
+            { col: "Rank", type: "VARCHAR(23)", note: "Rank at enlistment" },
+            { col: "Enlistment_Year", type: "INT", note: "Year enlisted" },
+            { col: "Year_of_Birth", type: "INT", note: "Birth year" },
+            { col: "Place_of_Birth", type: "VARCHAR(32)", note: "Birthplace" },
+            { col: "Occupation", type: "VARCHAR(32)", note: "Civilian occupation" },
+            { col: "Marital_Status", type: "VARCHAR(12)", note: "Marital status" },
+          ],
+        },
+        {
+          name: "ww1_court_martial",
+          desc: "Courts martial proceedings and offence records",
+          records: "~11,000",
+          columns: [
+            { col: "FName", type: "VARCHAR(22)", note: "First name" },
+            { col: "Minit", type: "CHAR(1)", note: "Middle initial" },
+            { col: "LName", type: "VARCHAR(27)", note: "Last name" },
+            { col: "Regiment_number", type: "BIGINT", note: "Regiment number" },
+            { col: "Rank", type: "VARCHAR(23)", note: "Rank" },
+            { col: "Unit_Type", type: "VARCHAR(38)", note: "Military unit type" },
+            { col: "Enlistment_Year", type: "INT", note: "Year enlisted" },
+            { col: "Offence", type: "VARCHAR(55)", note: "Offence description" },
+          ],
+        },
+        {
+          name: "app_user",
+          desc: "Registered user accounts for authentication",
+          records: "-",
+          columns: [
+            { col: "id", type: "SERIAL PK", note: "Auto-increment ID" },
+            { col: "username", type: "TEXT UNIQUE", note: "Login username" },
+            { col: "password_hash", type: "TEXT", note: "Bcrypt hash" },
+            { col: "role", type: "TEXT", note: "'admin' or 'viewer'" },
+          ],
+        },
+      ];
+
       return (
-        <div className="min-h-screen bg-background p-6">
-            <WirePageCode code="P-22" />
-            <header className="nav-bar rounded-sm px-5 py-3 flex items-center justify-between mb-6">
-              <div className="flex items-center gap-4">
-                  <span className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity"
-                    onClick={() => navigate("/admin-dashboard")}>
-                    <img src={logo} alt="TimeVault logo" className="w-7 h-7" />
-                    <span className="font-serif font-bold text-sm text-gold tracking-widest">TIMEVAULT</span>
-                  </span>
-                  <span className="text-xs text-gold px-2 py-0.5 border border-gold/40 rounded-sm font-body">ADMIN</span>
-              </div>
-            </header>
+        <PageLayout code="P-22" title="System Metadata" subtitle="Database schema, table structure, and column details" showBackToMenu={true} backButtonPath="/admin-dashboard" backButtonLabel="Back to Admin Dashboard" maxWidth="max-w-4xl">
 
-            <div className="container mx-auto max-w-4xl space-y-6">
-                <div className="text-center space-y-2 pb-2">
-                    <h1 className="text-xl font-serif font-bold text-foreground">System Metadata</h1>
-                    <p className="text-sm text-muted-foreground font-body">Database schema, table statistics, pipeline configuration, and data quality metrics</p>
-                    <div className="w-16 h-0.5 bg-gradient-to-r from-transparent via-gold to-transparent mx-auto" />
-                </div>
-
-                <p className="text-sm text-muted-foreground font-body leading-relaxed mb-4">
-                  This page provides information about the underlying database structure and data quality. The database stores CEF enlistment records (soldier demographics and service details) and WWI courts martial records (disciplinary proceedings), along with supporting reference tables.
-                </p>
-
-                <div className="grid grid-cols-3 gap-4">
-                  {[
-                    { label: "Total Records", value: "1,247,893", icon: Database },
-                    { label: "Tables", value: "8", icon: HardDrive },
-                    { label: "Last Ingestion", value: "Jan 15, 2026", icon: Activity },
-                  ].map((stat) => (
-                      <WireBox key={stat.label} dashed={false} className="p-4 text-center">
-                        <stat.icon className="w-5 h-5 text-olive mx-auto mb-2" />
-                          <p className="font-mono text-lg font-bold">{stat.value}</p>
-                          <p className="text-xs text-muted-foreground font-body">{stat.label}</p>
-                      </WireBox>
-                  ))}
-                </div>
-
-                <WireBox dashed={false} label="DATABASE TABLES" accent="olive">
-                    <WireBox dashed={false} className="p-0 overflow-hidden">
-                        <div className="grid grid-cols-12 gap-2 p-3 bg-olive/10 text-xs font-body font-semibold uppercase tracking-wide text-olive border-b border-border">
-                            <div className="col-span-4">Table Name</div>
-                            <div className="col-span-4">Rows</div>
-                            <div className="col-span-4">Last Updated</div>
-                        </div>
-                        {[
-                          { name: "soldiers", rows: "620,491", updated: "2026-01-15 03:48" },
-                          { name: "courts_martial", rows: "43,217", updated: "2026-01-15 03:48" },
-                          { name: "offences", rows: "87", updated: "2026-01-10 14:22" },
-                          { name: "units", rows: "1,432", updated: "2026-01-15 03:47" },
-                          { name: "ranks", rows: "24", updated: "2026-01-02 09:15" },
-                          { name: "locations", rows: "3,891", updated: "2026-01-15 03:47" },
-                          { name: "pipeline_runs", rows: "578,751", updated: "2026-01-15 03:49" },
-                          { name: "audit_log", rows: "12,034", updated: "2026-01-15 04:00" },
-                        ].map((table, index) => (
-                            <div key={table.name}
-                                className={`grid grid-cols-12 gap-2 p-3 text-xs font-body border-b border-border/50 last:border-b-0 ${
-                                  index % 2 === 0 ? 'bg-card' : 'bg-parchment-dark/30'
-                                }`}>
-                                <div className="col-span-4 font-mono font-semibold">{table.name}</div>
-                                <div className="col-span-4 font-mono">{table.rows}</div>
-                                <div className="col-span-4 font-mono text-muted-foreground">{table.updated}</div>
-                            </div>
-                        ))}
-                    </WireBox>
-                </WireBox>
-
-                <WireBox dashed={false} label="DATA QUALITY" accent="gold">
-                    <div className="space-y-2">
-                        {[
-                          { metric: "Schema Conformance", score: "100%", status: "PASS", color: "text-olive" },
-                          { metric: "Null Rate (critical fields)", score: "0.0009%", status: "PASS", color: "text-olive" },
-                          { metric: "Referential Integrity", score: "99.98%", status: "PASS", color: "text-olive" },
-                          { metric: "Offence Category Mapping", score: "97.2%", status: "WARN", color: "text-gold" },
-                          { metric: "Records Skipped", score: "12 of 1,247,905", status: "INFO", color: "text-muted-foreground" },
-                        ].map((item) => (
-                          <div key={item.metric} className="flex items-center justify-between text-xs font-body py-2 border-b border-border/30 last:border-b-0">
-                              <span>{item.metric}</span>
-                              <div className="flex items-center gap-3">
-                                <span className="font-mono">{item.score}</span>
-                                <span className={`font-semibold ${item.color} w-10 text-right`}>{item.status}</span>
-                              </div>
-                          </div>
-                        ))}
-                    </div>
-                </WireBox>
-
-                <div className="flex justify-center pt-2">
-                    <WireButton onClick={() => navigate("/admin-dashboard")}>Back to Admin Dashboard</WireButton>
-                </div>
+            <div className="grid grid-cols-3 gap-4">
+              <WireBox dashed={false} className="p-4 text-center">
+                <Database className="w-5 h-5 text-olive mx-auto mb-2" />
+                <p className="font-mono text-lg font-bold">3</p>
+                <p className="text-xs text-muted-foreground font-body">Primary Tables</p>
+              </WireBox>
+              <WireBox dashed={false} className="p-4 text-center">
+                <HardDrive className="w-5 h-5 text-olive mx-auto mb-2" />
+                <p className="font-mono text-lg font-bold">~68k</p>
+                <p className="text-xs text-muted-foreground font-body">Total Records</p>
+              </WireBox>
+              <WireBox dashed={false} className="p-4 text-center">
+                <Database className="w-5 h-5 text-olive mx-auto mb-2" />
+                <p className="font-mono text-lg font-bold">ww1_db</p>
+                <p className="text-xs text-muted-foreground font-body">Database Name</p>
+              </WireBox>
             </div>
-        </div>
+
+            <p className="text-sm text-muted-foreground font-body leading-relaxed">
+              The PostgreSQL database stores CEF enlistment records, WWI courts martial records, and application user accounts. Data is loaded from cleaned CSV files via the setup script. A derived table (<span className="font-mono text-foreground">joined_courtmartialled_soldiers</span>) is created at setup time by joining enlistment and court martial records.
+            </p>
+
+            {tables.map((t) => (
+              <WireBox key={t.name} dashed={false} label={t.name.toUpperCase()} accent="olive">
+                <div className="flex items-center justify-between mb-3">
+                  <p className="text-xs text-muted-foreground font-body">{t.desc}</p>
+                  <span className="text-xs font-mono text-muted-foreground">{t.records} records</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-border">
+                        <th className="text-left py-2 px-3 font-body font-semibold uppercase tracking-wide text-olive">Column</th>
+                        <th className="text-left py-2 px-3 font-body font-semibold uppercase tracking-wide text-olive">Type</th>
+                        <th className="text-left py-2 px-3 font-body font-semibold uppercase tracking-wide text-olive">Description</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {t.columns.map((c, i) => (
+                        <tr key={c.col} className={`border-b border-border/40 ${i % 2 === 0 ? "bg-card" : "bg-parchment-dark/20"}`}>
+                          <td className="py-2 px-3 font-mono font-semibold text-foreground">{c.col}</td>
+                          <td className="py-2 px-3 font-mono text-muted-foreground">{c.type}</td>
+                          <td className="py-2 px-3 font-body text-muted-foreground">{c.note}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </WireBox>
+            ))}
+
+            <WireBox dashed={false} label="INDEXES" accent="teal">
+              <p className="text-xs text-muted-foreground font-body mb-3">Database indexes created for common query patterns.</p>
+              <div className="space-y-1.5">
+                {[
+                  { idx: "idx_regiment", on: "ww1_enlistment(Regiment_number)" },
+                  { idx: "idx_lname1", on: "ww1_enlistment(LName)" },
+                  { idx: "idx_lname2", on: "ww1_court_martial(LName)" },
+                  { idx: "idx_offence", on: "ww1_court_martial(Offence)" },
+                ].map((ix) => (
+                  <div key={ix.idx} className="flex items-center gap-3 text-xs font-mono py-1.5 border-b border-border/30 last:border-b-0">
+                    <span className="text-foreground font-semibold w-28">{ix.idx}</span>
+                    <span className="text-muted-foreground">{ix.on}</span>
+                  </div>
+                ))}
+              </div>
+            </WireBox>
+        </PageLayout>
       );
     }
 

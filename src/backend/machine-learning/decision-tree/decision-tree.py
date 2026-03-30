@@ -31,7 +31,7 @@ _DB_COL_MAP = {
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------
-# 1. Data loading — reads from PostgreSQL (joined_courtmartialled_soldiers table)
+# 1. Data loading - reads from PostgreSQL (joined_courtmartialled_soldiers table)
 # ---------------------------------------------------------------------------------------------------------------------------------
 
 def _get_db_connection():

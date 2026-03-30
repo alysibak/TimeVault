@@ -42,12 +42,17 @@ BIRTH_YEAR_LABELS = ["1870-1874", "1875-1879", "1880-1884", "1885-1889", "1890-1
 def load_from_database():
     try:
         import psycopg2
+        from dotenv import dotenv_values
+
+        env_path = os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", ".env")
+        env = dotenv_values(env_path)
+
         conn = psycopg2.connect(
-            host=os.getenv("DB_HOST", "localhost"),
-            port=os.getenv("DB_PORT", "5432"),
-            dbname=os.getenv("DB_NAME", "timevault"),
-            user=os.getenv("DB_USER", "postgres"),
-            password=os.getenv("DB_PASS", ""),
+            host=env.get("DB_HOST", "localhost"),
+            port=int(env.get("DB_PORT", 5432)),
+            dbname=env.get("DB_NAME", "ww1_db"),
+            user=env.get("DB_USER", "postgres"),
+            password=env.get("DB_PASSWORD", ""),
         )
         enlistment = pd.read_sql("SELECT * FROM ww1_enlistment", conn)
         court_martial = pd.read_sql("SELECT Regiment_number FROM ww1_court_martial", conn)

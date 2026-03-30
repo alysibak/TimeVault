@@ -88,12 +88,12 @@ export const AppHeader = () => {
                     "text-parchment/70 hover:text-parchment hover:bg-parchment/10",
                     mode === "dark" && "bg-gold/20 text-gold"
                   )}
-                  title={mode === "light" ? "Switch to dark mode" : "Switch to light mode"}
+                  title={mode === "light" ? "Switch to night mode" : "Switch to light mode"}
               >
                 {mode === "dark" ? (
                     <><Sun className="w-3.5 h-3.5" /><span className="hidden sm:inline">Light Mode</span></>
                 ) : (
-                    <><Moon className="w-3.5 h-3.5" /><span className="hidden sm:inline">Dark Mode</span></>
+                    <><Moon className="w-3.5 h-3.5" /><span className="hidden sm:inline">Night Mode</span></>
                 )}
               </button>
               <button

@@ -12,9 +12,17 @@ import {
   ResponsiveContainer,
   Cell,
 } from "recharts";
-import patternData from "@/data/pattern_analysis.json";
+import patternDataStatic from "@/data/pattern_analysis.json";
 
 type FeatureKey = "rank" | "unit_type" | "enlistment_year";
+
+function getPatternData(): typeof patternDataStatic {
+  try {
+    const stored = sessionStorage.getItem("nb_live_results");
+    if (stored) return JSON.parse(stored) as typeof patternDataStatic;
+  } catch { /* fall through */ }
+  return patternDataStatic;
+}
 
 // ---------------------------------------------------------------------------
 // Utility Functions for Dynamic Naive Bayes Analysis
@@ -143,7 +151,7 @@ export function generateKeyFindings(selectedFeatures?: FeatureKey[]): Finding[] 
     : ['rank', 'unit_type', 'enlistment_year'];
 
   // Slot 1: Always include prevalence finding (most common offence)
-  const sortedClasses = Object.entries(classes)
+  const sortedClasses = Object.entries(getClasses())
     .sort((a, b) => b[1].prior - a[1].prior);
   const topOffence = sortedClasses[0];
 
@@ -160,7 +168,7 @@ export function generateKeyFindings(selectedFeatures?: FeatureKey[]): Finding[] 
   // Collect temporal trends
   const temporalTrends: TemporalTrend[] = [];
 
-  for (const [offence, classData] of Object.entries(classes)) {
+  for (const [offence, classData] of Object.entries(getClasses())) {
     for (const feature of featureTypes) {
       const featureData = classData.features[feature];
       if (!featureData.significant) continue;
@@ -319,7 +327,7 @@ export interface ModelMetrics {
  * Computes model metrics from the pattern analysis data.
  */
 export function computeModelMetrics(): ModelMetrics {
-  const classNames = Object.keys(classes);
+  const classNames = Object.keys(getClasses());
   const features: FeatureKey[] = ['rank', 'unit_type', 'enlistment_year'];
 
   let significantCount = 0;
@@ -329,7 +337,7 @@ export function computeModelMetrics(): ModelMetrics {
 
   for (const cls of classNames) {
     for (const feat of features) {
-      const featureData = classes[cls].features[feat];
+      const featureData = getClasses()[cls].features[feat];
       if (featureData.significant) significantCount++;
 
       for (const entry of featureData.full_distribution) {
@@ -347,7 +355,7 @@ export function computeModelMetrics(): ModelMetrics {
   return {
     classCount: classNames.length,
     featureCount: features.length,
-    totalRecords: totalRecords,
+    totalRecords: getTotalRecords(),
     significantPairs: significantCount,
     totalPairs: classNames.length * features.length,
     strongPatterns: strongPatternCount,
@@ -372,8 +380,12 @@ interface OffenceClass {
   features: Record<FeatureKey, FeatureBlock>;
 }
 
-const classes = patternData.classes as Record<string, OffenceClass>;
-const totalRecords = (patternData as { total_records: number }).total_records;
+function getClasses(): Record<string, OffenceClass> {
+  return getPatternData().classes as Record<string, OffenceClass>;
+}
+function getTotalRecords(): number {
+  return (getPatternData() as { total_records: number }).total_records;
+}
 
 const FEATURE_LABELS: Record<FeatureKey, string> = {
   rank: "Rank",
@@ -437,7 +449,7 @@ const axisLabelStyle = { fontSize: 13, fill: "hsl(var(--muted-foreground))" };
 
 function computeBaseline(feature: FeatureKey, value: string): number {
   let baseline = 0;
-  for (const cls of Object.values(classes)) {
+  for (const cls of Object.values(getClasses())) {
     const entry = cls.features[feature].full_distribution.find(e => e.value === value);
     baseline += (entry?.probability ?? 0) * cls.prior;
   }
@@ -450,7 +462,7 @@ function computeBaseline(feature: FeatureKey, value: string): number {
 
 export function OffenceDistributionChart() {
   const data = useMemo(() => {
-    return Object.entries(classes)
+    return Object.entries(getClasses())
       .map(([name, c]) => ({
         name,
         prior: +(c.prior * 100).toFixed(1),
@@ -571,7 +583,7 @@ export function TopPatternLiftsChart({ features, initialLimit = DEFAULT_INITIAL_
 
   const allData = useMemo(() => {
     const all: LiftEntry[] = [];
-    for (const [offence, cls] of Object.entries(classes)) {
+    for (const [offence, cls] of Object.entries(getClasses())) {
       for (const feat of features) {
         const block = cls.features[feat];
         for (const entry of block.full_distribution) {
@@ -780,11 +792,11 @@ export function ConditionalHeatmap({ feature, viewMode: controlledViewMode, onVi
   const isDarkMode = useIsDarkMode();
 
   const { offenceNames, featureValues, grid, maxProb, maxLift } = useMemo(() => {
-    const offenceNames = Object.keys(classes);
+    const offenceNames = Object.keys(getClasses());
     const valSet = new Set<string>();
     let maxProb = 0;
     let maxLift = 0;
-    for (const cls of Object.values(classes)) {
+    for (const cls of Object.values(getClasses())) {
       for (const entry of cls.features[feature].full_distribution) {
         valSet.add(entry.value);
         if (entry.probability > maxProb) maxProb = entry.probability;
@@ -823,7 +835,7 @@ export function ConditionalHeatmap({ feature, viewMode: controlledViewMode, onVi
     }
 
     const grid: Record<string, Record<string, { prob: number; lift: number }>> = {};
-    for (const [offence, cls] of Object.entries(classes)) {
+    for (const [offence, cls] of Object.entries(getClasses())) {
       grid[offence] = {};
       for (const entry of cls.features[feature].full_distribution) {
         grid[offence][entry.value] = {
@@ -1075,9 +1087,9 @@ const OFFENCE_SHORT_LABELS: Record<string, string> = {
 
 export function PerCapitaStackedChart({ feature }: PerCapitaStackedChartProps) {
   const { data, offenceNames } = useMemo(() => {
-    const offenceNames = Object.keys(classes);
+    const offenceNames = Object.keys(getClasses());
     const valSet = new Set<string>();
-    for (const cls of Object.values(classes)) {
+    for (const cls of Object.values(getClasses())) {
       for (const entry of cls.features[feature].full_distribution) {
         valSet.add(entry.value);
       }
@@ -1087,7 +1099,7 @@ export function PerCapitaStackedChart({ feature }: PerCapitaStackedChartProps) {
     const rows = featureValues.map((val) => {
       const raw: Record<string, number> = {};
       let total = 0;
-      for (const [offence, cls] of Object.entries(classes)) {
+      for (const [offence, cls] of Object.entries(getClasses())) {
         const entry = cls.features[feature].full_distribution.find((e) => e.value === val);
         const weighted = (entry?.probability ?? 0) * cls.prior;
         raw[offence] = weighted;

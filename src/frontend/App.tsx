@@ -32,9 +32,6 @@ import AnalysisResults from "./pages/AnalysisResults";
 import Metadata from "./pages/Metadata";
 import Export from "./pages/Export";
 import UserManual from "./pages/UserManual";
-import Limitations from "./pages/Limitations";
-import UnderDevelopment from "./pages/UnderDevelopment";
-
 import UserLogin from "./pages/UserLogin";
 import Register from "./pages/Register";
 import UserDashboard from "./pages/UserDashboard";
@@ -65,9 +62,6 @@ function App() {
                   <Route path="/analysis-results" element={<AnalysisResults />} />
                   <Route path="/metadata" element={<Metadata />} />
                   <Route path="/export" element={<Export />} />
-                  <Route path="/under-development" element={<UnderDevelopment />} />
-                  <Route path="/limitations" element={<Limitations />} />
-
                   <Route path="/user-login" element={<UserLogin />} />
                   <Route path="/user-dashboard" element={<UserDashboard />} />
                   <Route path="/register" element={<Register />} />

@@ -60,7 +60,7 @@ const AnalysisProcessing = () => {
     const features = searchParams.get("features") || "";
   const steps = methodSteps[method] || defaultSteps;
 
-  const needsApi = method === "decision_tree" || method === "logistic_regression";
+  const needsApi = method === "decision_tree" || method === "logistic_regression" || method === "naive_bayes";
   const [currentStep, setCurrentStep] = useState(0);
     const [complete, setComplete] = useState(false);
   const [apiReady, setApiReady] = useState(!needsApi);
@@ -80,10 +80,14 @@ const AnalysisProcessing = () => {
 
     const apiUrl = method === "decision_tree"
       ? "/api/run-decision-tree"
-      : "/api/run-logistic-regression";
+      : method === "naive_bayes"
+        ? "/api/run-naive-bayes"
+        : "/api/run-logistic-regression";
     const storageKey = method === "decision_tree"
       ? "dt_live_results"
-      : "lr_live_results";
+      : method === "naive_bayes"
+        ? "nb_live_results"
+        : "lr_live_results";
 
     fetch(apiUrl, {
       method: "POST",

@@ -53,7 +53,7 @@ function buildCompareFindings(dataA: DataRow[], dataB: DataRow[]): string[] {
     const map: Record<string, number> = {};
     data.forEach((row) => {
       const offences = String(row.offence).split(",").map((o) => o.trim()).filter(Boolean);
-      // No rounding here — divide evenly and accumulate as floats
+      // No rounding here - divide evenly and accumulate as floats
       const perOffence = (row.count as number) / offences.length;
       offences.forEach((o) => { map[o] = (map[o] ?? 0) + perOffence; });
     });
