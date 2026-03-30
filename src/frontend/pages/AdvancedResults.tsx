@@ -433,7 +433,7 @@ const AdvancedResults = () => {
   const [fetchedFindings, setFetchedFindings] = useState<string[] | null>(null);
   const [fetchedMetrics, setFetchedMetrics] = useState<{ precision: number; recall: number; accuracy: number } | null>(null);
   const [fetchedModelInfo, setFetchedModelInfo] = useState<{ train_size: number; test_size: number; max_depth: number; min_samples_leaf: number; features: string[] } | null>(null);
-  const [encodingGuide, setEncodingGuide] = useState<Record<string, Record<string, number>> | null>(null);
+
   const selectBayesFeature = (f: BayesFeatureKey) => {
     setSelectedBayesFeature(f);
     setActiveHeatmap(f);
